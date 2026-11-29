@@ -63,17 +63,60 @@
       background: #fff;
       color: #007bff;
     }
+    .group-chips-container {
+      display: flex;
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+      margin-bottom: 4px;
+    }
+    .group-chips-container:empty {
+      display: none;
+      margin-bottom: 0;
+    }
+    .group-chip {
+      display: inline-flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      background-color: #dbeafe;
+      color: #1e3a8a;
+      border: 1px solid #93c5fd;
+      border-radius: 6px;
+      padding: 1px 6px;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.3;
+    }
+    .group-chip-remove {
+      background: transparent;
+      border: none;
+      color: #1e3a8a;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0 2px;
+      line-height: 1;
+      font-size: 12px;
+    }
+    .group-chip-remove:hover {
+      color: #dc2626;
+    }
   </style>
 </head>
 <body class="p-2 md:p-6 min-h-screen text-slate-800">
 
-  <div class="max-w-[1500px] mx-auto bg-white rounded-xl shadow-lg border border-slate-200 overflow-hidden">
+  <div class="max-w-[1550px] mx-auto bg-white rounded-xl shadow-lg border border-slate-200 overflow-hidden">
     
     <!-- Title Bar -->
     <div class="bg-gradient-to-r from-blue-700 to-indigo-800 p-4 text-white">
       <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
         <div>
           <h1 class="text-xl md:text-2xl font-bold tracking-wide">Material_Purchase</h1>
+        </div>
+        <div id="queueStatusBadge" class="hidden text-xs font-semibold bg-amber-400/20 border border-amber-300 text-amber-100 px-3 py-1 rounded-full">
+          Pending: <span id="pendingCountText">0</span>
         </div>
       </div>
     </div>
@@ -150,13 +193,14 @@
             <tr class="bg-slate-200 text-slate-700 font-bold">
               <th class="border border-slate-300 px-3 py-2 w-12 text-center">SL</th>
               <th class="border border-slate-300 px-3 py-2 min-w-[200px]">Materials Name <span class="text-red-500">*</span></th>
-              <th class="border border-slate-300 px-3 py-2 w-28">Unit <span class="text-red-500">*</span></th>
+              <th class="border border-slate-300 px-3 py-2 w-24">Unit <span class="text-red-500">*</span></th>
               <th class="border border-slate-300 px-3 py-2 w-28 text-right">Quantity <span class="text-red-500">*</span></th>
               <th class="border border-slate-300 px-3 py-2 w-32 text-right">Total</th>
               <th class="border border-slate-300 px-3 py-2 w-28 text-right bg-slate-300">Rate</th>
-              <th class="border border-slate-300 px-3 py-2 min-w-[170px]">Request / Purchase For <span class="text-red-500">*</span></th>
-              <th class="border border-slate-300 px-3 py-2 min-w-[160px]">Physical Identity</th>
-              <th class="border border-slate-300 px-3 py-2 min-w-[150px]">Remarks</th>
+              <th class="border border-slate-300 px-3 py-2 min-w-[150px]">Category <span class="text-red-500">*</span></th>
+              <th class="border border-slate-300 px-3 py-2 min-w-[220px]">Group <span class="text-red-500">*</span></th>
+              <th class="border border-slate-300 px-3 py-2 min-w-[150px]">Physical Identity</th>
+              <th class="border border-slate-300 px-3 py-2 min-w-[140px]">Remarks</th>
               <th class="border border-slate-300 px-2 py-2 w-10 text-center"></th>
             </tr>
           </thead>
@@ -166,7 +210,7 @@
               <td colspan="3" class="border border-slate-300 px-3 py-2 text-right">Total:</td>
               <td id="grandQty" class="border border-slate-300 px-3 py-2 text-right text-blue-700 font-bold">0.00</td>
               <td id="grandTotal" class="border border-slate-300 px-3 py-2 text-right text-emerald-700 font-bold">0.00</td>
-              <td colspan="5" class="border border-slate-300 bg-slate-200 text-right p-2">
+              <td colspan="6" class="border border-slate-300 bg-slate-200 text-right p-2">
                 <button type="submit" id="submitBtn" class="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-sm rounded-lg shadow transition inline-flex items-center gap-2">
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
                   Submit
@@ -207,7 +251,7 @@
   </div>
 
   <!-- Back to home -->
-  <div class="max-w-[1500px] mx-auto mt-4">
+  <div class="max-w-[1550px] mx-auto mt-4">
     <a href="index.html" class="inline-flex items-center gap-3 px-4 py-2.5 rounded bg-blue-600 hover:bg-blue-700 text-white font-medium transition" id="back">
       <i class="fa-solid fa-chart-pie w-5"></i> Back
     </a>
@@ -225,7 +269,11 @@
     };
 
     let firebaseDb = null;
+    let isFirebaseConnected = false;
     let productDatabase = [];
+    let stockUnitsList = [];
+    let stockCategoriesList = [];
+    let stockGroupsList = [];
     let dynamicSuppliers = [
       'BSRM Steels Ltd',
       'Seven Rings Cement',
@@ -236,16 +284,17 @@
       'Local Supplier'
     ];
 
-    const PRESETS = {
-      unit: ['Kg', 'Ton', 'Bag', 'Pcs', 'Cft', 'Sft', 'Ltr', 'Meter', 'Coil', 'Box', 'Drum', 'Set']
-    };
-
     function initFirebase() {
       try {
         if (!firebase.apps.length) {
           firebase.initializeApp(defaultFirebaseConfig);
         }
         firebaseDb = firebase.database();
+
+        firebaseDb.ref('.info/connected').on('value', (snap) => {
+          isFirebaseConnected = Boolean(snap.val());
+        });
+
         fetchStockSummary();
         fetchReceivingSuppliers();
       } catch (e) {
@@ -253,22 +302,88 @@
       }
     }
 
+    function hasActiveNetConnection() {
+      return navigator.onLine && Boolean(firebaseDb) && isFirebaseConnected;
+    }
+
+    function runWithTimeout(promise, ms = 10000) {
+      return Promise.race([
+        promise,
+        new Promise((_, reject) => setTimeout(() => reject(new Error("Network timeout: internet connection lost or too slow.")), ms))
+      ]);
+    }
+
+    function normalizeGroupArray(rawVal) {
+      if (!rawVal) return [];
+      if (Array.isArray(rawVal)) {
+        return rawVal.map(v => v.toString().trim().replace(/\s+/g, ' ')).filter(Boolean);
+      }
+      return rawVal
+        .toString()
+        .split(',')
+        .map(v => v.trim().replace(/\s+/g, ' '))
+        .filter(Boolean);
+    }
+
     function fetchStockSummary() {
       if (!firebaseDb) return;
       firebaseDb.ref('stock_summary').on('value', (snapshot) => {
         const data = snapshot.val();
-        productDatabase = [];
+        const mergedStockMap = new Map();
+        const unitMap = new Map();
+        const catMap = new Map();
+        const grpMap = new Map();
+
         if (data) {
           Object.values(data).forEach(item => {
             if (item && item.name) {
-              productDatabase.push({
-                name: item.name.toString().trim(),
-                unit: item.unit ? item.unit.toString().trim() : "Pcs",
-                stock: parseFloat(item.stock) || 0
+              const nameStr = item.name.toString().trim().replace(/\s+/g, ' ');
+              const unitStr = item.unit ? item.unit.toString().trim().replace(/\s+/g, ' ') : "Pcs";
+              const catStr = item.category ? item.category.toString().trim().replace(/\s+/g, ' ') : "";
+              const groupArr = normalizeGroupArray(item.group !== undefined ? item.group : item.groups);
+              const groupJoined = groupArr.join(', ');
+              const qtyNum = parseFloat(item.stock) || 0;
+
+              if (!nameStr) return;
+
+              if (unitStr) {
+                const uKey = unitStr.toLowerCase();
+                if (!unitMap.has(uKey)) unitMap.set(uKey, unitStr);
+              }
+
+              if (catStr) {
+                const cKey = catStr.toLowerCase();
+                if (!catMap.has(cKey)) catMap.set(cKey, catStr);
+              }
+
+              groupArr.forEach(gName => {
+                const gKey = gName.toLowerCase();
+                if (!grpMap.has(gKey)) grpMap.set(gKey, gName);
               });
+
+              const mergeKey = `${nameStr.toLowerCase()}__${unitStr.toLowerCase()}`;
+              if (mergedStockMap.has(mergeKey)) {
+                const existing = mergedStockMap.get(mergeKey);
+                existing.stock += qtyNum;
+                if (catStr) existing.category = catStr;
+                if (groupJoined) existing.group = groupJoined;
+              } else {
+                mergedStockMap.set(mergeKey, {
+                  name: nameStr,
+                  unit: unitStr,
+                  category: catStr,
+                  group: groupJoined,
+                  stock: qtyNum
+                });
+              }
             }
           });
         }
+
+        productDatabase = Array.from(mergedStockMap.values());
+        stockUnitsList = Array.from(unitMap.values());
+        stockCategoriesList = Array.from(catMap.values());
+        stockGroupsList = Array.from(grpMap.values());
       });
     }
 
@@ -300,7 +415,7 @@
     document.addEventListener('DOMContentLoaded', () => {
       document.getElementById('currentDate').valueAsDate = new Date();
       initFirebase();
-      addNewRow();
+      addNewRow(false);
     });
 
     function formatStockValue(val) {
@@ -309,86 +424,282 @@
       return Number.isInteger(num) ? num.toString() : num.toFixed(2);
     }
 
+    function hideAllDropdowns(exceptBox = null) {
+      document.querySelectorAll('.suggestions-box').forEach(box => {
+        if (box !== exceptBox) {
+          box.classList.add('hidden');
+          box.style.display = 'none';
+        }
+      });
+    }
+
+    function hideBox(box) {
+      if (!box) return;
+      box.innerHTML = '';
+      box.classList.add('hidden');
+      box.style.display = 'none';
+    }
+
+    function getRowSelectedGroups(tr) {
+      if (!tr) return [];
+      const container = tr.querySelector('.group-chips-container');
+      if (!container) return [];
+      return Array.from(container.querySelectorAll('.group-chip')).map(chip => chip.dataset.group);
+    }
+
+    function renderGroupChips(tr, groupsList) {
+      if (!tr) return;
+      const container = tr.querySelector('.group-chips-container');
+      if (!container) return;
+
+      const uniqueGroups = [];
+      groupsList.forEach(g => {
+        const clean = g.toString().trim().replace(/\s+/g, ' ');
+        if (clean && !uniqueGroups.some(existing => existing.toLowerCase() === clean.toLowerCase())) {
+          uniqueGroups.push(clean);
+        }
+      });
+
+      container.innerHTML = '';
+      uniqueGroups.forEach(grp => {
+        const chip = document.createElement('span');
+        chip.className = 'group-chip';
+        chip.dataset.group = grp;
+
+        const labelSpan = document.createElement('span');
+        labelSpan.textContent = grp;
+
+        const closeBtn = document.createElement('button');
+        closeBtn.type = 'button';
+        closeBtn.className = 'group-chip-remove';
+        closeBtn.title = 'Remove group';
+        closeBtn.textContent = '×';
+        closeBtn.onmousedown = (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          const remaining = getRowSelectedGroups(tr).filter(item => item.toLowerCase() !== grp.toLowerCase());
+          renderGroupChips(tr, remaining);
+        };
+
+        chip.appendChild(labelSpan);
+        chip.appendChild(closeBtn);
+        container.appendChild(chip);
+      });
+    }
+
+    function addGroupChipAndHideDropdown(inputEl, groupValue) {
+      const cleanVal = (groupValue || '').toString().replace(/,/g, '').trim().replace(/\s+/g, ' ');
+      const tr = inputEl.closest('tr');
+      if (cleanVal && tr) {
+        const currentGroups = getRowSelectedGroups(tr);
+        if (!currentGroups.some(g => g.toLowerCase() === cleanVal.toLowerCase())) {
+          currentGroups.push(cleanVal);
+        }
+        renderGroupChips(tr, currentGroups);
+      }
+      inputEl.value = '';
+
+      const cell = inputEl.closest('td');
+      const suggestionsBox = cell ? cell.querySelector('.suggestions-box') : null;
+      hideBox(suggestionsBox);
+    }
+
+    function getFinalGroupStringForRow(tr) {
+      const chips = getRowSelectedGroups(tr);
+      const inputEl = tr ? tr.querySelector('.cell-group') : null;
+      const typedParts = inputEl && inputEl.value
+        ? inputEl.value.split(',').map(s => s.trim().replace(/\s+/g, ' ')).filter(Boolean)
+        : [];
+
+      const combined = [...chips];
+      typedParts.forEach(p => {
+        if (!combined.some(c => c.toLowerCase() === p.toLowerCase())) {
+          combined.push(p);
+        }
+      });
+      return combined.join(', ');
+    }
+
+    function renderDropdownSuggestions(target, query) {
+      const cell = target.closest('td') || target.closest('div.relative');
+      const suggestionsBox = cell ? cell.querySelector('.suggestions-box') : null;
+      if (!suggestionsBox) return;
+
+      hideAllDropdowns(suggestionsBox);
+      suggestionsBox.innerHTML = '';
+      suggestionsBox.style.display = '';
+      const type = target.dataset.type;
+
+      if (!query && (type === 'material' || type === 'supplier')) {
+        hideBox(suggestionsBox);
+        return;
+      }
+
+      let matches = [];
+
+      if (type === 'material') {
+        matches = productDatabase.filter(p => p.name.toLowerCase().includes(query));
+        matches.forEach((item, idx) => {
+          const li = document.createElement('li');
+          li.setAttribute('data-name', item.name);
+          li.setAttribute('data-unit', item.unit);
+          li.setAttribute('data-category', item.category || '');
+          li.setAttribute('data-group', item.group || '');
+          li.innerHTML = `<span class="item-name">${item.name}</span> <span class="stock-tag">Stock: ${formatStockValue(item.stock)} ${item.unit}</span>`;
+          if (idx === 0) li.classList.add('active');
+
+          li.onmousedown = (ev) => {
+            ev.preventDefault();
+            selectMaterialItem(target, item.name, item.unit, item.category, item.group);
+          };
+          suggestionsBox.appendChild(li);
+        });
+      } else if (type === 'unit') {
+        matches = query ? stockUnitsList.filter(u => u.toLowerCase().includes(query)) : stockUnitsList;
+        matches.forEach((u, idx) => {
+          const li = document.createElement('li');
+          li.textContent = u;
+          if (idx === 0) li.classList.add('active');
+          li.onmousedown = (ev) => {
+            ev.preventDefault();
+            target.value = u;
+            hideBox(suggestionsBox);
+          };
+          suggestionsBox.appendChild(li);
+        });
+      } else if (type === 'category') {
+        matches = query ? stockCategoriesList.filter(c => c.toLowerCase().includes(query)) : stockCategoriesList;
+        matches.forEach((cat, idx) => {
+          const li = document.createElement('li');
+          li.textContent = cat;
+          if (idx === 0) li.classList.add('active');
+          li.onmousedown = (ev) => {
+            ev.preventDefault();
+            target.value = cat;
+            hideBox(suggestionsBox);
+          };
+          suggestionsBox.appendChild(li);
+        });
+      } else if (type === 'group') {
+        const tr = target.closest('tr');
+        const alreadySelected = getRowSelectedGroups(tr);
+        matches = query
+          ? stockGroupsList.filter(g => g.toLowerCase().includes(query))
+          : stockGroupsList;
+
+        matches.forEach((grp, idx) => {
+          const li = document.createElement('li');
+          const isPicked = alreadySelected.some(sel => sel.toLowerCase() === grp.toLowerCase());
+          li.innerHTML = `<span>${grp}</span>${isPicked ? '<span class="text-xs font-bold">✓</span>' : ''}`;
+          li.dataset.value = grp;
+          if (idx === 0) li.classList.add('active');
+
+          li.onmousedown = (ev) => {
+            ev.preventDefault();
+            addGroupChipAndHideDropdown(target, grp);
+          };
+          suggestionsBox.appendChild(li);
+        });
+      } else if (type === 'supplier') {
+        matches = dynamicSuppliers.filter(s => s.toLowerCase().includes(query));
+        matches.forEach((sup, idx) => {
+          const li = document.createElement('li');
+          li.textContent = sup;
+          if (idx === 0) li.classList.add('active');
+          li.onmousedown = (ev) => {
+            ev.preventDefault();
+            target.value = sup;
+            hideBox(suggestionsBox);
+          };
+          suggestionsBox.appendChild(li);
+        });
+      }
+
+      if (matches.length > 0) {
+        suggestionsBox.classList.remove('hidden');
+        suggestionsBox.style.display = 'block';
+      } else {
+        hideBox(suggestionsBox);
+      }
+    }
+
     document.addEventListener('input', (e) => {
       const target = e.target;
-
       if (target.classList.contains('dropdown-trigger')) {
-        const query = target.value.trim().toLowerCase();
-        const cell = target.closest('td') || target.closest('div.relative');
-        const suggestionsBox = cell ? cell.querySelector('.suggestions-box') : null;
-
-        if (!suggestionsBox) return;
-        suggestionsBox.innerHTML = '';
-        if (!query) {
-          suggestionsBox.classList.add('hidden');
+        if (target.dataset.type === 'group' && target.value.includes(',')) {
+          const parts = target.value.split(',');
+          const completed = parts.slice(0, -1).map(s => s.trim()).filter(Boolean);
+          const remainder = parts[parts.length - 1] || '';
+          const tr = target.closest('tr');
+          if (completed.length > 0 && tr) {
+            renderGroupChips(tr, [...getRowSelectedGroups(tr), ...completed]);
+          }
+          target.value = remainder;
+          renderDropdownSuggestions(target, remainder.trim().toLowerCase());
           return;
         }
+        const query = target.value.trim().toLowerCase();
+        renderDropdownSuggestions(target, query);
+      }
+    });
 
+    document.addEventListener('focusin', (e) => {
+      const target = e.target;
+      const cell = target.closest('td') || target.closest('div.relative');
+      const currentBox = cell ? cell.querySelector('.suggestions-box') : null;
+      hideAllDropdowns(currentBox);
+
+      if (target.classList.contains('dropdown-trigger')) {
         const type = target.dataset.type;
-        let matches = [];
-
-        if (type === 'material') {
-          matches = productDatabase.filter(p => p.name.toLowerCase().includes(query));
-          matches.forEach((item, idx) => {
-            const li = document.createElement('li');
-            li.setAttribute('data-name', item.name);
-            li.setAttribute('data-unit', item.unit);
-            li.innerHTML = `<span class="item-name">${item.name}</span> <span class="stock-tag">Stock: ${formatStockValue(item.stock)} ${item.unit}</span>`;
-            if (idx === 0) li.classList.add('active');
-
-            li.onmousedown = (ev) => {
-              ev.preventDefault();
-              selectMaterialItem(target, item.name, item.unit);
-            };
-            suggestionsBox.appendChild(li);
-          });
-        } else if (type === 'unit') {
-          matches = PRESETS.unit.filter(u => u.toLowerCase().includes(query));
-          matches.forEach((u, idx) => {
-            const li = document.createElement('li');
-            li.textContent = u;
-            if (idx === 0) li.classList.add('active');
-            li.onmousedown = (ev) => {
-              ev.preventDefault();
-              target.value = u;
-              suggestionsBox.classList.add('hidden');
-            };
-            suggestionsBox.appendChild(li);
-          });
-        } else if (type === 'supplier') {
-          matches = dynamicSuppliers.filter(s => s.toLowerCase().includes(query));
-          matches.forEach((sup, idx) => {
-            const li = document.createElement('li');
-            li.textContent = sup;
-            if (idx === 0) li.classList.add('active');
-            li.onmousedown = (ev) => {
-              ev.preventDefault();
-              target.value = sup;
-              suggestionsBox.classList.add('hidden');
-            };
-            suggestionsBox.appendChild(li);
-          });
-        }
-
-        if (matches.length > 0) {
-          suggestionsBox.classList.remove('hidden');
-        } else {
-          suggestionsBox.classList.add('hidden');
+        if (type === 'category' || type === 'unit' || type === 'group') {
+          const query = target.value.trim().toLowerCase();
+          renderDropdownSuggestions(target, query);
         }
       }
     });
 
-    function selectMaterialItem(inputEl, nameVal, unitVal) {
+    document.addEventListener('focusout', (e) => {
+      const target = e.target;
+      if (target.tagName !== 'INPUT') return;
+
+      if (target.classList.contains('cell-group') && target.value.trim() !== '') {
+        addGroupChipAndHideDropdown(target, target.value);
+      }
+
+      setTimeout(() => {
+        const activeEl = document.activeElement;
+        const activeCell = activeEl ? (activeEl.closest('td') || activeEl.closest('div.relative')) : null;
+        const activeBox = activeCell ? activeCell.querySelector('.suggestions-box') : null;
+        hideAllDropdowns(activeBox);
+      }, 120);
+    });
+
+    function selectMaterialItem(inputEl, nameVal, unitVal, categoryVal = '', groupVal = '') {
       inputEl.value = nameVal;
       const tr = inputEl.closest('tr');
       if (tr) {
+        const matchedProd = productDatabase.find(p => p.name.toLowerCase() === nameVal.trim().toLowerCase()) || {};
         const unitInput = tr.querySelector('.cell-unit');
-        if (unitInput) unitInput.value = unitVal;
+        const categoryInput = tr.querySelector('.cell-category');
+        const groupInput = tr.querySelector('.cell-group');
+
+        const finalUnit = unitVal || matchedProd.unit || "";
+        const finalCategory = categoryVal || matchedProd.category || "";
+        const finalGroup = groupVal || matchedProd.group || "";
+
+        if (unitInput && finalUnit) unitInput.value = finalUnit;
+        if (categoryInput && finalCategory) categoryInput.value = finalCategory;
+        if (groupInput) {
+          const grpList = normalizeGroupArray(finalGroup);
+          renderGroupChips(tr, grpList);
+          groupInput.value = '';
+        }
+
         calculateRow(tr);
       }
       const container = inputEl.closest('td') || inputEl.closest('div.relative');
       const suggestionsBox = container ? container.querySelector('.suggestions-box') : null;
-      if (suggestionsBox) suggestionsBox.classList.add('hidden');
+      hideBox(suggestionsBox);
 
       const inputs = tr ? Array.from(tr.querySelectorAll('input:not([readonly])')) : Array.from(document.querySelectorAll('.hdr-input'));
       const currIdx = inputs.indexOf(inputEl);
@@ -399,9 +710,25 @@
 
     document.addEventListener('click', function(e) {
       if (!e.target.closest('td') && !e.target.closest('div.relative')) {
-        document.querySelectorAll('.suggestions-box').forEach(box => box.classList.add('hidden'));
+        hideAllDropdowns(null);
       }
+      document.querySelectorAll('.cell-group').forEach(grpInput => {
+        const cell = grpInput.closest('td');
+        if ((!cell || !cell.contains(e.target)) && grpInput.value.trim() !== '') {
+          addGroupChipAndHideDropdown(grpInput, grpInput.value);
+        }
+      });
     });
+
+    function insertBlankRowBelow(currentTr) {
+      const newTr = addNewRow(false);
+
+      if (currentTr && currentTr.nextSibling) {
+        currentTr.parentNode.insertBefore(newTr, currentTr.nextSibling);
+      }
+      updateRowNumbers();
+      return newTr;
+    }
 
     document.addEventListener('keydown', function(e) {
       const currentInput = e.target;
@@ -409,7 +736,10 @@
 
       const cell = currentInput.closest('td') || currentInput.closest('div.relative');
       const suggestionsBox = cell ? cell.querySelector('.suggestions-box') : null;
-      const hasSuggestions = suggestionsBox && !suggestionsBox.classList.contains('hidden') && suggestionsBox.children.length > 0;
+      const hasSuggestions = suggestionsBox &&
+        suggestionsBox.style.display !== 'none' &&
+        !suggestionsBox.classList.contains('hidden') &&
+        suggestionsBox.children.length > 0;
 
       if (hasSuggestions && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
         e.preventDefault();
@@ -435,15 +765,27 @@
           e.preventDefault();
           if (currentInput.classList.contains('cell-name')) {
             const nameVal = activeItem.getAttribute('data-name') || activeItem.querySelector('.item-name').textContent;
-            const unitVal = activeItem.getAttribute('data-unit') || "Pcs";
-            selectMaterialItem(currentInput, nameVal, unitVal);
+            const unitVal = activeItem.getAttribute('data-unit') || "";
+            const categoryVal = activeItem.getAttribute('data-category') || "";
+            const groupVal = activeItem.getAttribute('data-group') || "";
+            selectMaterialItem(currentInput, nameVal, unitVal, categoryVal, groupVal);
+          } else if (currentInput.dataset.type === 'group') {
+            const chosenGroup = activeItem.dataset.value || activeItem.textContent.replace('✓', '').trim();
+            addGroupChipAndHideDropdown(currentInput, chosenGroup);
           } else {
             currentInput.value = activeItem.textContent;
-            suggestionsBox.classList.add('hidden');
+            hideBox(suggestionsBox);
             if (currentInput.classList.contains('hdr-input')) {
               const hdrInputs = Array.from(document.querySelectorAll('.hdr-input'));
               const hIdx = hdrInputs.indexOf(currentInput);
               if (hIdx < hdrInputs.length - 1) hdrInputs[hIdx + 1].focus();
+            } else if (currentInput.closest('#tableBody')) {
+              const tr = currentInput.closest('tr');
+              const rowInputs = Array.from(tr.querySelectorAll('input:not([readonly])'));
+              const cIdx = rowInputs.indexOf(currentInput);
+              if (cIdx >= 0 && cIdx < rowInputs.length - 1) {
+                rowInputs[cIdx + 1].focus();
+              }
             }
           }
           return;
@@ -489,6 +831,21 @@
           const rowInputs = Array.from(tr.querySelectorAll('input:not([readonly])'));
           const cIdx = rowInputs.indexOf(currentInput);
 
+          if (currentInput.classList.contains('cell-group') && e.key === 'Enter') {
+            e.preventDefault();
+            if (currentInput.value.trim() !== '') {
+              addGroupChipAndHideDropdown(currentInput, currentInput.value);
+            }
+            if (cIdx < rowInputs.length - 1) {
+              rowInputs[cIdx + 1].focus();
+            } else {
+              const newTr = insertBlankRowBelow(tr);
+              const firstNewInput = newTr.querySelector('.cell-name');
+              if (firstNewInput) firstNewInput.focus();
+            }
+            return;
+          }
+
           if (e.key === 'ArrowRight') {
             e.preventDefault();
             if (cIdx < rowInputs.length - 1) rowInputs[cIdx + 1].focus();
@@ -516,20 +873,27 @@
             return;
           } else if (e.key === 'Enter') {
             e.preventDefault();
+
+            if (currentInput.classList.contains('cell-total')) {
+              const catVal = tr.querySelector('.cell-category')?.value.trim() || '';
+              const grpVal = getFinalGroupStringForRow(tr);
+              const physicalVal = tr.querySelector('.cell-physical')?.value.trim() || '';
+              const remarksVal = tr.querySelector('.cell-remarks')?.value.trim() || '';
+
+              if (catVal !== '' || grpVal !== '' || physicalVal !== '' || remarksVal !== '') {
+                const newTr = insertBlankRowBelow(tr);
+                const firstNewInput = newTr.querySelector('.cell-name');
+                if (firstNewInput) firstNewInput.focus();
+                return;
+              }
+            }
+
             if (cIdx < rowInputs.length - 1) {
               rowInputs[cIdx + 1].focus();
             } else {
-              const isNameValid = tr.querySelector('.cell-name').value.trim() !== '';
-              if (isNameValid) {
-                if (rIdx === rows.length - 1) {
-                  addNewRow();
-                }
-                const updatedRows = Array.from(document.querySelectorAll('#tableBody tr'));
-                const nextRowFirst = updatedRows[rIdx + 1] ? updatedRows[rIdx + 1].querySelector('input') : null;
-                if (nextRowFirst) nextRowFirst.focus();
-              } else {
-                showAlertModal("Please enter Materials Name before generating a new row.");
-              }
+              const newTr = insertBlankRowBelow(tr);
+              const firstNewInput = newTr.querySelector('.cell-name');
+              if (firstNewInput) firstNewInput.focus();
             }
             return;
           }
@@ -556,11 +920,11 @@
       document.getElementById('currentDate').valueAsDate = new Date();
       const body = document.getElementById('tableBody');
       body.innerHTML = '';
-      addNewRow();
+      addNewRow(false);
       calculateGrandTotal();
     }
 
-    function addNewRow() {
+    function addNewRow(autoUpdateNumbers = true) {
       const body = document.getElementById('tableBody');
       const rowCount = body.querySelectorAll('tr').length + 1;
       const tr = document.createElement('tr');
@@ -591,8 +955,15 @@
           <input type="text" class="cell-rate w-full px-2 py-1 text-sm text-right border-0 bg-transparent font-mono font-bold text-slate-700" readonly>
         </td>
 
-        <td class="border border-slate-300 p-1">
-          <input type="text" class="cell-req w-full px-2 py-1 text-sm border-0 focus:bg-blue-50">
+        <td class="border border-slate-300 p-1 relative" style="overflow: visible;">
+          <input type="text" class="cell-category dropdown-trigger w-full px-2 py-1 text-sm border-0 focus:bg-blue-50" data-type="category" autocomplete="off">
+          <ul class="suggestions-box hidden"></ul>
+        </td>
+
+        <td class="border border-slate-300 p-1 relative" style="overflow: visible;">
+          <div class="group-chips-container"></div>
+          <input type="text" class="cell-group dropdown-trigger w-full px-2 py-1 text-sm border-0 focus:bg-blue-50" data-type="group" autocomplete="off" placeholder="Select or type...">
+          <ul class="suggestions-box hidden"></ul>
         </td>
 
         <td class="border border-slate-300 p-1">
@@ -609,7 +980,7 @@
       `;
 
       body.appendChild(tr);
-      updateRowNumbers();
+      if (autoUpdateNumbers) updateRowNumbers();
       return tr;
     }
 
@@ -658,18 +1029,27 @@
       document.getElementById('grandTotal').innerText = gTotal.toFixed(2);
     }
 
-    // সম্পূর্ণ ফ্ল্যাট (Flat) ডাটা অবজেক্ট তৈরি করার ফাংশন (firebaseId এবং lmrNo একই: LMR-2600001)
-    function buildFlatPurchasePayload(lmrNumber, items) {
-      const flatPayload = {
-        firebaseId: lmrNumber,
-        lmrNo: lmrNumber,
+    function buildFlatPurchasePayload(lmrNumber, items, headerData = null) {
+      const h = headerData || {
         receivedDate: document.getElementById('currentDate').value.trim(),
         requisitionNo: document.getElementById('reqNo').value.trim(),
         supplierName: document.getElementById('supplierName').value.trim(),
         challanNo: document.getElementById('supplierNum').value.trim(),
         challanDate: document.getElementById('challanDate').value.trim(),
         erpNum: document.getElementById('erpMrr').value.trim(),
-        remarks: document.getElementById('headerRemarks').value.trim(),
+        remarks: document.getElementById('headerRemarks').value.trim()
+      };
+
+      const flatPayload = {
+        firebaseId: lmrNumber,
+        lmrNo: lmrNumber,
+        receivedDate: h.receivedDate,
+        requisitionNo: h.requisitionNo,
+        supplierName: h.supplierName,
+        challanNo: h.challanNo,
+        challanDate: h.challanDate,
+        erpNum: h.erpNum,
+        remarks: h.remarks,
         createdAt: new Date().toISOString()
       };
 
@@ -680,7 +1060,9 @@
         flatPayload[`quantity_${n}`] = item.quantity;
         flatPayload[`total_${n}`] = item.totalAmount;
         flatPayload[`rate_${n}`] = item.rate;
-        flatPayload[`requestFor_${n}`] = item.requestFor;
+        flatPayload[`category_${n}`] = item.category;
+        flatPayload[`group_${n}`] = item.group;
+        flatPayload[`requestFor_${n}`] = item.group;
         flatPayload[`physicalIdentity_${n}`] = item.physicalIdentity;
         flatPayload[`itemRemarks_${n}`] = item.remarks;
       });
@@ -688,109 +1070,151 @@
       return flatPayload;
     }
 
-    // ডায়নামিক সাল + ৬ ডিজিট সিরিয়াল (যেমন LMR-2600001, সাল বদলালে অটো LMR-2700001 থেকে শুরু হবে)
     async function generateDynamicYearlyLMR() {
+      if (!hasActiveNetConnection()) {
+        throw new Error("No internet connection. Submission aborted.");
+      }
+
       const now = new Date();
-      const yearTwoDigit = String(now.getFullYear()).slice(-2); // যেমন 2026 -> "26", 2027 -> "27"
-      const prefix = `LMR-${yearTwoDigit}`; // যেমন "LMR-26"
+      const yearTwoDigit = String(now.getFullYear()).slice(-2);
+      const prefix = `LMR-${yearTwoDigit}`;
       const exactPattern = new RegExp(`^LMR-${yearTwoDigit}(\\d{6})$`);
 
       let maxSeqForYear = 0;
 
-      if (firebaseDb) {
-        try {
-          const snap = await firebaseDb.ref('material_purchase').once('value');
-          if (snap.exists()) {
-            const data = snap.val();
-            Object.keys(data).forEach(key => {
-              const rec = data[key];
-              const candidates = [key, rec?.firebaseId, rec?.lmrNo];
-              candidates.forEach(val => {
-                if (typeof val === 'string') {
-                  const match = val.trim().match(exactPattern);
-                  if (match) {
-                    const seqNum = parseInt(match[1], 10);
-                    if (!isNaN(seqNum) && seqNum > maxSeqForYear) {
-                      maxSeqForYear = seqNum;
-                    }
-                  }
+      const snap = await runWithTimeout(firebaseDb.ref('material_purchase').once('value'), 10000);
+      if (snap.exists()) {
+        const data = snap.val();
+        Object.keys(data).forEach(key => {
+          const rec = data[key];
+          const candidates = [key, rec?.firebaseId, rec?.lmrNo];
+          candidates.forEach(val => {
+            if (typeof val === 'string') {
+              const match = val.trim().match(exactPattern);
+              if (match) {
+                const seqNum = parseInt(match[1], 10);
+                if (!isNaN(seqNum) && seqNum > maxSeqForYear) {
+                  maxSeqForYear = seqNum;
                 }
-              });
-            });
-          }
-        } catch (e) {
-          console.warn("Yearly LMR fetch error, fallback used", e);
-        }
-      } else {
-        const localKey = `last_lmr_seq_${yearTwoDigit}`;
-        const localLast = localStorage.getItem(localKey) || 0;
-        maxSeqForYear = parseInt(localLast, 10) || 0;
-        localStorage.setItem(localKey, maxSeqForYear + 1);
+              }
+            }
+          });
+        });
       }
 
       const nextSeq = maxSeqForYear + 1;
-      const sixDigitSeq = String(nextSeq).padStart(6, '0'); // 000001, 000002...
+      const sixDigitSeq = String(nextSeq).padStart(6, '0');
       return `${prefix}${sixDigitSeq}`;
     }
 
-    let isSubmittingLocked = false;
-    const submissionQueue = [];
+    // একজনের সাবমিশন শেষ না হলে আরেকটি পেন্ডিং থাকবে, এবং নেট না থাকলে সাথে সাথে ব্রেক করবে
+    let isSubmittingActive = false;
+    const pendingSubmissions = [];
 
-    function processSubmissionQueue() {
-      if (isSubmittingLocked || submissionQueue.length === 0) return;
-      isSubmittingLocked = true;
-      const nextTask = submissionQueue.shift();
-      nextTask();
+    function updatePendingUI() {
+      const badge = document.getElementById('queueStatusBadge');
+      const countEl = document.getElementById('pendingCountText');
+      const btn = document.getElementById('submitBtn');
+
+      if (pendingSubmissions.length > 0) {
+        badge.classList.remove('hidden');
+        countEl.innerText = pendingSubmissions.length;
+      } else {
+        badge.classList.add('hidden');
+        countEl.innerText = '0';
+      }
+
+      if (isSubmittingActive) {
+        btn.disabled = true;
+        btn.innerHTML = `<span>Submitting... (${pendingSubmissions.length} pending)</span>`;
+      } else {
+        btn.disabled = false;
+        btn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Submit`;
+      }
     }
 
-    async function executeSubmissionTask(items, btn, originalBtnText) {
+    async function processPendingSubmissions() {
+      if (isSubmittingActive || pendingSubmissions.length === 0) {
+        updatePendingUI();
+        return;
+      }
+
+      isSubmittingActive = true;
+      updatePendingUI();
+
+      const task = pendingSubmissions[0];
+
       try {
-        if (!firebaseDb) {
-          showAlertModal("Firebase database connection is unavailable.");
-          return;
+        if (!hasActiveNetConnection()) {
+          throw new Error("No internet connection. Submission stopped.");
         }
 
-        // ডায়নামিক LMR নাম্বার তৈরি (যেমন: LMR-2600001)
         const lmrNumber = await generateDynamicYearlyLMR();
+        const flatData = buildFlatPurchasePayload(lmrNumber, task.items, task.headerData);
 
-        // Firebase ID এবং LMR Number একই রাখা হয়েছে
-        const flatData = buildFlatPurchasePayload(lmrNumber, items);
-        await firebaseDb.ref(`material_purchase/${lmrNumber}`).set(flatData);
+        await runWithTimeout(
+          firebaseDb.ref(`material_purchase/${lmrNumber}`).set(flatData),
+          10000
+        );
 
-        for (const item of items) {
+        for (const item of task.items) {
+          if (!hasActiveNetConnection()) {
+            throw new Error("Internet disconnected while updating stock. Submission stopped.");
+          }
+
           const safeKey = `${item.materialName}_${item.unit}`.replace(/[.#$/[\]]/g, "_");
           const stockRef = firebaseDb.ref(`stock_summary/${safeKey}`);
 
-          await stockRef.transaction((currentData) => {
-            if (currentData === null) {
-              return {
-                name: item.materialName,
-                unit: item.unit,
-                stock: item.quantity
-              };
-            } else {
-              return {
-                ...currentData,
-                stock: (parseFloat(currentData.stock) || 0) + item.quantity
-              };
-            }
-          });
+          await runWithTimeout(
+            stockRef.transaction((currentData) => {
+              if (currentData === null) {
+                return {
+                  name: item.materialName,
+                  unit: item.unit,
+                  category: item.category,
+                  group: item.group,
+                  stock: item.quantity
+                };
+              } else {
+                return {
+                  ...currentData,
+                  name: item.materialName,
+                  unit: item.unit,
+                  category: item.category,
+                  group: item.group,
+                  stock: (parseFloat(currentData.stock) || 0) + item.quantity
+                };
+              }
+            }),
+            10000
+          );
         }
 
+        // এই সাবমিশন সফলভাবে সম্পন্ন হয়েছে — কিউ থেকে বাদ দিয়ে পরবর্তী পেন্ডিং সাবমিশনে যাবে
+        pendingSubmissions.shift();
         document.getElementById('modalLmrNo').innerText = lmrNumber;
         document.getElementById('lmrModal').classList.remove('hidden');
       } catch (err) {
-        showAlertModal("Error: " + err.message);
+        // নেট না থাকলে বা এরর হলে সাথে সাথে ব্রেক করবে এবং বাকি পেন্ডিংগুলোও বাতিল করে অ্যালার্ট দেখাবে
+        pendingSubmissions.length = 0;
+        showAlertModal("Submission broken: " + (err.message || "Internet connection unavailable."));
       } finally {
-        btn.disabled = false;
-        btn.innerHTML = originalBtnText;
-        isSubmittingLocked = false;
-        processSubmissionQueue();
+        isSubmittingActive = false;
+        updatePendingUI();
+        if (pendingSubmissions.length > 0) {
+          processPendingSubmissions();
+        }
       }
     }
 
     async function handleFormSubmit(e) {
       e.preventDefault();
+
+      // সাবমিটের শুরুতেই নেট চেক — নেট না থাকলে সাথে সাথে ব্রেক করবে
+      if (!hasActiveNetConnection()) {
+        showAlertModal("No internet connection! Please check your network before submitting.");
+        return;
+      }
 
       const rows = document.querySelectorAll('#tableBody tr');
       let validItemsCount = 0;
@@ -802,16 +1226,17 @@
         const name = tr.querySelector('.cell-name') ? tr.querySelector('.cell-name').value.trim() : '';
         const unit = tr.querySelector('.cell-unit') ? tr.querySelector('.cell-unit').value.trim() : '';
         const qtyVal = tr.querySelector('.cell-qty') ? tr.querySelector('.cell-qty').value.trim() : '';
-        const reqFor = tr.querySelector('.cell-req') ? tr.querySelector('.cell-req').value.trim() : '';
+        const categoryVal = tr.querySelector('.cell-category') ? tr.querySelector('.cell-category').value.trim() : '';
+        const groupVal = getFinalGroupStringForRow(tr);
         const totalVal = tr.querySelector('.cell-total') ? tr.querySelector('.cell-total').value.trim() : '';
         const rateVal = tr.querySelector('.cell-rate') ? tr.querySelector('.cell-rate').value.trim() : '';
         const physicalVal = tr.querySelector('.cell-physical') ? tr.querySelector('.cell-physical').value.trim() : '';
         const remarksVal = tr.querySelector('.cell-remarks') ? tr.querySelector('.cell-remarks').value.trim() : '';
 
-        if (name !== '' || unit !== '' || qtyVal !== '' || reqFor !== '' || totalVal !== '' || physicalVal !== '' || remarksVal !== '') {
-          if (!name || !unit || qtyVal === '' || parseFloat(qtyVal) <= 0 || !reqFor) {
+        if (name !== '' || unit !== '' || qtyVal !== '' || categoryVal !== '' || groupVal !== '' || totalVal !== '' || physicalVal !== '' || remarksVal !== '') {
+          if (!name || !unit || qtyVal === '' || parseFloat(qtyVal) <= 0 || !categoryVal || !groupVal) {
             hasValidationError = true;
-            errorMessage = `Row #${index + 1}: Materials Name, Unit, Quantity, and Request / Purchase For are required.`;
+            errorMessage = `Row #${index + 1}: Materials Name, Unit, Quantity, Category, and Group are required.`;
           } else {
             validItemsCount++;
             items.push({
@@ -820,7 +1245,8 @@
               quantity: parseFloat(qtyVal),
               totalAmount: totalVal !== '' ? parseFloat(totalVal) : 0,
               rate: parseFloat(rateVal) || 0,
-              requestFor: reqFor,
+              category: categoryVal,
+              group: groupVal,
               physicalIdentity: physicalVal,
               remarks: remarksVal
             });
@@ -838,13 +1264,19 @@
         return;
       }
 
-      const btn = document.getElementById('submitBtn');
-      const originalBtnText = btn.innerHTML;
-      btn.disabled = true;
-      btn.innerHTML = `<span>Submitting...</span>`;
+      const headerData = {
+        receivedDate: document.getElementById('currentDate').value.trim(),
+        requisitionNo: document.getElementById('reqNo').value.trim(),
+        supplierName: document.getElementById('supplierName').value.trim(),
+        challanNo: document.getElementById('supplierNum').value.trim(),
+        challanDate: document.getElementById('challanDate').value.trim(),
+        erpNum: document.getElementById('erpMrr').value.trim(),
+        remarks: document.getElementById('headerRemarks').value.trim()
+      };
 
-      submissionQueue.push(() => executeSubmissionTask(items, btn, originalBtnText));
-      processSubmissionQueue();
+      pendingSubmissions.push({ items, headerData });
+      updatePendingUI();
+      processPendingSubmissions();
     }
   </script>
 </body>
