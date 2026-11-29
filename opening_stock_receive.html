@@ -17,7 +17,7 @@
       color: #1e293b;
     }
     .container {
-      max-width: 1450px;
+      max-width: 1520px;
       margin: 0 auto 24px;
       background: #ffffff;
       padding: 22px;
@@ -52,6 +52,19 @@
       font-size: 13px;
       font-weight: 600;
       color: #334155;
+    }
+    .pending-badge {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fcd34d;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 13px;
+      font-weight: 600;
+      display: none;
+    }
+    .pending-badge.visible {
+      display: inline-block;
     }
     .top-fields {
       display: grid;
@@ -99,7 +112,7 @@
     table {
       width: 100%;
       border-collapse: collapse;
-      min-width: 1060px;
+      min-width: 1260px;
       font-size: 13px;
     }
     thead {
@@ -178,7 +191,7 @@
       text-align: center;
     }
     th.col-item, td.col-item {
-      min-width: 240px;
+      min-width: 230px;
     }
     th.col-unit, td.col-unit {
       width: 90px;
@@ -195,11 +208,14 @@
       max-width: 95px;
       text-align: center;
     }
-    th.col-user, td.col-user {
-      width: 140px;
+    th.col-category, td.col-category {
+      min-width: 145px;
+    }
+    th.col-group, td.col-group {
+      min-width: 195px;
     }
     th.col-remarks, td.col-remarks {
-      min-width: 190px;
+      min-width: 185px;
     }
     th.col-action, td.col-action {
       width: 72px;
@@ -238,6 +254,48 @@
       background-color: #eff6ff;
     }
 
+    /* Horizontal Group Chips */
+    .group-chips-container {
+      display: flex;
+      flex-direction: row;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px;
+      margin-bottom: 4px;
+    }
+    .group-chips-container:empty {
+      display: none;
+      margin-bottom: 0;
+    }
+    .group-chip {
+      display: inline-flex;
+      flex-direction: row;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+      background-color: #dbeafe;
+      color: #1e3a8a;
+      border: 1px solid #93c5fd;
+      border-radius: 6px;
+      padding: 2px 6px;
+      font-size: 11px;
+      font-weight: 600;
+      line-height: 1.25;
+    }
+    .group-chip-remove {
+      background: transparent;
+      border: none;
+      color: #1e3a8a;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0 2px;
+      font-size: 12px;
+      line-height: 1;
+    }
+    .group-chip-remove:hover {
+      color: #dc2626;
+    }
+
     /* Custom Dropdown Styles */
     .custom-dd-wrap {
       position: relative;
@@ -250,10 +308,10 @@
       border: 1px solid #94a3b8;
       border-radius: 5px;
       box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16);
-      max-height: 210px;
+      max-height: 230px;
       overflow-y: auto;
       display: none;
-      min-width: 140px;
+      min-width: 180px;
     }
     .custom-dd-menu.open {
       display: block;
@@ -265,13 +323,57 @@
       cursor: pointer;
       text-align: left;
       border-bottom: 1px solid #f1f5f9;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
     }
     .custom-dd-item:last-child {
       border-bottom: none;
     }
+    .custom-dd-label {
+      flex: 1;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .custom-dd-badges {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .dd-stock-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background-color: #dcfce7;
+      color: #166534;
+    }
+    .dd-stock-badge.zero {
+      background-color: #fee2e2;
+      color: #991b1b;
+    }
+    .dd-unit-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background-color: #e0e7ff;
+      color: #1e40af;
+    }
     .custom-dd-item:hover,
     .custom-dd-item.active {
       background-color: #2563eb;
+      color: #ffffff;
+    }
+    .custom-dd-item:hover .dd-stock-badge,
+    .custom-dd-item.active .dd-stock-badge,
+    .custom-dd-item:hover .dd-unit-badge,
+    .custom-dd-item.active .dd-unit-badge {
+      background-color: rgba(255, 255, 255, 0.22);
       color: #ffffff;
     }
 
@@ -447,7 +549,7 @@
     }
 
     .back-wrap {
-      max-width: 1450px;
+      max-width: 1520px;
       margin: 16px auto 0;
     }
     .back-btn {
@@ -473,6 +575,7 @@
 <div class="container">
   <div class="header-bar">
     <h2>Opening Stock Receive</h2>
+    <span id="pendingBadge" class="pending-badge">Pending: <strong id="pendingCount">0</strong></span>
   </div>
 
   <div class="top-fields">
@@ -491,7 +594,8 @@
           <th class="col-unit">Unit</th>
           <th class="col-qty">Quantity</th>
           <th class="col-rate">Rate</th>
-          <th class="col-user">User</th>
+          <th class="col-category">Category</th>
+          <th class="col-group">Group</th>
           <th class="col-remarks">Remarks</th>
           <th class="col-action">Action</th>
         </tr>
@@ -589,7 +693,8 @@
     "Unit",
     "Quantity",
     "Rate",
-    "User",
+    "Category",
+    "Group",
     "Remarks"
   ];
 
@@ -601,7 +706,8 @@
     "Unit": "col-unit",
     "Quantity": "col-qty",
     "Rate": "col-rate",
-    "User": "col-user",
+    "Category": "col-category",
+    "Group": "col-group",
     "Remarks": "col-remarks"
   };
 
@@ -609,6 +715,8 @@
   const itemTableBody = document.getElementById("itemTableBody");
   const addRowBtn = document.getElementById("addRowBtn");
   const submitBtn = document.getElementById("submitBtn");
+  const pendingBadge = document.getElementById("pendingBadge");
+  const pendingCount = document.getElementById("pendingCount");
   const statusBanner = document.getElementById("statusBanner");
   const receivePopup = document.getElementById("receivePopup");
   const popupReceiveNo = document.getElementById("popupReceiveNo");
@@ -622,13 +730,35 @@
   const paginationControls = document.getElementById("paginationControls");
   const resetFiltersBtn = document.getElementById("resetFiltersBtn");
 
-  // Map of lowercase item name -> { key, name, stock, unit }
-  let stockCatalog = new Map();
-  let stockItemNames = [];
+  let isFirebaseConnected = false;
+  onValue(ref(db, ".info/connected"), (snap) => {
+    isFirebaseConnected = Boolean(snap.val());
+  });
+
+  function hasNetConnection() {
+    return navigator.onLine && isFirebaseConnected;
+  }
+
+  function withTimeout(promise, ms = 10000) {
+    return Promise.race([
+      promise,
+      new Promise((_, reject) =>
+        setTimeout(() => reject(new Error("Network timeout: internet connection lost.")), ms)
+      )
+    ]);
+  }
+
+  // Maps & lists updated from `stock_summary`
+  let stockPairMap = new Map(); // "<itemLower>__<unitLower>" -> { key, name, unit, category, group, stock }
+  let stockFirstByItem = new Map(); // "<itemLower>" -> first matching record
+  let stockItemDropdownList = []; // Array of { value, unit, stock, category, group }
   let stockUnitNames = [];
+  let stockCategoryNames = [];
+  let stockGroupNames = [];
   let activeDropdown = null;
 
-  // History table state
+  // Raw opening stock records & history table state
+  let rawOpeningRecords = null;
   let allHistoryRows = [];
   let filteredHistoryRows = [];
   let columnFilters = {};
@@ -671,44 +801,181 @@
     if (e.target === receivePopup) closePopup();
   });
 
-  // Listen to "stock_summary" node for Item & Unit custom dropdowns
+  function buildItemUnitKey(itemName, unitName) {
+    return `${String(itemName || "").trim().toLowerCase()}__${String(unitName || "").trim().toLowerCase()}`;
+  }
+
+  function normalizeGroupList(rawGroup) {
+    if (!rawGroup) return [];
+    if (Array.isArray(rawGroup)) {
+      return rawGroup.map((g) => String(g || "").trim().replace(/\s+/g, " ")).filter(Boolean);
+    }
+    return String(rawGroup)
+      .split(",")
+      .map((g) => g.trim().replace(/\s+/g, " "))
+      .filter(Boolean);
+  }
+
+  function getStockMetaForItemAndUnit(itemName, unitName) {
+    const cleanName = String(itemName || "").trim().toLowerCase();
+    if (!cleanName) return null;
+    const cleanUnit = String(unitName || "").trim().toLowerCase();
+    return (cleanUnit ? stockPairMap.get(`${cleanName}__${cleanUnit}`) : null)
+      || stockFirstByItem.get(cleanName)
+      || null;
+  }
+
+  // Listen to "stock_summary" node for Item (with Unit & Stock qty), Unit, Category, Group & Report Table updates
   onValue(ref(db, STOCK_NODE), (snapshot) => {
     const data = snapshot.val();
-    stockCatalog.clear();
+    stockPairMap.clear();
+    stockFirstByItem.clear();
+
     const unitSet = new Set();
+    const catMap = new Map();
+    const grpMap = new Map();
 
     if (data && typeof data === "object") {
       for (const [key, val] of Object.entries(data)) {
         if (!val || typeof val !== "object") continue;
 
-        const name = String(val.name || "").trim();
-        const unit = String(val.unit || "").trim();
+        const name = String(val.name || "").trim().replace(/\s+/g, " ");
+        if (!name) continue;
+
+        const unit = String(val.unit || "").trim().replace(/\s+/g, " ");
+        const category = String(val.category || "").trim().replace(/\s+/g, " ");
+        const groupList = normalizeGroupList(val.group !== undefined ? val.group : val.groups);
+        const group = groupList.join(", ");
         const stockVal = parseFloat(val.stock ?? 0) || 0;
 
-        if (name) {
-          stockCatalog.set(name.toLowerCase(), {
-            key,
-            name,
-            stock: stockVal,
-            unit
-          });
+        if (unit) unitSet.add(unit);
+        if (category && !catMap.has(category.toLowerCase())) {
+          catMap.set(category.toLowerCase(), category);
         }
-        if (unit) {
-          unitSet.add(unit);
+        groupList.forEach((g) => {
+          if (!grpMap.has(g.toLowerCase())) {
+            grpMap.set(g.toLowerCase(), g);
+          }
+        });
+
+        const pairKey = buildItemUnitKey(name, unit);
+        if (stockPairMap.has(pairKey)) {
+          const prev = stockPairMap.get(pairKey);
+          prev.stock = Number((prev.stock + stockVal).toFixed(4));
+          if (category) prev.category = category;
+          if (group) prev.group = group;
+        } else {
+          const rec = { key, name, unit, category, group, stock: stockVal };
+          stockPairMap.set(pairKey, rec);
+          const itemLower = name.toLowerCase();
+          if (!stockFirstByItem.has(itemLower)) {
+            stockFirstByItem.set(itemLower, rec);
+          }
         }
       }
     }
 
-    stockItemNames = Array.from(stockCatalog.values())
-      .map((entry) => entry.name)
-      .sort((a, b) => a.localeCompare(b));
+    stockItemDropdownList = Array.from(stockPairMap.values())
+      .map((rec) => ({
+        value: rec.name,
+        unit: rec.unit,
+        stock: rec.stock,
+        category: rec.category,
+        group: rec.group,
+        showMeta: true
+      }))
+      .sort((a, b) => a.value.localeCompare(b.value) || a.unit.localeCompare(b.unit));
 
     stockUnitNames = Array.from(unitSet).sort((a, b) => a.localeCompare(b));
+    stockCategoryNames = Array.from(catMap.values()).sort((a, b) => a.localeCompare(b));
+    stockGroupNames = Array.from(grpMap.values()).sort((a, b) => a.localeCompare(b));
 
     if (activeDropdown) {
       renderDropdownOptions(activeDropdown.input.value);
     }
+
+    // Refresh report table so Category & Group reflect latest stock_summary updates
+    rebuildHistoryFromRecords(rawOpeningRecords);
   });
+
+  // Horizontal Group Chip Helpers
+  function getRowGroups(tr) {
+    if (!tr) return [];
+    const container = tr.querySelector(".group-chips-container");
+    if (!container) return [];
+    return Array.from(container.querySelectorAll(".group-chip")).map((chip) => chip.dataset.group);
+  }
+
+  function renderRowGroupChips(tr, groupsList) {
+    if (!tr) return;
+    const container = tr.querySelector(".group-chips-container");
+    if (!container) return;
+
+    const uniqueGroups = [];
+    normalizeGroupList(groupsList).forEach((g) => {
+      if (!uniqueGroups.some((existing) => existing.toLowerCase() === g.toLowerCase())) {
+        uniqueGroups.push(g);
+      }
+    });
+
+    container.innerHTML = "";
+    uniqueGroups.forEach((grp) => {
+      const chip = document.createElement("span");
+      chip.className = "group-chip";
+      chip.dataset.group = grp;
+
+      const label = document.createElement("span");
+      label.textContent = grp;
+
+      const removeBtn = document.createElement("button");
+      removeBtn.type = "button";
+      removeBtn.className = "group-chip-remove";
+      removeBtn.title = "Remove group";
+      removeBtn.textContent = "×";
+      removeBtn.addEventListener("mousedown", (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const remaining = getRowGroups(tr).filter((item) => item.toLowerCase() !== grp.toLowerCase());
+        renderRowGroupChips(tr, remaining);
+      });
+
+      chip.appendChild(label);
+      chip.appendChild(removeBtn);
+      container.appendChild(chip);
+    });
+  }
+
+  function addGroupChipToRow(tr, rawVal, inputEl = null) {
+    if (!tr) return;
+    const clean = String(rawVal || "").replace(/,/g, "").trim().replace(/\s+/g, " ");
+    if (clean) {
+      const current = getRowGroups(tr);
+      if (!current.some((g) => g.toLowerCase() === clean.toLowerCase())) {
+        current.push(clean);
+      }
+      renderRowGroupChips(tr, current);
+    }
+    if (inputEl) {
+      inputEl.value = "";
+    }
+  }
+
+  function getFinalGroupString(tr) {
+    if (!tr) return "";
+    const chips = getRowGroups(tr);
+    const grpInp = tr.querySelector(".inp-group");
+    const extraParts = grpInp && grpInp.value
+      ? grpInp.value.split(",").map((s) => s.trim().replace(/\s+/g, " ")).filter(Boolean)
+      : [];
+
+    const merged = [...chips];
+    extraParts.forEach((p) => {
+      if (!merged.some((c) => c.toLowerCase() === p.toLowerCase())) {
+        merged.push(p);
+      }
+    });
+    return merged.join(", ");
+  }
 
   // Custom Dropdown Controller
   function closeDropdown() {
@@ -720,12 +987,12 @@
 
   function positionDropdownMenu(input, menu) {
     const rect = input.getBoundingClientRect();
-    const menuHeight = Math.min(210, menu.scrollHeight || 210);
+    const menuHeight = Math.min(230, menu.scrollHeight || 230);
     const spaceBelow = window.innerHeight - rect.bottom;
     const openAbove = spaceBelow < menuHeight && rect.top > menuHeight;
 
     menu.style.left = `${Math.max(8, rect.left)}px`;
-    menu.style.width = `${Math.max(rect.width, 150)}px`;
+    menu.style.minWidth = `${Math.max(rect.width, 240)}px`;
     if (openAbove) {
       menu.style.top = `${Math.max(8, rect.top - menuHeight - 3)}px`;
     } else {
@@ -733,14 +1000,24 @@
     }
   }
 
+  function normalizeDropdownOption(opt) {
+    if (opt && typeof opt === "object") {
+      return opt;
+    }
+    return { value: String(opt ?? ""), unit: "", stock: null, showMeta: false };
+  }
+
   function renderDropdownOptions(queryText) {
     if (!activeDropdown) return;
     const { input, menu, getSourceList, onSelect } = activeDropdown;
-    const q = String(queryText || "").trim().toLowerCase();
-    const source = getSourceList();
+    const rawQ = String(queryText || "").trim().toLowerCase();
+    const q = input.classList.contains("inp-group") && rawQ.includes(",")
+      ? rawQ.split(",").pop().trim()
+      : rawQ;
+    const source = getSourceList().map(normalizeDropdownOption);
 
     const filtered = q
-      ? source.filter((item) => item.toLowerCase().includes(q))
+      ? source.filter((item) => item.value.toLowerCase().includes(q))
       : source.slice(0, 80);
 
     menu.innerHTML = "";
@@ -752,15 +1029,47 @@
       return;
     }
 
-    filtered.forEach((optVal, idx) => {
+    filtered.forEach((optObj, idx) => {
       const div = document.createElement("div");
       div.className = `custom-dd-item ${idx === 0 ? "active" : ""}`;
-      div.textContent = optVal;
+
+      const labelSpan = document.createElement("span");
+      labelSpan.className = "custom-dd-label";
+      labelSpan.textContent = optObj.value;
+      div.appendChild(labelSpan);
+
+      if (optObj.showMeta) {
+        const badgesWrap = document.createElement("span");
+        badgesWrap.className = "custom-dd-badges";
+
+        if (optObj.stock !== null && optObj.stock !== undefined) {
+          const stockSpan = document.createElement("span");
+          stockSpan.className = `dd-stock-badge${Number(optObj.stock) <= 0 ? " zero" : ""}`;
+          stockSpan.textContent = `Stock: ${optObj.stock}`;
+          badgesWrap.appendChild(stockSpan);
+        }
+
+        if (optObj.unit) {
+          const unitSpan = document.createElement("span");
+          unitSpan.className = "dd-unit-badge";
+          unitSpan.textContent = optObj.unit;
+          badgesWrap.appendChild(unitSpan);
+        }
+
+        div.appendChild(badgesWrap);
+      }
+
       div.addEventListener("mousedown", (e) => {
         e.preventDefault();
-        input.value = optVal;
-        closeDropdown();
-        if (onSelect) onSelect(optVal);
+        const tr = input.closest("tr");
+        if (input.classList.contains("inp-group") && tr) {
+          addGroupChipToRow(tr, optObj.value, input);
+          closeDropdown();
+        } else {
+          input.value = optObj.value;
+          closeDropdown();
+          if (onSelect) onSelect(optObj);
+        }
       });
       menu.appendChild(div);
     });
@@ -810,6 +1119,27 @@
   document.addEventListener("mousedown", (e) => {
     if (!activeDropdown) return;
     if (e.target !== activeDropdown.input && !activeDropdown.menu.contains(e.target)) {
+      if (activeDropdown.input && activeDropdown.input.classList.contains("inp-group")) {
+        const tr = activeDropdown.input.closest("tr");
+        if (activeDropdown.input.value.trim() !== "") {
+          addGroupChipToRow(tr, activeDropdown.input.value, activeDropdown.input);
+        }
+      }
+      closeDropdown();
+    }
+  });
+
+  // Closing dropdown immediately when focus moves to another input
+  document.addEventListener("focusin", (e) => {
+    const target = e.target;
+    if (!activeDropdown) return;
+    if (target !== activeDropdown.input) {
+      if (activeDropdown.input && activeDropdown.input.classList.contains("inp-group")) {
+        const tr = activeDropdown.input.closest("tr");
+        if (activeDropdown.input.value.trim() !== "") {
+          addGroupChipToRow(tr, activeDropdown.input.value, activeDropdown.input);
+        }
+      }
       closeDropdown();
     }
   });
@@ -851,8 +1181,16 @@
       <td class="col-rate">
         <input type="number" step="any" class="grid-input nav-field inp-rate" />
       </td>
-      <td class="col-user">
-        <input type="text" class="grid-input nav-field inp-user" />
+      <td class="col-category">
+        <div class="custom-dd-wrap">
+          <input type="text" class="grid-input nav-field inp-category" autocomplete="off" />
+        </div>
+      </td>
+      <td class="col-group">
+        <div class="group-chips-container"></div>
+        <div class="custom-dd-wrap">
+          <input type="text" class="grid-input nav-field inp-group" autocomplete="off" placeholder="Select or type..." />
+        </div>
       </td>
       <td class="col-remarks">
         <input type="text" class="grid-input nav-field inp-remarks" />
@@ -866,34 +1204,82 @@
 
     const itemInp = tr.querySelector(".inp-item");
     const unitInp = tr.querySelector(".inp-unit");
+    const catInp = tr.querySelector(".inp-category");
+    const grpInp = tr.querySelector(".inp-group");
     const delBtn = tr.querySelector(".btn-del");
 
-    const applyMatchedItemUnit = (val) => {
-      const matched = stockCatalog.get(String(val || "").trim().toLowerCase());
-      if (matched && matched.unit) {
-        unitInp.value = matched.unit;
+    const applyMatchedStockMeta = (itemOrObj, unitVal = "") => {
+      let matched = null;
+      let explicitUnit = unitVal;
+
+      if (itemOrObj && typeof itemOrObj === "object") {
+        matched = itemOrObj;
+        if (itemOrObj.unit) {
+          unitInp.value = itemOrObj.unit;
+          explicitUnit = itemOrObj.unit;
+        }
+      } else {
+        matched = getStockMetaForItemAndUnit(itemOrObj, unitVal || unitInp.value);
+      }
+
+      if (matched) {
+        if (!explicitUnit && matched.unit) unitInp.value = matched.unit;
+        if (matched.category && !catInp.value.trim()) catInp.value = matched.category;
+        if (matched.group && getRowGroups(tr).length === 0 && !grpInp.value.trim()) {
+          renderRowGroupChips(tr, normalizeGroupList(matched.group));
+        }
       }
     };
 
     itemInp.addEventListener("focus", () => {
-      openDropdownForInput(itemInp, () => stockItemNames, applyMatchedItemUnit);
+      openDropdownForInput(itemInp, () => stockItemDropdownList, (chosenObj) => applyMatchedStockMeta(chosenObj));
     });
     itemInp.addEventListener("click", () => {
-      openDropdownForInput(itemInp, () => stockItemNames, applyMatchedItemUnit);
+      openDropdownForInput(itemInp, () => stockItemDropdownList, (chosenObj) => applyMatchedStockMeta(chosenObj));
     });
     itemInp.addEventListener("input", () => {
-      openDropdownForInput(itemInp, () => stockItemNames, applyMatchedItemUnit);
-      applyMatchedItemUnit(itemInp.value);
+      openDropdownForInput(itemInp, () => stockItemDropdownList, (chosenObj) => applyMatchedStockMeta(chosenObj));
+      applyMatchedStockMeta(itemInp.value);
     });
 
     unitInp.addEventListener("focus", () => {
-      openDropdownForInput(unitInp, () => stockUnitNames, null);
+      openDropdownForInput(unitInp, () => stockUnitNames, (chosenObj) => applyMatchedStockMeta(itemInp.value, chosenObj.value));
     });
     unitInp.addEventListener("click", () => {
-      openDropdownForInput(unitInp, () => stockUnitNames, null);
+      openDropdownForInput(unitInp, () => stockUnitNames, (chosenObj) => applyMatchedStockMeta(itemInp.value, chosenObj.value));
     });
     unitInp.addEventListener("input", () => {
-      openDropdownForInput(unitInp, () => stockUnitNames, null);
+      openDropdownForInput(unitInp, () => stockUnitNames, (chosenObj) => applyMatchedStockMeta(itemInp.value, chosenObj.value));
+      applyMatchedStockMeta(itemInp.value, unitInp.value);
+    });
+
+    catInp.addEventListener("focus", () => {
+      openDropdownForInput(catInp, () => stockCategoryNames, null);
+    });
+    catInp.addEventListener("click", () => {
+      openDropdownForInput(catInp, () => stockCategoryNames, null);
+    });
+    catInp.addEventListener("input", () => {
+      openDropdownForInput(catInp, () => stockCategoryNames, null);
+    });
+
+    grpInp.addEventListener("focus", () => {
+      openDropdownForInput(grpInp, () => stockGroupNames, null);
+    });
+    grpInp.addEventListener("click", () => {
+      openDropdownForInput(grpInp, () => stockGroupNames, null);
+    });
+    grpInp.addEventListener("input", () => {
+      if (grpInp.value.includes(",")) {
+        const parts = grpInp.value.split(",");
+        const completed = parts.slice(0, -1).map((s) => s.trim()).filter(Boolean);
+        const remainder = parts[parts.length - 1] || "";
+        if (completed.length > 0) {
+          renderRowGroupChips(tr, [...getRowGroups(tr), ...completed]);
+        }
+        grpInp.value = remainder;
+      }
+      openDropdownForInput(grpInp, () => stockGroupNames, null);
     });
 
     delBtn.addEventListener("click", () => {
@@ -901,6 +1287,7 @@
       const totalRows = itemTableBody.querySelectorAll("tr").length;
       if (totalRows <= 1) {
         tr.querySelectorAll("input").forEach((inp) => (inp.value = ""));
+        renderRowGroupChips(tr, []);
         itemInp.focus();
       } else {
         tr.remove();
@@ -923,7 +1310,7 @@
     createRow(true);
   });
 
-  // Keyboard Navigation: Custom Dropdown + Enter + Arrow Keys
+  // Keyboard Navigation: Custom Dropdown + Category Row Insert + Horizontal Group Chips + Enter + Arrow Keys
   document.addEventListener("keydown", (e) => {
     if (receivePopup.classList.contains("open")) {
       if (e.key === "Escape" || e.key === "Enter") {
@@ -937,6 +1324,7 @@
     if (!active || !active.classList.contains("nav-field")) return;
 
     const isDropdownOpen = activeDropdown && activeDropdown.input === active && activeDropdown.menu.classList.contains("open");
+    const tr = active.closest("tr");
 
     if (isDropdownOpen) {
       if (e.key === "ArrowDown") {
@@ -956,11 +1344,23 @@
       }
       if (e.key === "Enter" && activeDropdown.selectedIdx >= 0) {
         e.preventDefault();
-        const chosen = activeDropdown.options[activeDropdown.selectedIdx];
+        const chosenObj = activeDropdown.options[activeDropdown.selectedIdx];
         const onSelect = activeDropdown.onSelect;
-        active.value = chosen;
+        if (active.classList.contains("inp-group") && tr) {
+          addGroupChipToRow(tr, chosenObj.value, active);
+          closeDropdown();
+          return;
+        }
+        active.value = chosenObj.value;
         closeDropdown();
-        if (onSelect) onSelect(chosen);
+        if (onSelect) onSelect(chosenObj);
+
+        // If Category has data on Enter, insert a new row
+        if (active.classList.contains("inp-category") && active.value.trim() !== "") {
+          createRow(true);
+          return;
+        }
+
         const allNavInputs = Array.from(document.querySelectorAll(".nav-field"));
         const idx = allNavInputs.indexOf(active);
         if (idx >= 0 && idx < allNavInputs.length - 1) {
@@ -971,12 +1371,36 @@
       }
     }
 
+    // If Category has data when Enter is pressed, insert a new row
+    if (active.classList.contains("inp-category") && e.key === "Enter") {
+      e.preventDefault();
+      closeDropdown();
+      if (active.value.trim() !== "") {
+        createRow(true);
+        return;
+      }
+    }
+
+    if (active.classList.contains("inp-group") && e.key === "Enter" && tr) {
+      e.preventDefault();
+      if (active.value.trim() !== "") {
+        addGroupChipToRow(tr, active.value, active);
+      }
+      closeDropdown();
+      const allNavInputs = Array.from(document.querySelectorAll(".nav-field"));
+      const idx = allNavInputs.indexOf(active);
+      if (idx >= 0 && idx < allNavInputs.length - 1) {
+        allNavInputs[idx + 1].focus();
+        if (allNavInputs[idx + 1].select) allNavInputs[idx + 1].select();
+      }
+      return;
+    }
+
     const allNavInputs = Array.from(document.querySelectorAll(".nav-field"));
     const currentIndex = allNavInputs.indexOf(active);
     if (currentIndex === -1) return;
 
     const isTableCell = active.closest("#itemTableBody") !== null;
-    const tr = active.closest("tr");
 
     if (e.key === "Enter") {
       e.preventDefault();
@@ -1037,13 +1461,167 @@
     }
   });
 
-  function makeSafeStockKey(name) {
-    return name.replace(/[.#$\[\]\/]/g, "_").trim();
+  function makeSafeStockKey(name, unit) {
+    const cleanName = String(name || "").replace(/[.#$\[\]\/]/g, "_").trim();
+    const cleanUnit = String(unit || "").replace(/[.#$\[\]\/]/g, "_").trim();
+    return cleanUnit ? `${cleanName}__${cleanUnit}` : cleanName;
   }
 
-  submitBtn.addEventListener("click", async () => {
+  // Sequential submission queue: breaks immediately if offline, and waits for one submit to finish before next
+  let isSubmittingActive = false;
+  const submissionQueue = [];
+
+  function updatePendingQueueUI() {
+    const waiting = Math.max(0, submissionQueue.length - (isSubmittingActive ? 1 : 0));
+    pendingCount.textContent = String(waiting);
+    if (waiting > 0) {
+      pendingBadge.classList.add("visible");
+    } else {
+      pendingBadge.classList.remove("visible");
+    }
+
+    if (isSubmittingActive) {
+      submitBtn.disabled = true;
+      submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Saving${waiting > 0 ? ` (${waiting} pending)` : "..."}`;
+    } else {
+      submitBtn.disabled = false;
+      submitBtn.innerHTML = `<i class="fa-solid fa-check"></i> Submit`;
+    }
+  }
+
+  async function processSubmissionQueue() {
+    if (isSubmittingActive || submissionQueue.length === 0) {
+      updatePendingQueueUI();
+      return;
+    }
+
+    isSubmittingActive = true;
+    updatePendingQueueUI();
+
+    const job = submissionQueue[0];
+
+    try {
+      if (!hasNetConnection()) {
+        throw new Error("No internet connection. Submit broken.");
+      }
+
+      showStatus("Saving opening stock and updating category & group in stock_summary...", "info");
+
+      const openingSnap = await withTimeout(get(ref(db, OPENING_NODE)), 10000);
+      let maxId = START_NODE_ID - 1;
+      if (openingSnap.exists()) {
+        const existingData = openingSnap.val();
+        for (const k of Object.keys(existingData)) {
+          const num = parseInt(k, 10);
+          if (!isNaN(num) && num >= START_NODE_ID && num > maxId) {
+            maxId = num;
+          }
+        }
+      }
+      const saveId = String(maxId + 1);
+
+      // Category & Group are saved ONLY in stock_summary, not in opening_stock
+      const flattenedPayload = {
+        receiveNo: saveId,
+        date: job.dateVal,
+        createdAt: Date.now()
+      };
+
+      job.items.forEach((entry, idx) => {
+        const n = idx + 1;
+        flattenedPayload[`itemName_${n}`] = entry.item;
+        flattenedPayload[`unit_${n}`] = entry.unit;
+        flattenedPayload[`quantity_${n}`] = entry.quantity;
+        flattenedPayload[`rate_${n}`] = entry.rate;
+        flattenedPayload[`remarks_${n}`] = entry.remarks;
+      });
+
+      const stockSnap = await withTimeout(get(ref(db, STOCK_NODE)), 10000);
+      const currentStockData = stockSnap.exists() ? stockSnap.val() : {};
+
+      // Aggregate stock ONLY within (item + unit) pair
+      const pairLookup = new Map();
+      for (const [sKey, sVal] of Object.entries(currentStockData)) {
+        if (!sVal || typeof sVal !== "object") continue;
+        const sName = String(sVal.name || "").trim();
+        const sUnit = String(sVal.unit || "").trim();
+        if (sName) {
+          const pKey = buildItemUnitKey(sName, sUnit);
+          if (!pairLookup.has(pKey)) {
+            pairLookup.set(pKey, { key: sKey, data: sVal });
+          }
+        }
+      }
+
+      const aggregatedByItemUnit = new Map();
+      for (const entry of job.items) {
+        const pKey = buildItemUnitKey(entry.item, entry.unit);
+        if (aggregatedByItemUnit.has(pKey)) {
+          const prev = aggregatedByItemUnit.get(pKey);
+          prev.quantity += entry.quantity;
+          if (entry.category) prev.category = entry.category;
+          if (entry.group) prev.group = entry.group;
+        } else {
+          aggregatedByItemUnit.set(pKey, { ...entry });
+        }
+      }
+
+      const stockUpdates = {};
+      for (const [pKey, entry] of aggregatedByItemUnit.entries()) {
+        const existing = pairLookup.get(pKey);
+
+        if (existing) {
+          const sKey = existing.key;
+          const sData = existing.data;
+          const oldStock = parseFloat(sData.stock ?? 0) || 0;
+          const newStock = Number((oldStock + entry.quantity).toFixed(4));
+
+          stockUpdates[`${sKey}/stock`] = newStock;
+          if (entry.unit) stockUpdates[`${sKey}/unit`] = entry.unit;
+          stockUpdates[`${sKey}/category`] = entry.category;
+          stockUpdates[`${sKey}/group`] = entry.group;
+        } else {
+          const newKey = makeSafeStockKey(entry.item, entry.unit);
+          stockUpdates[newKey] = {
+            name: entry.item,
+            stock: entry.quantity,
+            unit: entry.unit,
+            category: entry.category,
+            group: entry.group
+          };
+        }
+      }
+
+      await withTimeout(set(ref(db, `${OPENING_NODE}/${saveId}`), flattenedPayload), 10000);
+
+      if (Object.keys(stockUpdates).length > 0) {
+        await withTimeout(update(ref(db, STOCK_NODE), stockUpdates), 10000);
+      }
+
+      submissionQueue.shift();
+      clearStatus();
+      openPopup(saveId);
+    } catch (err) {
+      submissionQueue.length = 0;
+      console.error("Save Error:", err);
+      showStatus(`Submit broken: ${err.message || "No internet connection."}`, "error");
+    } finally {
+      isSubmittingActive = false;
+      updatePendingQueueUI();
+      if (submissionQueue.length > 0) {
+        processSubmissionQueue();
+      }
+    }
+  }
+
+  submitBtn.addEventListener("click", () => {
     clearStatus();
     closeDropdown();
+
+    if (!hasNetConnection()) {
+      showStatus("No internet connection! Submit broken.", "error");
+      return;
+    }
 
     const dateVal = receiveDateInput.value.trim();
 
@@ -1062,10 +1640,11 @@
       const unit = tr.querySelector(".inp-unit").value.trim();
       const qtyRaw = tr.querySelector(".inp-qty").value.trim();
       const rateRaw = tr.querySelector(".inp-rate").value.trim();
-      const user = tr.querySelector(".inp-user").value.trim();
+      const category = tr.querySelector(".inp-category").value.trim();
+      const group = getFinalGroupString(tr);
       const remarks = tr.querySelector(".inp-remarks").value.trim();
 
-      if (!item && !unit && !qtyRaw && !rateRaw && !user && !remarks) continue;
+      if (!item && !unit && !qtyRaw && !rateRaw && !category && !group && !remarks) continue;
 
       if (!item) {
         showStatus(`Row ${i + 1}: Item is required.`, "error");
@@ -1087,7 +1666,7 @@
         return;
       }
 
-      items.push({ item, unit, quantity: qty, rate, user, remarks });
+      items.push({ item, unit, quantity: qty, rate, category, group, remarks });
     }
 
     if (items.length === 0) {
@@ -1097,106 +1676,12 @@
       return;
     }
 
-    submitBtn.disabled = true;
-    showStatus("Saving opening stock and updating stock_summary...", "info");
+    itemTableBody.innerHTML = "";
+    createRow(false);
 
-    try {
-      const openingSnap = await get(ref(db, OPENING_NODE));
-      let maxId = START_NODE_ID - 1;
-      if (openingSnap.exists()) {
-        const existingData = openingSnap.val();
-        for (const k of Object.keys(existingData)) {
-          const num = parseInt(k, 10);
-          if (!isNaN(num) && num >= START_NODE_ID && num > maxId) {
-            maxId = num;
-          }
-        }
-      }
-      const saveId = String(maxId + 1);
-
-      const firstUser = items.find((it) => it.user)?.user || "";
-
-      const flattenedPayload = {
-        receiveNo: saveId,
-        date: dateVal,
-        user: firstUser,
-        createdAt: Date.now()
-      };
-
-      items.forEach((entry, idx) => {
-        const n = idx + 1;
-        flattenedPayload[`itemName_${n}`] = entry.item;
-        flattenedPayload[`unit_${n}`] = entry.unit;
-        flattenedPayload[`quantity_${n}`] = entry.quantity;
-        flattenedPayload[`rate_${n}`] = entry.rate;
-        flattenedPayload[`user_${n}`] = entry.user;
-        flattenedPayload[`remarks_${n}`] = entry.remarks;
-      });
-
-      const stockSnap = await get(ref(db, STOCK_NODE));
-      const currentStockData = stockSnap.exists() ? stockSnap.val() : {};
-
-      const stockLookup = new Map();
-      for (const [sKey, sVal] of Object.entries(currentStockData)) {
-        if (!sVal || typeof sVal !== "object") continue;
-        const sName = String(sVal.name || "").trim();
-        if (sName) {
-          stockLookup.set(sName.toLowerCase(), { key: sKey, data: sVal });
-        }
-      }
-
-      const aggregatedItems = new Map();
-      for (const entry of items) {
-        const norm = entry.item.toLowerCase();
-        if (aggregatedItems.has(norm)) {
-          const prev = aggregatedItems.get(norm);
-          prev.quantity += entry.quantity;
-          if (entry.unit) prev.unit = entry.unit;
-        } else {
-          aggregatedItems.set(norm, { ...entry });
-        }
-      }
-
-      const stockUpdates = {};
-      for (const [normName, entry] of aggregatedItems.entries()) {
-        const existing = stockLookup.get(normName);
-
-        if (existing) {
-          const sKey = existing.key;
-          const sData = existing.data;
-          const oldStock = parseFloat(sData.stock ?? 0) || 0;
-          const newStock = Number((oldStock + entry.quantity).toFixed(4));
-
-          stockUpdates[`${sKey}/stock`] = newStock;
-          if (entry.unit) {
-            stockUpdates[`${sKey}/unit`] = entry.unit;
-          }
-        } else {
-          const newKey = makeSafeStockKey(entry.item);
-          stockUpdates[newKey] = {
-            name: entry.item,
-            stock: entry.quantity,
-            unit: entry.unit
-          };
-        }
-      }
-
-      await set(ref(db, `${OPENING_NODE}/${saveId}`), flattenedPayload);
-
-      if (Object.keys(stockUpdates).length > 0) {
-        await update(ref(db, STOCK_NODE), stockUpdates);
-      }
-
-      clearStatus();
-      itemTableBody.innerHTML = "";
-      createRow(false);
-      openPopup(saveId);
-    } catch (err) {
-      console.error("Save Error:", err);
-      showStatus(`Error saving data: ${err.message}`, "error");
-    } finally {
-      submitBtn.disabled = false;
-    }
+    submissionQueue.push({ dateVal, items });
+    updatePendingQueueUI();
+    processSubmissionQueue();
   });
 
   // =========================================================================
@@ -1310,9 +1795,7 @@
 
   renderHistoryHeader();
 
-  onValue(ref(db, OPENING_NODE), (snapshot) => {
-    const data = snapshot.val();
-
+  function rebuildHistoryFromRecords(data) {
     if (!data || typeof data !== "object") {
       allHistoryRows = [];
       filteredHistoryRows = [];
@@ -1333,35 +1816,44 @@
       const createdTs = typeof recordValue.createdAt === "number" ? recordValue.createdAt : 0;
       const sortTs = parsedDate ? (parsedDate.getTime() + (createdTs % 86400000) / 100000) : NaN;
       const receiveNo = recordValue.receiveNo ?? recordId;
-      const baseUser = recordValue.user ?? "";
       const indices = getFlattenedItemIndices(recordValue);
 
       if (indices.length > 0) {
         for (const idx of indices) {
+          const itemName = recordValue[`itemName_${idx}`] ?? "";
+          const unitName = recordValue[`unit_${idx}`] ?? "";
+          const stockMeta = getStockMetaForItemAndUnit(itemName, unitName);
+
           rows.push({
             _timestamp: sortTs,
             "SL": 0,
             "Date": formattedDate,
             "Receive No": receiveNo,
-            "Item": recordValue[`itemName_${idx}`] ?? "",
-            "Unit": recordValue[`unit_${idx}`] ?? "",
+            "Item": itemName,
+            "Unit": unitName,
             "Quantity": recordValue[`quantity_${idx}`] ?? "",
             "Rate": recordValue[`rate_${idx}`] ?? "",
-            "User": recordValue[`user_${idx}`] ?? baseUser,
+            "Category": stockMeta ? (stockMeta.category || "") : "",
+            "Group": stockMeta ? (stockMeta.group || "") : "",
             "Remarks": recordValue[`remarks_${idx}`] ?? ""
           });
         }
       } else {
+        const itemName = recordValue.itemName ?? recordValue.item ?? "";
+        const unitName = recordValue.unit ?? "";
+        const stockMeta = getStockMetaForItemAndUnit(itemName, unitName);
+
         rows.push({
           _timestamp: sortTs,
           "SL": 0,
           "Date": formattedDate,
           "Receive No": receiveNo,
-          "Item": recordValue.itemName ?? recordValue.item ?? "",
-          "Unit": recordValue.unit ?? "",
+          "Item": itemName,
+          "Unit": unitName,
           "Quantity": recordValue.quantity ?? "",
           "Rate": recordValue.rate ?? "",
-          "User": baseUser,
+          "Category": stockMeta ? (stockMeta.category || "") : "",
+          "Group": stockMeta ? (stockMeta.group || "") : "",
           "Remarks": recordValue.remarks ?? ""
         });
       }
@@ -1370,6 +1862,11 @@
     sortHistoryByDate(rows);
     allHistoryRows = rows;
     applyHistoryFilters();
+  }
+
+  onValue(ref(db, OPENING_NODE), (snapshot) => {
+    rawOpeningRecords = snapshot.val();
+    rebuildHistoryFromRecords(rawOpeningRecords);
   }, (error) => {
     console.error("Firebase History Error:", error);
     historyBody.innerHTML = `<tr><td colspan="${HISTORY_COLUMNS.length}" class="status-msg" style="color:#dc2626;">Error loading data: ${error.message}</td></tr>`;
