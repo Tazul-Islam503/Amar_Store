@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -344,6 +345,7 @@
     const PURCHASE_NODE = "material_purchase";
     const ISSUE_NODE = "stock_issue";
     const TRANSFER_RECEIVE_NODE = "transfer_receive";
+    const TRANSFER_OUT_NODE = "transfer_out";
     const FIREBASE_READ_LIMIT = 500;
 
     const statusBadge = document.getElementById("status-badge");
@@ -379,6 +381,7 @@
     let purchaseRawData = null;
     let issueRawData = null;
     let transferReceiveRawData = null;
+    let transferOutRawData = null;
 
     function toNum(v) {
       if (v === null || v === undefined || v === "") return 0;
@@ -557,7 +560,7 @@
       return lookupMap;
     }
 
-    function normalizeRows(rawVal, pendingMrrLookup, pendingTrnInLookup, pendingIssueLookup) {
+    function normalizeRows(rawVal, pendingMrrLookup, pendingTrnInLookup, pendingIssueLookup, pendingTrnOutLookup) {
       const entries = !rawVal
         ? []
         : Array.isArray(rawVal)
@@ -581,6 +584,7 @@
         const mrrEntry = pendingMrrLookup.get(normKey);
         const trnInEntry = pendingTrnInLookup.get(normKey);
         const issueEntry = pendingIssueLookup.get(normKey);
+        const trnOutEntry = pendingTrnOutLookup.get(normKey);
 
         const unit = String(
           pickField(
@@ -589,6 +593,7 @@
             (mrrEntry && mrrEntry.unit) ||
               (trnInEntry && trnInEntry.unit) ||
               (issueEntry && issueEntry.unit) ||
+              (trnOutEntry && trnOutEntry.unit) ||
               ""
           )
         ).trim();
@@ -633,24 +638,20 @@
         );
         const pendingIssueQty = issueEntry ? issueEntry.totalQty : baseIssueQty;
 
-        const pendingTrnOutQty = toNum(
-          pickField(
-            item,
-            ["pendingTrnOutQty", "pending_trn_out_qty", "pendingTransferOut", "pending_transfer_out", "trnOutQty", "trn_out_qty"],
-            0
-          )
-        );
+        // Only read pending trn out qty from transfer_out (same pattern as pendingIssueQty)
+        const pendingTrnOutQty = trnOutEntry ? trnOutEntry.totalQty : 0;
 
         const totalStockQty =
           rawStockQty !== null && rawStockQty !== undefined
             ? toNum(rawStockQty)
-            : pendingMrrQty + pendingTrnInQty - pendingIssueQty - pendingTrnOutQty;
+            : pendingMrrQty + pendingTrnInQty - pendingIssueQty;
 
         if (
           totalStockQty === 0 &&
           pendingMrrQty === 0 &&
           pendingTrnInQty === 0 &&
-          pendingIssueQty === 0
+          pendingIssueQty === 0 &&
+          pendingTrnOutQty === 0
         ) {
           continue;
         }
@@ -669,7 +670,8 @@
       const allExtraKeys = new Set([
         ...pendingMrrLookup.keys(),
         ...pendingTrnInLookup.keys(),
-        ...pendingIssueLookup.keys()
+        ...pendingIssueLookup.keys(),
+        ...pendingTrnOutLookup.keys()
       ]);
 
       for (const normKey of allExtraKeys) {
@@ -677,29 +679,33 @@
         const mrrEntry = pendingMrrLookup.get(normKey);
         const trnInEntry = pendingTrnInLookup.get(normKey);
         const issueEntry = pendingIssueLookup.get(normKey);
+        const trnOutEntry = pendingTrnOutLookup.get(normKey);
 
         const mrrQty = mrrEntry ? mrrEntry.totalQty : 0;
         const trnInQty = trnInEntry ? trnInEntry.totalQty : 0;
         const issueQty = issueEntry ? issueEntry.totalQty : 0;
+        const trnOutQty = trnOutEntry ? trnOutEntry.totalQty : 0;
 
-        if (mrrQty === 0 && trnInQty === 0 && issueQty === 0) continue;
+        if (mrrQty === 0 && trnInQty === 0 && issueQty === 0 && trnOutQty === 0) continue;
 
         rows.push({
           itemName:
             (mrrEntry && mrrEntry.displayName) ||
             (trnInEntry && trnInEntry.displayName) ||
             (issueEntry && issueEntry.displayName) ||
+            (trnOutEntry && trnOutEntry.displayName) ||
             normKey,
           unit:
             (mrrEntry && mrrEntry.unit) ||
             (trnInEntry && trnInEntry.unit) ||
             (issueEntry && issueEntry.unit) ||
+            (trnOutEntry && trnOutEntry.unit) ||
             "",
           totalStockQty: mrrQty + trnInQty - issueQty,
           pendingMrrQty: mrrQty,
           pendingTrnInQty: trnInQty,
           pendingIssueQty: issueQty,
-          pendingTrnOutQty: 0
+          pendingTrnOutQty: trnOutQty
         });
       }
 
@@ -743,15 +749,29 @@
         ["erpIssue", "erp_issue", "erpNum", "erp_num", "erpNo"]
       );
 
+      const pendingTrnOutLookup = buildIndexedQtyLookup(
+        transferOutRawData,
+        [
+          "quantity",
+          "qty",
+          "trnOutQty",
+          "outQty",
+          "itemQty",
+          "totalQty"
+        ],
+        ["erp_num", "erpNum", "erp_trn_no", "erpTrnNo", "erpNo", "erp_no"]
+      );
+
       masterRows = normalizeRows(
         activeStockNode ? nodeCache[activeStockNode] : null,
         pendingMrrLookup,
         pendingTrnInLookup,
-        pendingIssueLookup
+        pendingIssueLookup,
+        pendingTrnOutLookup
       );
 
       const stockLabel = activeStockNode ? `/${activeStockNode}` : "No stock node";
-      statusBadge.textContent = `Connected: ${stockLabel} + /${PURCHASE_NODE} + /${TRANSFER_RECEIVE_NODE} + /${ISSUE_NODE}`;
+      statusBadge.textContent = `Connected: ${stockLabel} + /${PURCHASE_NODE} + /${TRANSFER_RECEIVE_NODE} + /${ISSUE_NODE} + /${TRANSFER_OUT_NODE}`;
       renderTable(true);
     }
 
@@ -956,6 +976,19 @@
       },
       (error) => {
         console.error("Issue node read error:", error);
+      }
+    );
+
+    // 5. Listen to transfer_out Node (read-only for Pending trn out qty)
+    const transferOutRef = query(ref(db, TRANSFER_OUT_NODE), limitToLast(FIREBASE_READ_LIMIT));
+    onValue(
+      transferOutRef,
+      (snapshot) => {
+        transferOutRawData = snapshot.exists() ? snapshot.val() : null;
+        refreshAllData();
+      },
+      (error) => {
+        console.error("Transfer out node read error:", error);
       }
     );
   </script>
