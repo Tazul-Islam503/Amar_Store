@@ -1,0 +1,1394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Present Stock With Location</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      margin: 0;
+      padding: 20px;
+      background: #f4f6f9;
+      color: #1e293b;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .title-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.35rem;
+    }
+    .count-pill {
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 6px;
+    }
+    .avail-pill {
+      background: #dcfce7;
+      color: #15803d;
+      border: 1px solid #86efac;
+    }
+    .neg-pill {
+      background: #fee2e2;
+      color: #dc2626;
+      border: 1px solid #fca5a5;
+    }
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    button, .page-size-select {
+      padding: 7px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover:not(:disabled) {
+      background: #f1f5f9;
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .primary-btn {
+      background: #2563eb;
+      color: #ffffff;
+      border-color: #2563eb;
+    }
+    .primary-btn:hover:not(:disabled) {
+      background: #1d4ed8;
+    }
+    .danger-btn {
+      background: #fee2e2;
+      color: #b91c1c;
+      border-color: #fca5a5;
+    }
+    .danger-btn:hover:not(:disabled) {
+      background: #fecaca;
+    }
+    .table-container {
+      width: 100%;
+      overflow-x: auto;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 820px;
+    }
+    th, td {
+      border: 1px solid #e2e8f0;
+      padding: 8px 10px;
+      font-size: 0.88rem;
+      vertical-align: middle;
+      text-align: center;
+    }
+    thead th {
+      background: #f8fafc;
+      font-weight: 700;
+      vertical-align: top;
+    }
+    .col-title {
+      margin-bottom: 6px;
+      white-space: nowrap;
+      text-align: center;
+    }
+    .filter-box {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .filter-box input,
+    .filter-box select {
+      width: 100%;
+      padding: 5px 6px;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      font-size: 0.8rem;
+      background: #ffffff;
+      color: #0f172a;
+      text-align: center;
+    }
+    .filter-box input:disabled {
+      background: #f1f5f9;
+      color: #94a3b8;
+      cursor: not-allowed;
+    }
+    .filter-box input:focus,
+    .filter-box select:focus {
+      outline: none;
+      border-color: #2563eb;
+    }
+    td.num, th.num {
+      white-space: normal;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+      max-width: 180px;
+    }
+    .pos { color: #15803d; font-weight: 600; }
+    .neg { color: #dc2626; font-weight: 600; }
+    .zero { color: #64748b; }
+    .empty-row {
+      text-align: center;
+      padding: 20px;
+      color: #64748b;
+    }
+    .chips-cell {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 5px;
+    }
+    .loc-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #eff6ff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+    .loc-chip button {
+      all: unset;
+      cursor: pointer;
+      font-weight: 700;
+      line-height: 1;
+      padding: 0 2px;
+      color: #1e40af;
+    }
+    .pagination-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+      padding: 10px 14px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.86rem;
+    }
+    .page-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .page-info {
+      font-weight: 600;
+      color: #334155;
+    }
+    .back-btn {
+      display: inline-block;
+      margin-top: 14px;
+      padding: 8px 16px;
+      border-radius: 6px;
+      background: #2563eb;
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    .back-btn:hover {
+      background: #1d4ed8;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 960px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      background: #ffffff;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
+      padding: 20px;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .modal-header h2 {
+      margin: 0;
+      font-size: 1.1rem;
+    }
+    .modal-body {
+      overflow: auto;
+      flex: 1;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+    }
+    .form-table {
+      width: 100%;
+      min-width: 760px;
+      border-collapse: collapse;
+    }
+    .form-table th,
+    .form-table td {
+      border: 1px solid #e2e8f0;
+      padding: 8px;
+      vertical-align: top;
+      text-align: left;
+    }
+    .form-table th {
+      background: #f8fafc;
+      font-size: 0.84rem;
+      text-align: center;
+    }
+    .form-table td.unit-col {
+      width: 110px;
+      text-align: center;
+      vertical-align: middle;
+    }
+    .form-table td.action-col {
+      width: 76px;
+      text-align: center;
+      vertical-align: middle;
+    }
+    .unit-input {
+      width: 100%;
+      padding: 7px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #f1f5f9;
+      color: #0f172a;
+      font-weight: 600;
+      text-align: center;
+    }
+
+    /* Custom Searchable Popups */
+    .item-search-input {
+      width: 100%;
+      padding: 7px 9px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      background: #ffffff;
+    }
+    .custom-dropdown-list {
+      position: fixed;
+      max-height: 220px;
+      overflow-y: auto;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.16);
+      z-index: 2000;
+      display: none;
+    }
+    .custom-dropdown-list.open {
+      display: block;
+    }
+    .custom-dropdown-item {
+      padding: 8px 10px;
+      font-size: 0.86rem;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .custom-dropdown-item:last-child {
+      border-bottom: none;
+    }
+    .custom-dropdown-item:hover {
+      background: #eff6ff;
+      color: #1d4ed8;
+    }
+    .custom-dropdown-item .item-unit-tag {
+      font-size: 0.75rem;
+      color: #64748b;
+      background: #f1f5f9;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+    .custom-dropdown-empty {
+      padding: 8px 10px;
+      font-size: 0.84rem;
+      color: #64748b;
+    }
+
+    /* Multi-location Chip Cell */
+    .chip-input-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+      min-height: 40px;
+      padding: 5px 7px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #ffffff;
+    }
+    .chip-input-box input {
+      all: unset;
+      flex: 1;
+      min-width: 120px;
+      font-size: 0.85rem;
+      padding: 2px 4px;
+    }
+    .modal-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .modal-footer-actions {
+      display: flex;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="title-group">
+      <h1>Present Stock With Location</h1>
+      <span class="count-pill avail-pill" id="avail-count">Available: 0</span>
+      <span class="count-pill neg-pill" id="neg-count">Negative: 0</span>
+    </div>
+    <div class="toolbar">
+      <button type="button" class="primary-btn" id="open-location-modal-btn">+ Add Location</button>
+      <button type="button" id="reset-filters-btn">Clear All Filters</button>
+    </div>
+  </div>
+
+  <div class="table-container">
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 75px;">
+            <div class="col-title">SL</div>
+          </th>
+          <th style="min-width: 220px;">
+            <div class="col-title">Item</div>
+            <div class="filter-box">
+              <input type="text" id="f-name" />
+            </div>
+          </th>
+          <th style="width: 110px;">
+            <div class="col-title">Unit</div>
+            <div class="filter-box">
+              <input type="text" id="f-unit" />
+            </div>
+          </th>
+          <th class="num" style="width: 175px;">
+            <div class="col-title">Stock Quantity</div>
+            <div class="filter-box">
+              <select id="f-stock-op">
+                <option value="">All</option>
+                <option value="gt">&gt;</option>
+                <option value="lt">&lt;</option>
+                <option value="eq">=</option>
+              </select>
+              <input type="number" step="any" id="f-stock-val" disabled />
+            </div>
+          </th>
+          <th style="min-width: 240px;">
+            <div class="col-title">Location</div>
+            <div class="filter-box">
+              <input type="text" id="f-location-search" />
+              <select id="f-location-select">
+                <option value="">All</option>
+                <option value="__BLANK__">Blank</option>
+              </select>
+            </div>
+          </th>
+        </tr>
+      </thead>
+      <tbody id="stock-tbody">
+        <tr>
+          <td colspan="5" class="empty-row">Loading stock data...</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="pagination-bar">
+    <div class="page-controls">
+      <span>Rows per page:</span>
+      <select id="page-size" class="page-size-select">
+        <option value="20" selected>20</option>
+        <option value="50">50</option>
+        <option value="100">100</option>
+      </select>
+      <span class="page-info" id="record-range">Showing 0 of 0</span>
+    </div>
+    <div class="page-controls">
+      <button type="button" id="prev-page-btn">Previous</button>
+      <span class="page-info" id="page-indicator">Page 1 of 1</span>
+      <button type="button" id="next-page-btn">Next</button>
+    </div>
+  </div>
+
+  <a href="index.html" class="back-btn" id="back">← Back</a>
+
+  <!-- Multi-Row Add / Update Location Modal -->
+  <div class="modal-backdrop" id="location-modal" aria-hidden="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Add / Update Item Locations</h2>
+        <button type="button" id="close-location-modal-btn">✕</button>
+      </div>
+      <form id="location-form">
+        <div class="modal-body">
+          <table class="form-table">
+            <thead>
+              <tr>
+                <th style="width: 34%;">Item</th>
+                <th style="width: 14%;">Unit</th>
+                <th style="width: 42%;">Location</th>
+                <th style="width: 10%;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="location-form-tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" id="add-form-row-btn">+ Add Row</button>
+          <div class="modal-footer-actions">
+            <button type="button" id="cancel-location-btn">Cancel</button>
+            <button type="submit" class="primary-btn" id="save-location-btn">Save All Locations</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="custom-dropdown-list" id="shared-item-dropdown"></div>
+  <div class="custom-dropdown-list" id="shared-location-dropdown"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+    import {
+      getDatabase,
+      ref,
+      query,
+      limitToLast,
+      onValue,
+      set
+    } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCQV_4nv_ohzevtZRxLj3Aq4kVafVEiLKw",
+      authDomain: "tazul503.firebaseapp.com",
+      databaseURL: "https://tazul503-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "tazul503",
+      storageBucket: "tazul503.firebasestorage.app",
+      messagingSenderId: "190926921011",
+      appId: "1:190926921011:web:77822854066e6a840f3246"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const CANDIDATE_NODES = ["stock_summary", "stock", "inventory"];
+    const PURCHASE_NODE = "material_purchase";
+    const ISSUE_NODE = "stock_issue";
+    const TRANSFER_RECEIVE_NODE = "transfer_receive";
+    const LOCATIONS_NODE = "item_locations";
+    const FIREBASE_READ_LIMIT = 500;
+
+    const availCountEl = document.getElementById("avail-count");
+    const negCountEl = document.getElementById("neg-count");
+    const tbody = document.getElementById("stock-tbody");
+    const pageSizeSelect = document.getElementById("page-size");
+    const prevPageBtn = document.getElementById("prev-page-btn");
+    const nextPageBtn = document.getElementById("next-page-btn");
+    const pageIndicator = document.getElementById("page-indicator");
+    const recordRange = document.getElementById("record-range");
+
+    const modal = document.getElementById("location-modal");
+    const openModalBtn = document.getElementById("open-location-modal-btn");
+    const closeModalBtn = document.getElementById("close-location-modal-btn");
+    const cancelModalBtn = document.getElementById("cancel-location-btn");
+    const addFormRowBtn = document.getElementById("add-form-row-btn");
+    const locationForm = document.getElementById("location-form");
+    const locationFormTbody = document.getElementById("location-form-tbody");
+    const sharedItemDropdown = document.getElementById("shared-item-dropdown");
+    const sharedLocationDropdown = document.getElementById("shared-location-dropdown");
+
+    const filters = {
+      name: document.getElementById("f-name"),
+      unit: document.getElementById("f-unit"),
+      stockOp: document.getElementById("f-stock-op"),
+      stockVal: document.getElementById("f-stock-val"),
+      locationSearch: document.getElementById("f-location-search"),
+      locationSelect: document.getElementById("f-location-select")
+    };
+
+    let masterRows = [];
+    let currentPage = 1;
+    const nodeCache = {};
+    let purchaseRawData = null;
+    let issueRawData = null;
+    let transferReceiveRawData = null;
+    let savedLocationsMap = new Map();
+    let allUniqueLocations = [];
+
+    let formRowCounter = 0;
+    const formRowsState = new Map();
+    let activeItemRowId = null;
+    let activeItemInput = null;
+    let activeLocRowId = null;
+    let activeLocInput = null;
+
+    function toNum(v) {
+      if (v === null || v === undefined || v === "") return 0;
+      const cleaned = typeof v === "string" ? v.replace(/,/g, "").trim() : v;
+      const n = Number(cleaned);
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    function normalizeKey(name) {
+      return String(name || "").trim().toLowerCase().replace(/\s+/g, " ");
+    }
+
+    function makeFlatId(itemName, unit) {
+      const rawId = `${String(itemName || "").trim()}__${String(unit || "").trim()}`;
+      return rawId.toLowerCase().replace(/[.#$/\[\]]/g, "_").replace(/\s+/g, "_");
+    }
+
+    function pickField(obj, keys, fallback = "") {
+      for (const k of keys) {
+        if (obj && obj[k] !== undefined && obj[k] !== null && obj[k] !== "") {
+          return obj[k];
+        }
+      }
+      return fallback;
+    }
+
+    function isBlankOrNa(val) {
+      if (val === undefined || val === null) return true;
+      const s = String(val).trim().toLowerCase();
+      return s === "" || s === "n/a" || s === "na" || s === "none" || s === "null";
+    }
+
+    function addToLookup(lookupMap, itemName, qty, unit) {
+      const cleanName = String(itemName || "").trim();
+      if (!cleanName) return;
+      const normKey = normalizeKey(cleanName);
+      const cleanUnit = String(unit || "").trim();
+      const numQty = toNum(qty);
+
+      if (lookupMap.has(normKey)) {
+        const existing = lookupMap.get(normKey);
+        existing.totalQty += numQty;
+        if (!existing.unit && cleanUnit) existing.unit = cleanUnit;
+      } else {
+        lookupMap.set(normKey, { displayName: cleanName, unit: cleanUnit, totalQty: numQty });
+      }
+    }
+
+    function isLineErpEmpty(rec, idx, erpPrefixes) {
+      for (const prefix of erpPrefixes) {
+        const indexedVal = rec[`${prefix}_${idx}`];
+        if (indexedVal !== undefined && indexedVal !== null && !isBlankOrNa(indexedVal)) {
+          return false;
+        }
+      }
+      const headerVal =
+        rec.erp_trn_no ?? rec.erpTrnNo ?? rec.erpNum ?? rec.erp_num ?? rec.erpNo ?? rec.erp_no ?? rec.erpIssue ?? "";
+      return isBlankOrNa(headerVal);
+    }
+
+    function buildIndexedQtyLookup(rawVal, qtyFieldPrefixes, erpPrefixes) {
+      const lookupMap = new Map();
+      if (!rawVal || typeof rawVal !== "object") return lookupMap;
+      const records = Array.isArray(rawVal) ? rawVal : Object.values(rawVal);
+
+      for (const rec of records) {
+        if (!rec || typeof rec !== "object") continue;
+        for (const key of Object.keys(rec)) {
+          const match = key.match(/^(?:itemName|item_name)_(\d+)$/i);
+          if (!match) continue;
+          const idx = match[1];
+          if (!isLineErpEmpty(rec, idx, erpPrefixes)) continue;
+
+          const qtyVal = pickField(rec, qtyFieldPrefixes.map((p) => `${p}_${idx}`), 0);
+          const unitVal = pickField(rec, [`unit_${idx}`, `uom_${idx}`, `itemUnit_${idx}`], "");
+          addToLookup(lookupMap, rec[key], qtyVal, unitVal);
+        }
+      }
+      return lookupMap;
+    }
+
+    function buildTransferReceiveLookup(rawVal) {
+      const lookupMap = new Map();
+      if (!rawVal || typeof rawVal !== "object") return lookupMap;
+      const records = Array.isArray(rawVal) ? rawVal : Object.values(rawVal);
+
+      for (const rec of records) {
+        if (!rec || typeof rec !== "object") continue;
+        let hasIndexedItems = false;
+
+        for (const key of Object.keys(rec)) {
+          const match = key.match(/^(?:item_name|itemName)_(\d+)$/i);
+          if (!match) continue;
+          hasIndexedItems = true;
+          const idx = match[1];
+          if (!isLineErpEmpty(rec, idx, ["erp_trn_no", "erpTrnNo", "erpNum", "erp_num", "erpNo"])) continue;
+
+          const qtyVal = pickField(
+            rec,
+            [`quantity_${idx}`, `qty_${idx}`, `rcvQty_${idx}`, `receiveQty_${idx}`, `receivedQty_${idx}`, `trnQty_${idx}`, `totalQty_${idx}`],
+            0
+          );
+          const unitVal = pickField(rec, [`unit_${idx}`, `uom_${idx}`, `itemUnit_${idx}`], "");
+          addToLookup(lookupMap, rec[key], qtyVal, unitVal);
+        }
+
+        if (!hasIndexedItems) {
+          const erpVal = pickField(rec, ["erp_trn_no", "erpTrnNo", "erpNum", "erp_num", "erpNo", "erp_no"], "");
+          if (!isBlankOrNa(erpVal)) continue;
+
+          const itemName = pickField(rec, ["item_name", "itemName", "name", "item", "title", "description"], "");
+          const qtyVal = pickField(rec, ["quantity", "qty", "rcvQty", "receiveQty", "receivedQty", "trnQty", "totalQty"], 0);
+          const unitVal = pickField(rec, ["unit", "uom", "Unit"], "");
+          addToLookup(lookupMap, itemName, qtyVal, unitVal);
+        }
+      }
+      return lookupMap;
+    }
+
+    function parseSavedLocations(rawVal) {
+      const map = new Map();
+      const uniqueLocSet = new Set();
+
+      if (!rawVal || typeof rawVal !== "object") {
+        allUniqueLocations = [];
+        return map;
+      }
+
+      for (const [key, entry] of Object.entries(rawVal)) {
+        if (!entry || typeof entry !== "object") continue;
+
+        const itemName = String(pickField(entry, ["item", "itemName", "item_name", "name"], key)).trim();
+        const unit = String(pickField(entry, ["unit", "Unit", "uom"], "")).trim();
+        const rawLoc = pickField(entry, ["location", "Location", "locations"], "");
+
+        const locs = Array.isArray(rawLoc)
+          ? rawLoc.map((x) => String(x || "").trim()).filter(Boolean)
+          : String(rawLoc || "")
+              .split(",")
+              .map((x) => x.trim())
+              .filter(Boolean);
+
+        const cleanLocs = [...new Set(locs)];
+        cleanLocs.forEach((loc) => uniqueLocSet.add(loc));
+
+        const normKey = normalizeKey(itemName);
+        if (map.has(normKey)) {
+          const existing = map.get(normKey);
+          existing.locations = [...new Set([...existing.locations, ...cleanLocs])];
+          if (!existing.unit && unit) existing.unit = unit;
+        } else {
+          map.set(normKey, { id: key, itemName, unit, locations: cleanLocs });
+        }
+      }
+
+      allUniqueLocations = [...uniqueLocSet].sort((a, b) => a.localeCompare(b));
+      return map;
+    }
+
+    function syncLocationFilterDropdown() {
+      const currentFilter = filters.locationSelect.value;
+      filters.locationSelect.innerHTML =
+        `<option value="">All</option>` +
+        `<option value="__BLANK__">Blank</option>` +
+        allUniqueLocations
+          .map((loc) => `<option value="${loc.replace(/"/g, "&quot;")}">${loc}</option>`)
+          .join("");
+      if ([...filters.locationSelect.options].some((o) => o.value === currentFilter)) {
+        filters.locationSelect.value = currentFilter;
+      }
+    }
+
+    function normalizeRows(rawVal, pendingMrrLookup, pendingTrnInLookup, pendingIssueLookup) {
+      const entries = !rawVal
+        ? []
+        : Array.isArray(rawVal)
+        ? rawVal.map((v, i) => [String(i + 1), v])
+        : typeof rawVal === "object"
+        ? Object.entries(rawVal)
+        : [];
+
+      const rows = [];
+      const seenItems = new Set();
+
+      for (const [key, item] of entries) {
+        if (!item || typeof item !== "object") continue;
+
+        const itemName = String(
+          pickField(item, ["itemName", "item_name", "name", "item", "title", "description"], key)
+        ).trim();
+        const normKey = normalizeKey(itemName);
+        seenItems.add(normKey);
+
+        const mrrEntry = pendingMrrLookup.get(normKey);
+        const trnInEntry = pendingTrnInLookup.get(normKey);
+        const issueEntry = pendingIssueLookup.get(normKey);
+        const locEntry = savedLocationsMap.get(normKey);
+
+        const unit = String(
+          pickField(
+            item,
+            ["unit", "uom", "Unit"],
+            (mrrEntry && mrrEntry.unit) ||
+              (trnInEntry && trnInEntry.unit) ||
+              (issueEntry && issueEntry.unit) ||
+              (locEntry && locEntry.unit) ||
+              ""
+          )
+        ).trim();
+
+        const rawStockQty = pickField(
+          item,
+          [
+            "stock_quantity", "stockQuantity", "stockQty", "stock_qty",
+            "quantity", "qty", "totalStockQuantity", "total_stock_quantity",
+            "totalStock", "total_stock", "totalQty", "total_qty", "balance", "stock"
+          ],
+          null
+        );
+
+        const pendingMrrQty = mrrEntry
+          ? mrrEntry.totalQty
+          : toNum(pickField(item, ["pendingMrrQty", "pending_mrr_qty", "pendingMrr", "pending_mrr", "mrrQty"], 0));
+
+        const pendingTrnInQty = trnInEntry
+          ? trnInEntry.totalQty
+          : toNum(pickField(item, ["pendingTrnInQty", "pending_trn_in_qty", "pendingTransferIn", "trnInQty"], 0));
+
+        const pendingIssueQty = issueEntry
+          ? issueEntry.totalQty
+          : toNum(pickField(item, ["pendingIssueQty", "pending_issue_qty", "pendingIssue", "issueQty"], 0));
+
+        const stockQuantity =
+          rawStockQty !== null && rawStockQty !== undefined
+            ? toNum(rawStockQty)
+            : pendingMrrQty + pendingTrnInQty - pendingIssueQty;
+
+        rows.push({
+          normKey,
+          itemName,
+          unit,
+          stockQuantity,
+          locations: locEntry ? locEntry.locations : []
+        });
+      }
+
+      const allExtraKeys = new Set([
+        ...pendingMrrLookup.keys(),
+        ...pendingTrnInLookup.keys(),
+        ...pendingIssueLookup.keys(),
+        ...savedLocationsMap.keys()
+      ]);
+
+      for (const normKey of allExtraKeys) {
+        if (seenItems.has(normKey)) continue;
+        const mrrEntry = pendingMrrLookup.get(normKey);
+        const trnInEntry = pendingTrnInLookup.get(normKey);
+        const issueEntry = pendingIssueLookup.get(normKey);
+        const locEntry = savedLocationsMap.get(normKey);
+
+        const stockQuantity =
+          (mrrEntry ? mrrEntry.totalQty : 0) +
+          (trnInEntry ? trnInEntry.totalQty : 0) -
+          (issueEntry ? issueEntry.totalQty : 0);
+
+        rows.push({
+          normKey,
+          itemName:
+            (locEntry && locEntry.itemName) ||
+            (mrrEntry && mrrEntry.displayName) ||
+            (trnInEntry && trnInEntry.displayName) ||
+            (issueEntry && issueEntry.displayName) ||
+            normKey,
+          unit:
+            (locEntry && locEntry.unit) ||
+            (mrrEntry && mrrEntry.unit) ||
+            (trnInEntry && trnInEntry.unit) ||
+            (issueEntry && issueEntry.unit) ||
+            "",
+          stockQuantity,
+          locations: locEntry ? locEntry.locations : []
+        });
+      }
+
+      return rows;
+    }
+
+    function refreshAllData() {
+      const activeStockNode = CANDIDATE_NODES.find((n) => nodeCache[n] && typeof nodeCache[n] === "object");
+
+      const pendingMrrLookup = buildIndexedQtyLookup(
+        purchaseRawData,
+        ["qty", "quantity", "rcvQty", "receiveQty", "receivedQty", "challanQty", "itemQty", "totalQty"],
+        ["erpNum", "erp_num", "erpNo", "erp_no", "erpMrr"]
+      );
+      const pendingTrnInLookup = buildTransferReceiveLookup(transferReceiveRawData);
+      const pendingIssueLookup = buildIndexedQtyLookup(
+        issueRawData,
+        ["quantity", "qty", "issueQty", "issuedQty", "consumptionQty", "consumedQty", "itemQty", "totalQty"],
+        ["erpIssue", "erp_issue", "erpNum", "erp_num", "erpNo"]
+      );
+
+      masterRows = normalizeRows(
+        activeStockNode ? nodeCache[activeStockNode] : null,
+        pendingMrrLookup,
+        pendingTrnInLookup,
+        pendingIssueLookup
+      );
+
+      syncLocationFilterDropdown();
+      renderTable(true);
+    }
+
+    function matchNumberFilter(value, op, valInput) {
+      if (!op || valInput.value.trim() === "") return true;
+      const threshold = Number(valInput.value);
+      if (!Number.isFinite(threshold)) return true;
+      if (op === "gt") return value > threshold;
+      if (op === "lt") return value < threshold;
+      if (op === "eq") return value === threshold;
+      return true;
+    }
+
+    function formatQty(num) {
+      const cls = num > 0 ? "pos" : num < 0 ? "neg" : "zero";
+      return `<span class="${cls}">${num.toLocaleString()}</span>`;
+    }
+
+    function getFilteredRows() {
+      const nameQuery = filters.name.value.trim().toLowerCase();
+      const unitQuery = filters.unit.value.trim().toLowerCase();
+      const locSearchQuery = filters.locationSearch.value.trim().toLowerCase();
+      const selectedLoc = filters.locationSelect.value;
+
+      return masterRows.filter((row) => {
+        if (nameQuery && !row.itemName.toLowerCase().includes(nameQuery)) return false;
+        if (unitQuery && !row.unit.toLowerCase().includes(unitQuery)) return false;
+        if (locSearchQuery && !row.locations.join(", ").toLowerCase().includes(locSearchQuery)) return false;
+        if (selectedLoc === "__BLANK__" && row.locations.length > 0) return false;
+        if (selectedLoc && selectedLoc !== "__BLANK__" && !row.locations.includes(selectedLoc)) return false;
+        if (!matchNumberFilter(row.stockQuantity, filters.stockOp.value, filters.stockVal)) return false;
+        return true;
+      });
+    }
+
+    function updateSummaryCounts(filteredRows) {
+      let avail = 0;
+      let neg = 0;
+      for (const r of filteredRows) {
+        if (r.stockQuantity > 0) avail += 1;
+        else if (r.stockQuantity < 0) neg += 1;
+      }
+      availCountEl.textContent = `Available: ${avail}`;
+      negCountEl.textContent = `Negative: ${neg}`;
+    }
+
+    function renderTable(resetPage = false) {
+      if (resetPage) currentPage = 1;
+
+      const filteredRows = getFilteredRows();
+      updateSummaryCounts(filteredRows);
+
+      const pageSize = Number(pageSizeSelect.value) || 20;
+      const totalRecords = filteredRows.length;
+      const totalPages = Math.max(1, Math.ceil(totalRecords / pageSize));
+
+      if (currentPage > totalPages) currentPage = totalPages;
+      if (currentPage < 1) currentPage = 1;
+
+      const startIdx = (currentPage - 1) * pageSize;
+      const endIdx = Math.min(startIdx + pageSize, totalRecords);
+      const pageRows = filteredRows.slice(startIdx, endIdx);
+
+      if (!pageRows.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="empty-row">No matching stock records found.</td></tr>`;
+      } else {
+        tbody.innerHTML = pageRows
+          .map((r, i) => {
+            const chipsHtml = r.locations.length
+              ? `<div class="chips-cell">${r.locations.map((loc) => `<span class="loc-chip">${loc}</span>`).join("")}</div>`
+              : `<span class="zero">—</span>`;
+            return `
+              <tr>
+                <td>${startIdx + i + 1}</td>
+                <td><strong>${r.itemName}</strong></td>
+                <td>${r.unit}</td>
+                <td class="num">${formatQty(r.stockQuantity)}</td>
+                <td>${chipsHtml}</td>
+              </tr>
+            `;
+          })
+          .join("");
+      }
+
+      recordRange.textContent =
+        totalRecords === 0 ? "Showing 0 of 0" : `Showing ${startIdx + 1}-${endIdx} of ${totalRecords}`;
+      pageIndicator.textContent = `Page ${currentPage} of ${totalPages}`;
+      prevPageBtn.disabled = currentPage <= 1;
+      nextPageBtn.disabled = currentPage >= totalPages;
+    }
+
+    /* Multi-Row Location Form Logic */
+    function addChipsToRow(rowId, rawText) {
+      const state = formRowsState.get(rowId);
+      if (!state) return;
+      const parts = String(rawText || "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean);
+
+      for (const part of parts) {
+        if (!state.chips.some((c) => normalizeKey(c) === normalizeKey(part))) {
+          state.chips.push(part);
+        }
+      }
+      renderRowChips(rowId);
+    }
+
+    function renderRowChips(rowId) {
+      const tr = locationFormTbody.querySelector(`tr[data-row-id="${rowId}"]`);
+      const state = formRowsState.get(rowId);
+      if (!tr || !state) return;
+
+      const box = tr.querySelector(".chip-input-box");
+      const input = tr.querySelector(".chip-text-input");
+      box.querySelectorAll(".loc-chip").forEach((el) => el.remove());
+
+      state.chips.forEach((loc, idx) => {
+        const chip = document.createElement("span");
+        chip.className = "loc-chip";
+        chip.textContent = loc;
+
+        const rmBtn = document.createElement("button");
+        rmBtn.type = "button";
+        rmBtn.textContent = "×";
+        rmBtn.addEventListener("click", () => {
+          state.chips.splice(idx, 1);
+          renderRowChips(rowId);
+        });
+
+        chip.appendChild(rmBtn);
+        box.insertBefore(chip, input);
+      });
+    }
+
+    function applyItemToRow(rowId, itemName) {
+      const state = formRowsState.get(rowId);
+      const tr = locationFormTbody.querySelector(`tr[data-row-id="${rowId}"]`);
+      if (!state || !tr) return;
+
+      const cleanName = String(itemName || "").trim();
+      const norm = normalizeKey(cleanName);
+      const stockMatch = masterRows.find((r) => r.normKey === norm);
+      const savedLoc = savedLocationsMap.get(norm);
+
+      state.item = cleanName;
+      state.unit = (stockMatch && stockMatch.unit) || (savedLoc && savedLoc.unit) || "";
+      state.chips = savedLoc ? [...savedLoc.locations] : [];
+
+      tr.querySelector(".item-search-input").value = cleanName;
+      tr.querySelector(".unit-input").value = state.unit;
+      renderRowChips(rowId);
+    }
+
+    function addLocationFormRow(prefillItem = "") {
+      const rowId = `row-${++formRowCounter}`;
+      formRowsState.set(rowId, { item: "", unit: "", chips: [] });
+
+      const tr = document.createElement("tr");
+      tr.dataset.rowId = rowId;
+      tr.innerHTML = `
+        <td>
+          <input type="text" class="item-search-input" autocomplete="off" required />
+        </td>
+        <td class="unit-col">
+          <input type="text" class="unit-input" readonly />
+        </td>
+        <td>
+          <div class="chip-input-box">
+            <input type="text" class="chip-text-input" autocomplete="off" />
+          </div>
+        </td>
+        <td class="action-col">
+          <button type="button" class="danger-btn remove-row-btn">✕</button>
+        </td>
+      `;
+
+      const itemInput = tr.querySelector(".item-search-input");
+      const chipInput = tr.querySelector(".chip-text-input");
+      const removeBtn = tr.querySelector(".remove-row-btn");
+
+      itemInput.addEventListener("focus", () => openSharedItemDropdown(rowId, itemInput));
+      itemInput.addEventListener("input", () => {
+        const state = formRowsState.get(rowId);
+        if (state) {
+          state.item = itemInput.value;
+          const norm = normalizeKey(itemInput.value);
+          const stockMatch = masterRows.find((r) => r.normKey === norm);
+          const savedLoc = savedLocationsMap.get(norm);
+          state.unit = (stockMatch && stockMatch.unit) || (savedLoc && savedLoc.unit) || "";
+          tr.querySelector(".unit-input").value = state.unit;
+        }
+        openSharedItemDropdown(rowId, itemInput);
+      });
+
+      chipInput.addEventListener("focus", () => openSharedLocationDropdown(rowId, chipInput));
+      chipInput.addEventListener("input", () => openSharedLocationDropdown(rowId, chipInput));
+
+      chipInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === ",") {
+          e.preventDefault();
+          addChipsToRow(rowId, chipInput.value);
+          chipInput.value = "";
+          openSharedLocationDropdown(rowId, chipInput);
+        } else if (e.key === "Backspace" && !chipInput.value) {
+          const state = formRowsState.get(rowId);
+          if (state && state.chips.length) {
+            state.chips.pop();
+            renderRowChips(rowId);
+          }
+        }
+      });
+
+      chipInput.addEventListener("blur", () => {
+        setTimeout(() => {
+          if (chipInput.value.trim()) {
+            addChipsToRow(rowId, chipInput.value);
+            chipInput.value = "";
+          }
+        }, 120);
+      });
+
+      removeBtn.addEventListener("click", () => {
+        if (locationFormTbody.children.length <= 1) return;
+        formRowsState.delete(rowId);
+        tr.remove();
+        if (activeItemRowId === rowId) closeSharedItemDropdown();
+        if (activeLocRowId === rowId) closeSharedLocationDropdown();
+      });
+
+      locationFormTbody.appendChild(tr);
+
+      if (prefillItem) {
+        applyItemToRow(rowId, prefillItem);
+      }
+    }
+
+    function openSharedItemDropdown(rowId, inputEl) {
+      closeSharedLocationDropdown();
+      activeItemRowId = rowId;
+      activeItemInput = inputEl;
+
+      const q = String(inputEl.value || "").trim().toLowerCase();
+      const matches = masterRows
+        .filter((r) => !q || r.itemName.toLowerCase().includes(q) || r.unit.toLowerCase().includes(q))
+        .slice(0, 60);
+
+      sharedItemDropdown.innerHTML = matches.length
+        ? matches
+            .map(
+              (r) => `
+              <div class="custom-dropdown-item" data-item="${r.itemName.replace(/"/g, "&quot;")}">
+                <span>${r.itemName}</span>
+                <span class="item-unit-tag">${r.unit || ""}</span>
+              </div>
+            `
+            )
+            .join("")
+        : `<div class="custom-dropdown-empty">No matching items</div>`;
+
+      const rect = inputEl.getBoundingClientRect();
+      sharedItemDropdown.style.top = `${rect.bottom + 4}px`;
+      sharedItemDropdown.style.left = `${rect.left}px`;
+      sharedItemDropdown.style.width = `${rect.width}px`;
+      sharedItemDropdown.classList.add("open");
+    }
+
+    function closeSharedItemDropdown() {
+      sharedItemDropdown.classList.remove("open");
+      activeItemRowId = null;
+      activeItemInput = null;
+    }
+
+    function openSharedLocationDropdown(rowId, inputEl) {
+      closeSharedItemDropdown();
+      activeLocRowId = rowId;
+      activeLocInput = inputEl;
+
+      const state = formRowsState.get(rowId);
+      const alreadySelected = new Set((state ? state.chips : []).map((c) => normalizeKey(c)));
+      const q = String(inputEl.value || "").trim().toLowerCase();
+
+      const matches = allUniqueLocations.filter(
+        (loc) => !alreadySelected.has(normalizeKey(loc)) && (!q || loc.toLowerCase().includes(q))
+      );
+
+      if (!matches.length) {
+        closeSharedLocationDropdown();
+        return;
+      }
+
+      sharedLocationDropdown.innerHTML = matches
+        .slice(0, 50)
+        .map(
+          (loc) => `
+          <div class="custom-dropdown-item" data-loc="${loc.replace(/"/g, "&quot;")}">
+            <span>${loc}</span>
+          </div>
+        `
+        )
+        .join("");
+
+      const box = inputEl.closest(".chip-input-box") || inputEl;
+      const rect = box.getBoundingClientRect();
+      sharedLocationDropdown.style.top = `${rect.bottom + 4}px`;
+      sharedLocationDropdown.style.left = `${rect.left}px`;
+      sharedLocationDropdown.style.width = `${rect.width}px`;
+      sharedLocationDropdown.classList.add("open");
+    }
+
+    function closeSharedLocationDropdown() {
+      sharedLocationDropdown.classList.remove("open");
+      activeLocRowId = null;
+      activeLocInput = null;
+    }
+
+    sharedItemDropdown.addEventListener("click", (e) => {
+      const option = e.target.closest(".custom-dropdown-item");
+      if (!option || !activeItemRowId) return;
+      applyItemToRow(activeItemRowId, option.dataset.item || "");
+      closeSharedItemDropdown();
+    });
+
+    sharedLocationDropdown.addEventListener("click", (e) => {
+      const option = e.target.closest(".custom-dropdown-item");
+      if (!option || !activeLocRowId) return;
+      const rowId = activeLocRowId;
+      const inputEl = activeLocInput;
+      addChipsToRow(rowId, option.dataset.loc || "");
+      if (inputEl) {
+        inputEl.value = "";
+        inputEl.focus();
+      }
+      closeSharedLocationDropdown();
+    });
+
+    document.addEventListener("click", (e) => {
+      if (
+        !sharedItemDropdown.contains(e.target) &&
+        !(activeItemInput && activeItemInput.contains(e.target))
+      ) {
+        closeSharedItemDropdown();
+      }
+      if (
+        !sharedLocationDropdown.contains(e.target) &&
+        !(activeLocInput && activeLocInput.contains(e.target))
+      ) {
+        closeSharedLocationDropdown();
+      }
+    });
+
+    function openLocationModal() {
+      locationFormTbody.innerHTML = "";
+      formRowsState.clear();
+      addLocationFormRow();
+      modal.classList.add("open");
+      modal.setAttribute("aria-hidden", "false");
+    }
+
+    function closeLocationModal() {
+      closeSharedItemDropdown();
+      closeSharedLocationDropdown();
+      modal.classList.remove("open");
+      modal.setAttribute("aria-hidden", "true");
+      locationFormTbody.innerHTML = "";
+      formRowsState.clear();
+    }
+
+    openModalBtn.addEventListener("click", openLocationModal);
+    closeModalBtn.addEventListener("click", closeLocationModal);
+    cancelModalBtn.addEventListener("click", closeLocationModal);
+    addFormRowBtn.addEventListener("click", () => addLocationFormRow());
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) closeLocationModal();
+    });
+
+    locationForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      locationFormTbody.querySelectorAll("tr").forEach((tr) => {
+        const rowId = tr.dataset.rowId;
+        const chipInput = tr.querySelector(".chip-text-input");
+        const itemInput = tr.querySelector(".item-search-input");
+        const state = formRowsState.get(rowId);
+        if (!state) return;
+
+        if (chipInput && chipInput.value.trim()) {
+          addChipsToRow(rowId, chipInput.value);
+          chipInput.value = "";
+        }
+        state.item = itemInput.value.trim();
+      });
+
+      const writes = [];
+      for (const state of formRowsState.values()) {
+        if (!state.item) continue;
+        const flatId = makeFlatId(state.item, state.unit);
+        writes.push(
+          set(ref(db, `${LOCATIONS_NODE}/${flatId}`), {
+            item: state.item,
+            unit: state.unit,
+            location: state.chips.join(", ")
+          })
+        );
+      }
+
+      if (!writes.length) return;
+      await Promise.all(writes);
+      closeLocationModal();
+    });
+
+    /* Filters & Pagination */
+    filters.stockOp.addEventListener("change", () => {
+      if (filters.stockOp.value === "") {
+        filters.stockVal.value = "";
+        filters.stockVal.disabled = true;
+      } else {
+        filters.stockVal.disabled = false;
+        filters.stockVal.focus();
+      }
+      renderTable(true);
+    });
+    filters.stockVal.addEventListener("input", () => renderTable(true));
+    filters.locationSelect.addEventListener("change", () => renderTable(true));
+
+    for (const inp of [filters.name, filters.unit, filters.locationSearch]) {
+      inp.addEventListener("input", () => renderTable(true));
+    }
+
+    pageSizeSelect.addEventListener("change", () => renderTable(true));
+    prevPageBtn.addEventListener("click", () => {
+      if (currentPage > 1) {
+        currentPage -= 1;
+        renderTable(false);
+      }
+    });
+    nextPageBtn.addEventListener("click", () => {
+      currentPage += 1;
+      renderTable(false);
+    });
+
+    document.getElementById("reset-filters-btn").addEventListener("click", () => {
+      filters.name.value = "";
+      filters.unit.value = "";
+      filters.locationSearch.value = "";
+      filters.locationSelect.value = "";
+      filters.stockOp.value = "";
+      filters.stockVal.value = "";
+      filters.stockVal.disabled = true;
+      renderTable(true);
+    });
+
+    /* Firebase Listeners */
+    CANDIDATE_NODES.forEach((nodeName) => {
+      onValue(
+        query(ref(db, nodeName), limitToLast(FIREBASE_READ_LIMIT)),
+        (snapshot) => {
+          nodeCache[nodeName] = snapshot.exists() ? snapshot.val() : null;
+          refreshAllData();
+        },
+        (error) => {
+          console.error(`${nodeName} read error:`, error);
+          tbody.innerHTML = `<tr><td colspan="5" class="empty-row">Firebase read error: ${error.message}</td></tr>`;
+        }
+      );
+    });
+
+    onValue(
+      query(ref(db, PURCHASE_NODE), limitToLast(FIREBASE_READ_LIMIT)),
+      (snapshot) => {
+        purchaseRawData = snapshot.exists() ? snapshot.val() : null;
+        refreshAllData();
+      },
+      (error) => console.error("Purchase node read error:", error)
+    );
+
+    onValue(
+      query(ref(db, TRANSFER_RECEIVE_NODE), limitToLast(FIREBASE_READ_LIMIT)),
+      (snapshot) => {
+        transferReceiveRawData = snapshot.exists() ? snapshot.val() : null;
+        refreshAllData();
+      },
+      (error) => console.error("Transfer receive node read error:", error)
+    );
+
+    onValue(
+      query(ref(db, ISSUE_NODE), limitToLast(FIREBASE_READ_LIMIT)),
+      (snapshot) => {
+        issueRawData = snapshot.exists() ? snapshot.val() : null;
+        refreshAllData();
+      },
+      (error) => console.error("Issue node read error:", error)
+    );
+
+    onValue(
+      ref(db, LOCATIONS_NODE),
+      (snapshot) => {
+        savedLocationsMap = parseSavedLocations(snapshot.exists() ? snapshot.val() : null);
+        refreshAllData();
+      },
+      (error) => console.error("Locations node read error:", error)
+    );
+  </script>
+</body>
+</html>
