@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Present Stock With Group/Category</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      margin: 0;
+      padding: 20px;
+      background: #f4f6f9;
+      color: #1e293b;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .title-group {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.35rem;
+    }
+    .count-pill {
+      font-size: 0.85rem;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 6px;
+    }
+    .avail-pill {
+      background: #dcfce7;
+      color: #15803d;
+      border: 1px solid #86efac;
+    }
+    .neg-pill {
+      background: #fee2e2;
+      color: #dc2626;
+      border: 1px solid #fca5a5;
+    }
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    button, .page-size-select {
+      padding: 7px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover:not(:disabled) {
+      background: #f1f5f9;
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .table-container {
+      width: 100%;
+      overflow-x: auto;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 900px;
+    }
+    th, td {
+      border: 1px solid #e2e8f0;
+      padding: 8px 10px;
+      font-size: 0.88rem;
+      vertical-align: middle;
+      text-align: center;
+    }
+    thead th {
+      background: #f8fafc;
+      font-weight: 700;
+      vertical-align: top;
+    }
+    .col-title {
+      margin-bottom: 6px;
+      white-space: nowrap;
+      text-align: center;
+    }
+    .filter-box {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .filter-box input,
+    .filter-box select {
+      width: 100%;
+      padding: 5px 6px;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      font-size: 0.8rem;
+      background: #ffffff;
+      color: #0f172a;
+      text-align: center;
+    }
+    .filter-box input:disabled {
+      background: #f1f5f9;
+      color: #94a3b8;
+      cursor: not-allowed;
+    }
+    .filter-box input:focus,
+    .filter-box select:focus {
+      outline: none;
+      border-color: #2563eb;
+    }
+    td.num, th.num {
+      white-space: normal;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+      max-width: 180px;
+    }
+    .pos { color: #15803d; font-weight: 600; }
+    .neg { color: #dc2626; font-weight: 600; }
+    .zero { color: #64748b; }
+    .empty-row {
+      text-align: center;
+      padding: 20px;
+      color: #64748b;
+    }
+    .pagination-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+      padding: 10px 14px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.86rem;
+    }
+    .page-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .page-info {
+      font-weight: 600;
+      color: #334155;
+    }
+    .back-btn {
+      display: inline-block;
+      margin-top: 14px;
+      padding: 8px 16px;
+      border-radius: 6px;
+      background: #2563eb;
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    .back-btn:hover {
+      background: #1d4ed8;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="title-group">
+      <h1>Present Stock With Group/Category</h1>
+      <span class="count-pill avail-pill" id="avail-count">Available: 0</span>
+      <span class="count-pill neg-pill" id="neg-count">Negative: 0</span>
+    </div>
+    <div class="toolbar">
+      <button type="button" id="reset-filters-btn">Clear All Filters</button>
+    </div>
+  </div>
+
+  <div class="table-container">
+    <table>
+      <thead>
+        <tr>
+          <th style="width: 75px;">
+            <div class="col-title">SL</div>
+          </th>
+          <th style="min-width: 210px;">
+            <div class="col-title">Item</div>
+            <div class="filter-box">
+              <input type="text" id="f-name" placeholder="Search item..." />
+            </div>
+          </th>
+          <th style="width: 105px;">
+            <div class="col-title">Unit</div>
+            <div class="filter-box">
+              <input type="text" id="f-unit" placeholder="Unit..." />
+            </div>
+          </th>
+          <th class="num" style="width: 175px;">
+            <div class="col-title">Stock Quantity</div>
+            <div class="filter-box">
+              <select id="f-stock-op">
+                <option value="">Select Condition</option>
+                <option value="gt">Greater Than (&gt;)</option>
+                <option value="lt">Less Than (&lt;)</option>
+              </select>
+              <input type="number" step="any" id="f-stock-val" placeholder="Enter value..." disabled />
+            </div>
+          </th>
+          <th style="min-width: 165px;">
+            <div class="col-title">Category</div>
+            <div class="filter-box">
+              <input type="text" id="f-category" placeholder="Category..." />
+            </div>
+          </th>
+          <th style="min-width: 185px;">
+            <div class="col-title">Groups</div>
+            <div class="filter-box">
+              <input type="text" id="f-groups" placeholder="Groups..." />
+            </div>
+          </th>
+        </tr>
+      </thead>
+      <tbody id="stock-tbody">
+        <tr>
+          <td colspan="6" class="empty-row">Loading stock data...</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="pagination-bar">
+    <div class="page-controls">
+      <span>Rows per page:</span>
+      <select id="page-size" class="page-size-select">
+        <option value="20" selected>20</option>
+        <option value="50">50</option>
+        <option value="100">100</option>
+      </select>
+      <span class="page-info" id="record-range">Showing 0 of 0</span>
+    </div>
+    <div class="page-controls">
+      <button type="button" id="prev-page-btn">Previous</button>
+      <span class="page-info" id="page-indicator">Page 1 of 1</span>
+      <button type="button" id="next-page-btn">Next</button>
+    </div>
+  </div>
+
+  <a href="index.html" class="back-btn" id="back">← Back</a>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+    import {
+      getDatabase,
+      ref,
+      query,
+      limitToLast,
+      onValue
+    } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCQV_4nv_ohzevtZRxLj3Aq4kVafVEiLKw",
+      authDomain: "tazul503.firebaseapp.com",
+      databaseURL: "https://tazul503-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "tazul503",
+      storageBucket: "tazul503.firebasestorage.app",
+      messagingSenderId: "190926921011",
+      appId: "1:190926921011:web:77822854066e6a840f3246"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const CANDIDATE_NODES = ["stock_summary", "stock", "inventory"];
+    const PURCHASE_NODE = "material_purchase";
+    const ISSUE_NODE = "stock_issue";
+    const TRANSFER_RECEIVE_NODE = "transfer_receive";
+    const FIREBASE_READ_LIMIT = 500;
+
+    const availCountEl = document.getElementById("avail-count");
+    const negCountEl = document.getElementById("neg-count");
+    const tbody = document.getElementById("stock-tbody");
+    const pageSizeSelect = document.getElementById("page-size");
+    const prevPageBtn = document.getElementById("prev-page-btn");
+    const nextPageBtn = document.getElementById("next-page-btn");
+    const pageIndicator = document.getElementById("page-indicator");
+    const recordRange = document.getElementById("record-range");
+
+    const filters = {
+      name: document.getElementById("f-name"),
+      unit: document.getElementById("f-unit"),
+      stockOp: document.getElementById("f-stock-op"),
+      stockVal: document.getElementById("f-stock-val"),
+      category: document.getElementById("f-category"),
+      groups: document.getElementById("f-groups")
+    };
+
+    let masterRows = [];
+    let currentPage = 1;
+    const nodeCache = {};
+    let purchaseRawData = null;
+    let issueRawData = null;
+    let transferReceiveRawData = null;
+
+    function toNum(v) {
+      if (v === null || v === undefined || v === "") return 0;
+      const cleaned = typeof v === "string" ? v.replace(/,/g, "").trim() : v;
+      const n = Number(cleaned);
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    function normalizeKey(name) {
+      return String(name || "").trim().toLowerCase().replace(/\s+/g, " ");
+    }
+
+    function pickField(obj, keys, fallback = "") {
+      for (const k of keys) {
+        if (obj && obj[k] !== undefined && obj[k] !== null && obj[k] !== "") {
+          return obj[k];
+        }
+      }
+      return fallback;
+    }
+
+    function formatListField(val) {
+      if (Array.isArray(val)) {
+        return val
+          .map((v) => (typeof v === "object" && v !== null ? pickField(v, ["name", "title", "label"], "") : String(v ?? "").trim()))
+          .filter(Boolean)
+          .join(", ");
+      }
+      if (val && typeof val === "object") {
+        return Object.values(val)
+          .map((v) => (typeof v === "object" && v !== null ? pickField(v, ["name", "title", "label"], "") : String(v ?? "").trim()))
+          .filter(Boolean)
+          .join(", ");
+      }
+      return String(val ?? "").trim();
+    }
+
+    function isBlankOrNa(val) {
+      if (val === undefined || val === null) return true;
+      const s = String(val).trim().toLowerCase();
+      return s === "" || s === "n/a" || s === "na" || s === "none" || s === "null";
+    }
+
+    function addToLookup(lookupMap, itemName, qty, unit) {
+      const cleanName = String(itemName || "").trim();
+      if (!cleanName) return;
+      const normKey = normalizeKey(cleanName);
+      const cleanUnit = String(unit || "").trim();
+      const numQty = toNum(qty);
+
+      if (lookupMap.has(normKey)) {
+        const existing = lookupMap.get(normKey);
+        existing.totalQty += numQty;
+        if (!existing.unit && cleanUnit) existing.unit = cleanUnit;
+      } else {
+        lookupMap.set(normKey, { displayName: cleanName, unit: cleanUnit, totalQty: numQty });
+      }
+    }
+
+    function isLineErpEmpty(rec, idx, erpPrefixes) {
+      for (const prefix of erpPrefixes) {
+        const indexedVal = rec[`${prefix}_${idx}`];
+        if (indexedVal !== undefined && indexedVal !== null && !isBlankOrNa(indexedVal)) {
+          return false;
+        }
+      }
+      const headerVal =
+        rec.erp_trn_no ??
+        rec.erpTrnNo ??
+        rec.erpNum ??
+        rec.erp_num ??
+        rec.erpNo ??
+        rec.erp_no ??
+        rec.erpIssue ??
+        "";
+      return isBlankOrNa(headerVal);
+    }
+
+    function buildIndexedQtyLookup(rawVal, qtyFieldPrefixes, erpPrefixes) {
+      const lookupMap = new Map();
+      if (!rawVal || typeof rawVal !== "object") return lookupMap;
+
+      const records = Array.isArray(rawVal) ? rawVal : Object.values(rawVal);
+
+      for (const rec of records) {
+        if (!rec || typeof rec !== "object") continue;
+        for (const key of Object.keys(rec)) {
+          const match = key.match(/^(?:itemName|item_name)_(\d+)$/i);
+          if (!match) continue;
+
+          const idx = match[1];
+          if (!isLineErpEmpty(rec, idx, erpPrefixes)) continue;
+
+          const qtyVal = pickField(rec, qtyFieldPrefixes.map((p) => `${p}_${idx}`), 0);
+          const unitVal = pickField(rec, [`unit_${idx}`, `uom_${idx}`, `itemUnit_${idx}`], "");
+          addToLookup(lookupMap, rec[key], qtyVal, unitVal);
+        }
+      }
+      return lookupMap;
+    }
+
+    function buildTransferReceiveLookup(rawVal) {
+      const lookupMap = new Map();
+      if (!rawVal || typeof rawVal !== "object") return lookupMap;
+
+      const records = Array.isArray(rawVal) ? rawVal : Object.values(rawVal);
+
+      for (const rec of records) {
+        if (!rec || typeof rec !== "object") continue;
+        let hasIndexedItems = false;
+
+        for (const key of Object.keys(rec)) {
+          const match = key.match(/^(?:item_name|itemName)_(\d+)$/i);
+          if (!match) continue;
+          hasIndexedItems = true;
+
+          const idx = match[1];
+          if (!isLineErpEmpty(rec, idx, ["erp_trn_no", "erpTrnNo", "erpNum", "erp_num", "erpNo"])) continue;
+
+          const qtyVal = pickField(
+            rec,
+            [`quantity_${idx}`, `qty_${idx}`, `rcvQty_${idx}`, `receiveQty_${idx}`, `receivedQty_${idx}`, `trnQty_${idx}`, `totalQty_${idx}`],
+            0
+          );
+          const unitVal = pickField(rec, [`unit_${idx}`, `uom_${idx}`, `itemUnit_${idx}`], "");
+          addToLookup(lookupMap, rec[key], qtyVal, unitVal);
+        }
+
+        if (!hasIndexedItems) {
+          const erpVal = pickField(rec, ["erp_trn_no", "erpTrnNo", "erpNum", "erp_num", "erpNo", "erp_no"], "");
+          if (!isBlankOrNa(erpVal)) continue;
+
+          const itemName = pickField(rec, ["item_name", "itemName", "name", "item", "title", "description"], "");
+          const qtyVal = pickField(rec, ["quantity", "qty", "rcvQty", "receiveQty", "receivedQty", "trnQty", "totalQty"], 0);
+          const unitVal = pickField(rec, ["unit", "uom", "Unit"], "");
+          addToLookup(lookupMap, itemName, qtyVal, unitVal);
+        }
+      }
+      return lookupMap;
+    }
+
+    function normalizeRows(rawVal, pendingMrrLookup, pendingTrnInLookup, pendingIssueLookup) {
+      const entries = !rawVal
+        ? []
+        : Array.isArray(rawVal)
+        ? rawVal.map((v, i) => [String(i + 1), v])
+        : typeof rawVal === "object"
+        ? Object.entries(rawVal)
+        : [];
+
+      const rows = [];
+      const seenItems = new Set();
+
+      for (const [key, item] of entries) {
+        if (!item || typeof item !== "object") continue;
+
+        const itemName = String(
+          pickField(item, ["itemName", "item_name", "name", "item", "title", "description"], key)
+        ).trim();
+        const normKey = normalizeKey(itemName);
+        seenItems.add(normKey);
+
+        const mrrEntry = pendingMrrLookup.get(normKey);
+        const trnInEntry = pendingTrnInLookup.get(normKey);
+        const issueEntry = pendingIssueLookup.get(normKey);
+
+        const unit = String(
+          pickField(
+            item,
+            ["unit", "uom", "Unit"],
+            (mrrEntry && mrrEntry.unit) || (trnInEntry && trnInEntry.unit) || (issueEntry && issueEntry.unit) || ""
+          )
+        ).trim();
+
+        const rawStockQty = pickField(
+          item,
+          [
+            "stock_quantity", "stockQuantity", "stockQty", "stock_qty",
+            "quantity", "qty", "totalStockQuantity", "total_stock_quantity",
+            "totalStock", "total_stock", "totalQty", "total_qty", "balance", "stock"
+          ],
+          null
+        );
+
+        const pendingMrrQty = mrrEntry
+          ? mrrEntry.totalQty
+          : toNum(pickField(item, ["pendingMrrQty", "pending_mrr_qty", "pendingMrr", "pending_mrr", "mrrQty"], 0));
+
+        const pendingTrnInQty = trnInEntry
+          ? trnInEntry.totalQty
+          : toNum(pickField(item, ["pendingTrnInQty", "pending_trn_in_qty", "pendingTransferIn", "trnInQty"], 0));
+
+        const pendingIssueQty = issueEntry
+          ? issueEntry.totalQty
+          : toNum(pickField(item, ["pendingIssueQty", "pending_issue_qty", "pendingIssue", "issueQty"], 0));
+
+        const stockQuantity =
+          rawStockQty !== null && rawStockQty !== undefined
+            ? toNum(rawStockQty)
+            : pendingMrrQty + pendingTrnInQty - pendingIssueQty;
+
+        const category = formatListField(
+          pickField(item, ["category", "Category", "itemCategory", "item_category", "cat"], "")
+        );
+        const groups = formatListField(
+          pickField(item, ["groups", "Groups", "group", "Group", "itemGroups", "item_groups"], "")
+        );
+
+        if (stockQuantity === 0 && !category && !groups) continue;
+
+        rows.push({ itemName, unit, stockQuantity, category, groups });
+      }
+
+      const allExtraKeys = new Set([
+        ...pendingMrrLookup.keys(),
+        ...pendingTrnInLookup.keys(),
+        ...pendingIssueLookup.keys()
+      ]);
+
+      for (const normKey of allExtraKeys) {
+        if (seenItems.has(normKey)) continue;
+        const mrrEntry = pendingMrrLookup.get(normKey);
+        const trnInEntry = pendingTrnInLookup.get(normKey);
+        const issueEntry = pendingIssueLookup.get(normKey);
+
+        const stockQuantity =
+          (mrrEntry ? mrrEntry.totalQty : 0) +
+          (trnInEntry ? trnInEntry.totalQty : 0) -
+          (issueEntry ? issueEntry.totalQty : 0);
+
+        if (stockQuantity === 0) continue;
+
+        rows.push({
+          itemName:
+            (mrrEntry && mrrEntry.displayName) ||
+            (trnInEntry && trnInEntry.displayName) ||
+            (issueEntry && issueEntry.displayName) ||
+            normKey,
+          unit:
+            (mrrEntry && mrrEntry.unit) ||
+            (trnInEntry && trnInEntry.unit) ||
+            (issueEntry && issueEntry.unit) ||
+            "",
+          stockQuantity,
+          category: "",
+          groups: ""
+        });
+      }
+
+      return rows;
+    }
+
+    function refreshAllData() {
+      const activeStockNode = CANDIDATE_NODES.find(
+        (n) => nodeCache[n] && typeof nodeCache[n] === "object"
+      );
+
+      const pendingMrrLookup = buildIndexedQtyLookup(
+        purchaseRawData,
+        ["qty", "quantity", "rcvQty", "receiveQty", "receivedQty", "challanQty", "itemQty", "totalQty"],
+        ["erpNum", "erp_num", "erpNo", "erp_no", "erpMrr"]
+      );
+
+      const pendingTrnInLookup = buildTransferReceiveLookup(transferReceiveRawData);
+
+      const pendingIssueLookup = buildIndexedQtyLookup(
+        issueRawData,
+        ["quantity", "qty", "issueQty", "issuedQty", "consumptionQty", "consumedQty", "itemQty", "totalQty"],
+        ["erpIssue", "erp_issue", "erpNum", "erp_num", "erpNo"]
+      );
+
+      masterRows = normalizeRows(
+        activeStockNode ? nodeCache[activeStockNode] : null,
+        pendingMrrLookup,
+        pendingTrnInLookup,
+        pendingIssueLookup
+      );
+
+      renderTable(true);
+    }
+
+    function matchNumberFilter(value, op, valInput) {
+      if (!op || valInput.value.trim() === "") return true;
+      const threshold = Number(valInput.value);
+      if (!Number.isFinite(threshold)) return true;
+      if (op === "gt") return value > threshold;
+      if (op === "lt") return value < threshold;
+      return true;
+    }
+
+    function formatQty(num) {
+      const cls = num > 0 ? "pos" : num < 0 ? "neg" : "zero";
+      return `<span class="${cls}">${num.toLocaleString()}</span>`;
+    }
+
+    function getFilteredRows() {
+      const nameQuery = filters.name.value.trim().toLowerCase();
+      const unitQuery = filters.unit.value.trim().toLowerCase();
+      const categoryQuery = filters.category.value.trim().toLowerCase();
+      const groupsQuery = filters.groups.value.trim().toLowerCase();
+
+      return masterRows.filter((row) => {
+        if (nameQuery && !row.itemName.toLowerCase().includes(nameQuery)) return false;
+        if (unitQuery && !row.unit.toLowerCase().includes(unitQuery)) return false;
+        if (categoryQuery && !row.category.toLowerCase().includes(categoryQuery)) return false;
+        if (groupsQuery && !row.groups.toLowerCase().includes(groupsQuery)) return false;
+        if (!matchNumberFilter(row.stockQuantity, filters.stockOp.value, filters.stockVal)) return false;
+        return true;
+      });
+    }
+
+    function updateSummaryCounts(filteredRows) {
+      let avail = 0;
+      let neg = 0;
+      for (const r of filteredRows) {
+        if (r.stockQuantity > 0) avail += 1;
+        else if (r.stockQuantity < 0) neg += 1;
+      }
+      availCountEl.textContent = `Available: ${avail}`;
+      negCountEl.textContent = `Negative: ${neg}`;
+    }
+
+    function renderTable(resetPage = false) {
+      if (resetPage) currentPage = 1;
+
+      const filteredRows = getFilteredRows();
+      updateSummaryCounts(filteredRows);
+
+      const pageSize = Number(pageSizeSelect.value) || 20;
+      const totalRecords = filteredRows.length;
+      const totalPages = Math.max(1, Math.ceil(totalRecords / pageSize));
+
+      if (currentPage > totalPages) currentPage = totalPages;
+      if (currentPage < 1) currentPage = 1;
+
+      const startIdx = (currentPage - 1) * pageSize;
+      const endIdx = Math.min(startIdx + pageSize, totalRecords);
+      const pageRows = filteredRows.slice(startIdx, endIdx);
+
+      if (!pageRows.length) {
+        tbody.innerHTML = `<tr><td colspan="6" class="empty-row">No matching stock records found.</td></tr>`;
+      } else {
+        tbody.innerHTML = pageRows
+          .map(
+            (r, i) => `
+            <tr>
+              <td>${startIdx + i + 1}</td>
+              <td><strong>${r.itemName}</strong></td>
+              <td>${r.unit}</td>
+              <td class="num">${formatQty(r.stockQuantity)}</td>
+              <td>${r.category}</td>
+              <td>${r.groups}</td>
+            </tr>
+          `
+          )
+          .join("");
+      }
+
+      recordRange.textContent =
+        totalRecords === 0
+          ? "Showing 0 of 0"
+          : `Showing ${startIdx + 1}-${endIdx} of ${totalRecords}`;
+      pageIndicator.textContent = `Page ${currentPage} of ${totalPages}`;
+      prevPageBtn.disabled = currentPage <= 1;
+      nextPageBtn.disabled = currentPage >= totalPages;
+    }
+
+    filters.stockOp.addEventListener("change", () => {
+      if (filters.stockOp.value === "") {
+        filters.stockVal.value = "";
+        filters.stockVal.disabled = true;
+      } else {
+        filters.stockVal.disabled = false;
+        filters.stockVal.focus();
+      }
+      renderTable(true);
+    });
+    filters.stockVal.addEventListener("input", () => renderTable(true));
+
+    for (const inp of [filters.name, filters.unit, filters.category, filters.groups]) {
+      inp.addEventListener("input", () => renderTable(true));
+    }
+
+    pageSizeSelect.addEventListener("change", () => renderTable(true));
+    prevPageBtn.addEventListener("click", () => {
+      if (currentPage > 1) {
+        currentPage -= 1;
+        renderTable(false);
+      }
+    });
+    nextPageBtn.addEventListener("click", () => {
+      currentPage += 1;
+      renderTable(false);
+    });
+
+    document.getElementById("reset-filters-btn").addEventListener("click", () => {
+      filters.name.value = "";
+      filters.unit.value = "";
+      filters.category.value = "";
+      filters.groups.value = "";
+      filters.stockOp.value = "";
+      filters.stockVal.value = "";
+      filters.stockVal.disabled = true;
+      renderTable(true);
+    });
+
+    CANDIDATE_NODES.forEach((nodeName) => {
+      const boundedRef = query(ref(db, nodeName), limitToLast(FIREBASE_READ_LIMIT));
+      onValue(
+        boundedRef,
+        (snapshot) => {
+          nodeCache[nodeName] = snapshot.exists() ? snapshot.val() : null;
+          refreshAllData();
+        },
+        (error) => {
+          console.error(`${nodeName} read error:`, error);
+          tbody.innerHTML = `<tr><td colspan="6" class="empty-row">Firebase read error: ${error.message}</td></tr>`;
+        }
+      );
+    });
+
+    onValue(
+      query(ref(db, PURCHASE_NODE), limitToLast(FIREBASE_READ_LIMIT)),
+      (snapshot) => {
+        purchaseRawData = snapshot.exists() ? snapshot.val() : null;
+        refreshAllData();
+      },
+      (error) => console.error("Purchase node read error:", error)
+    );
+
+    onValue(
+      query(ref(db, TRANSFER_RECEIVE_NODE), limitToLast(FIREBASE_READ_LIMIT)),
+      (snapshot) => {
+        transferReceiveRawData = snapshot.exists() ? snapshot.val() : null;
+        refreshAllData();
+      },
+      (error) => console.error("Transfer receive node read error:", error)
+    );
+
+    onValue(
+      query(ref(db, ISSUE_NODE), limitToLast(FIREBASE_READ_LIMIT)),
+      (snapshot) => {
+        issueRawData = snapshot.exists() ? snapshot.val() : null;
+        refreshAllData();
+      },
+      (error) => console.error("Issue node read error:", error)
+    );
+  </script>
+</body>
+</html>
