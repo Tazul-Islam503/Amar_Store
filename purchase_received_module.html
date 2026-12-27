@@ -23,13 +23,9 @@
       box-shadow: inset 0 0 0 2px #2563eb;
     }
     .suggestions-box {
-      position: absolute !important;
-      left: 0;
-      right: 0;
-      top: 100%;
+      position: fixed !important;
       background: #fff;
       border: 1px solid #ccc;
-      border-top: none;
       max-height: 180px;
       overflow-y: auto;
       z-index: 999999 !important;
@@ -38,6 +34,7 @@
       margin: 0;
       box-shadow: 0 10px 25px rgba(0,0,0,0.25);
       text-align: left;
+      border-radius: 0 0 6px 6px;
     }
     .suggestions-box li {
       padding: 8px 10px;
@@ -63,17 +60,18 @@
       background: #fff;
       color: #007bff;
     }
-    .group-chips-container {
+    .group-input-wrap {
       display: flex;
-      flex-direction: row;
       flex-wrap: wrap;
       align-items: center;
       gap: 4px;
-      margin-bottom: 4px;
+      min-height: 30px;
+      padding: 2px 4px;
+      cursor: text;
     }
-    .group-chips-container:empty {
-      display: none;
-      margin-bottom: 0;
+    .group-input-wrap:focus-within {
+      background-color: #eff6ff;
+      box-shadow: inset 0 0 0 2px #2563eb;
     }
     .group-chip {
       display: inline-flex;
@@ -103,20 +101,45 @@
     .group-chip-remove:hover {
       color: #dc2626;
     }
+    .cell-group {
+      flex: 1 1 80px;
+      min-width: 70px;
+      border: none !important;
+      background: transparent !important;
+      box-shadow: none !important;
+      padding: 2px 4px !important;
+    }
+    .cell-group:focus {
+      box-shadow: none !important;
+    }
   </style>
 </head>
 <body class="p-2 md:p-6 min-h-screen text-slate-800">
 
-  <div class="max-w-[1550px] mx-auto bg-white rounded-xl shadow-lg border border-slate-200 overflow-hidden">
+  <div class="max-w-[1650px] mx-auto bg-white rounded-xl shadow-lg border border-slate-200 overflow-hidden">
     
     <!-- Title Bar -->
     <div class="bg-gradient-to-r from-blue-700 to-indigo-800 p-4 text-white">
-      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
-        <div>
+      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+        <div class="flex items-center gap-3">
           <h1 class="text-xl md:text-2xl font-bold tracking-wide">Material_Purchase</h1>
+          <span id="editModeBadge" class="hidden text-xs font-bold bg-amber-400 text-slate-900 px-3 py-1 rounded-full shadow">
+            EDITING: <span id="editingLmrDisplay"></span>
+          </span>
         </div>
-        <div id="queueStatusBadge" class="hidden text-xs font-semibold bg-amber-400/20 border border-amber-300 text-amber-100 px-3 py-1 rounded-full">
-          Pending: <span id="pendingCountText">0</span>
+
+        <div class="flex items-center gap-2">
+          <div id="queueStatusBadge" class="hidden text-xs font-semibold bg-amber-400/20 border border-amber-300 text-amber-100 px-3 py-1.5 rounded-full">
+            Pending: <span id="pendingCountText">0</span>
+          </div>
+          <!-- Edit Button -->
+          <button type="button" onclick="openEditModal()" class="px-4 py-1.5 bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm rounded-lg shadow transition inline-flex items-center gap-2">
+            <i class="fa-solid fa-pen-to-square"></i> Edit
+          </button>
+          <!-- Cancel Edit Button -->
+          <button type="button" id="cancelEditBtn" onclick="cancelEditMode()" class="hidden px-4 py-1.5 bg-slate-600 hover:bg-slate-700 text-white font-bold text-sm rounded-lg shadow transition inline-flex items-center gap-2">
+            <i class="fa-solid fa-xmark"></i> Cancel Edit
+          </button>
         </div>
       </div>
     </div>
@@ -167,14 +190,6 @@
             </div>
           </div>
 
-          <!-- ERP MRR -->
-          <div class="flex flex-col sm:flex-row items-start sm:items-center gap-2">
-            <label for="erpMrr" class="w-full sm:w-48 text-xs font-semibold text-slate-700">ERP MRR</label>
-            <div class="w-full sm:flex-1">
-              <input type="text" id="erpMrr" class="hdr-input w-full px-3 py-1.5 text-sm border border-slate-300 rounded bg-white font-medium">
-            </div>
-          </div>
-
           <!-- Remarks -->
           <div class="flex flex-col sm:flex-row items-start sm:items-center gap-2">
             <label for="headerRemarks" class="w-full sm:w-48 text-xs font-semibold text-slate-700">Remarks</label>
@@ -186,49 +201,97 @@
         </div>
       </div>
 
-      <!-- Main Items Table -->
-      <div class="p-4 md:p-6 overflow-x-auto" style="overflow: visible !important;">
-        <table class="w-full text-left border-collapse border border-slate-300 text-sm" style="overflow: visible !important;">
-          <thead>
-            <tr class="bg-slate-200 text-slate-700 font-bold">
-              <th class="border border-slate-300 px-3 py-2 w-12 text-center">SL</th>
-              <th class="border border-slate-300 px-3 py-2 min-w-[200px]">Materials Name <span class="text-red-500">*</span></th>
-              <th class="border border-slate-300 px-3 py-2 w-24">Unit <span class="text-red-500">*</span></th>
-              <th class="border border-slate-300 px-3 py-2 w-28 text-right">Quantity <span class="text-red-500">*</span></th>
-              <th class="border border-slate-300 px-3 py-2 w-32 text-right">Total</th>
-              <th class="border border-slate-300 px-3 py-2 w-28 text-right bg-slate-300">Rate</th>
-              <th class="border border-slate-300 px-3 py-2 min-w-[150px]">Category <span class="text-red-500">*</span></th>
-              <th class="border border-slate-300 px-3 py-2 min-w-[220px]">Group <span class="text-red-500">*</span></th>
-              <th class="border border-slate-300 px-3 py-2 min-w-[150px]">Physical Identity</th>
-              <th class="border border-slate-300 px-3 py-2 min-w-[140px]">Remarks</th>
-              <th class="border border-slate-300 px-2 py-2 w-10 text-center"></th>
-            </tr>
-          </thead>
-          <tbody id="tableBody"></tbody>
-          <tfoot>
-            <tr class="bg-slate-100 font-bold text-slate-800">
-              <td colspan="3" class="border border-slate-300 px-3 py-2 text-right">Total:</td>
-              <td id="grandQty" class="border border-slate-300 px-3 py-2 text-right text-blue-700 font-bold">0.00</td>
-              <td id="grandTotal" class="border border-slate-300 px-3 py-2 text-right text-emerald-700 font-bold">0.00</td>
-              <td colspan="6" class="border border-slate-300 bg-slate-200 text-right p-2">
-                <button type="submit" id="submitBtn" class="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-sm rounded-lg shadow transition inline-flex items-center gap-2">
-                  <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
-                  Submit
-                </button>
-              </td>
-            </tr>
-          </tfoot>
-        </table>
+      <!-- Main Items Table (X-Axis Scrollable) -->
+      <div class="p-4 md:p-6">
+        <div class="w-full overflow-x-auto border border-slate-300 rounded-lg">
+          <table class="w-full min-w-[1450px] text-left border-collapse text-sm">
+            <thead>
+              <tr class="bg-slate-200 text-slate-700 font-bold">
+                <th class="border border-slate-300 px-3 py-2 w-12 text-center">SL</th>
+                <th class="border border-slate-300 px-3 py-2 min-w-[200px]">Materials Name <span class="text-red-500">*</span></th>
+                <th class="border border-slate-300 px-3 py-2 w-24">Unit <span class="text-red-500">*</span></th>
+                <th class="border border-slate-300 px-3 py-2 w-28 text-right">Quantity <span class="text-red-500">*</span></th>
+                <th class="border border-slate-300 px-3 py-2 w-32 text-right">Total</th>
+                <th class="border border-slate-300 px-3 py-2 w-28 text-right bg-slate-300">Rate</th>
+                <th class="border border-slate-300 px-3 py-2 min-w-[150px]">Category <span class="text-red-500">*</span></th>
+                <th class="border border-slate-300 px-3 py-2 min-w-[240px]">Group <span class="text-red-500">*</span></th>
+                <th class="border border-slate-300 px-3 py-2 min-w-[150px]">Physical Identity</th>
+                <th class="border border-slate-300 px-3 py-2 min-w-[140px]">ERP MRR</th>
+                <th class="border border-slate-300 px-3 py-2 min-w-[140px]">Remarks</th>
+                <th class="border border-slate-300 px-2 py-2 w-12 text-center">Action</th>
+              </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+            <tfoot>
+              <tr class="bg-slate-100 font-bold text-slate-800">
+                <td colspan="3" class="border border-slate-300 px-3 py-2">
+                  <div class="flex items-center justify-between">
+                    <button type="button" onclick="addNewRow(true)" class="px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded shadow transition inline-flex items-center gap-1.5">
+                      <i class="fa-solid fa-plus"></i> Add Row
+                    </button>
+                    <span>Total:</span>
+                  </div>
+                </td>
+                <td id="grandQty" class="border border-slate-300 px-3 py-2 text-right text-blue-700 font-bold">0.00</td>
+                <td id="grandTotal" class="border border-slate-300 px-3 py-2 text-right text-emerald-700 font-bold">0.00</td>
+                <td colspan="7" class="border border-slate-300 bg-slate-200 p-2">
+                  <div class="flex items-center justify-center gap-3">
+                    <button type="button" id="deleteBtn" onclick="confirmDeleteRecord()" class="hidden px-5 py-2.5 bg-red-600 hover:bg-red-700 active:bg-red-800 text-white font-bold text-sm rounded-lg shadow transition inline-flex items-center gap-2">
+                      <i class="fa-solid fa-trash"></i> Delete
+                    </button>
+
+                    <button type="submit" id="submitBtn" class="px-8 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-sm rounded-lg shadow transition inline-flex items-center gap-2">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                      Submit
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
       </div>
     </form>
 
+  </div>
+
+  <!-- Edit / Search LMR Modal (Max 10 Suggestions) -->
+  <div id="editSearchModal" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-md w-full p-6">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+          <i class="fa-solid fa-magnifying-glass text-blue-600"></i> Search & Load LMR
+        </h3>
+        <button type="button" onclick="closeEditModal()" class="text-slate-400 hover:text-slate-600 text-xl font-bold">&times;</button>
+      </div>
+      <p class="text-xs text-slate-500 mb-3">Search by LMR No, Supplier, Challan, or Date (top 10 shown):</p>
+
+      <div class="relative mb-4">
+        <input
+          type="text"
+          id="searchLmrInput"
+          autocomplete="off"
+          placeholder="Type LMR-26... or supplier"
+          class="w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm font-mono font-bold focus:border-blue-500"
+          onfocus="filterLmrSearchList(this.value)"
+          oninput="filterLmrSearchList(this.value)"
+          onkeydown="handleLmrSearchKeydown(event)"
+        >
+        <ul id="lmrSearchSuggestions" class="mt-1 w-full bg-white border border-slate-300 rounded-lg shadow-lg max-h-60 overflow-y-auto hidden divide-y divide-slate-100"></ul>
+      </div>
+
+      <div class="flex gap-2">
+        <button type="button" onclick="closeEditModal()" class="w-1/2 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-sm rounded-xl transition">Cancel</button>
+        <button type="button" id="loadLmrBtn" onclick="loadLmrForEdit()" class="w-1/2 py-2.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm rounded-xl transition">Load Data</button>
+      </div>
+    </div>
   </div>
 
   <!-- Warning Alert Modal -->
   <div id="alertModal" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-2xl border border-amber-200 max-w-sm w-full p-6 text-center">
       <div class="w-14 h-14 bg-amber-100 text-amber-600 rounded-full flex items-center justify-center mx-auto mb-3 text-2xl font-bold">!</div>
-      <h3 class="text-lg font-bold text-slate-800 mb-1">Incomplete Data</h3>
+      <h3 class="text-lg font-bold text-slate-800 mb-1">Notice</h3>
       <p id="alertMessage" class="text-xs text-slate-600 mb-5">Please provide valid information.</p>
       <button type="button" onclick="closeAlertModal()" class="w-full py-2.5 bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm rounded-xl transition">OK</button>
     </div>
@@ -238,8 +301,8 @@
   <div id="lmrModal" class="fixed inset-0 bg-slate-900/60 z-50 hidden flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-100 max-w-md w-full p-6 text-center">
       <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4 text-2xl font-bold">✓</div>
-      <h3 class="text-xl font-bold text-slate-800 mb-1">Data Posted and Stock Updated</h3>
-      <p class="text-sm text-slate-500 mb-4">Note down the Local MRR Posting No below:</p>
+      <h3 id="modalTitleText" class="text-xl font-bold text-slate-800 mb-1">Data Posted and Stock Updated</h3>
+      <p id="modalSubText" class="text-sm text-slate-500 mb-4">Note down the Local MRR Posting No below:</p>
       
       <div class="bg-slate-100 border-2 border-dashed border-emerald-500 rounded-xl p-4 mb-6">
         <span class="text-xs text-slate-400 block uppercase font-bold tracking-wider mb-1">Local MRR Posting No</span>
@@ -251,7 +314,7 @@
   </div>
 
   <!-- Back to home -->
-  <div class="max-w-[1550px] mx-auto mt-4">
+  <div class="max-w-[1650px] mx-auto mt-4">
     <a href="index.html" class="inline-flex items-center gap-3 px-4 py-2.5 rounded bg-blue-600 hover:bg-blue-700 text-white font-medium transition" id="back">
       <i class="fa-solid fa-chart-pie w-5"></i> Back
     </a>
@@ -283,6 +346,13 @@
       'Bashundhara Paper',
       'Local Supplier'
     ];
+    let allLmrRecordsList = [];
+
+    // Edit Mode State Variables
+    let isEditMode = false;
+    let editingLmrNo = null;
+    let originalLoadedItems = [];
+    let lmrSearchActiveIdx = -1;
 
     function initFirebase() {
       try {
@@ -400,14 +470,23 @@
           'Bashundhara Paper',
           'Local Supplier'
         ]);
+        const tempLmrList = [];
 
         if (data) {
-          Object.values(data).forEach(record => {
-            if (record && record.supplierName && record.supplierName.trim() !== '') {
+          Object.entries(data).forEach(([key, record]) => {
+            if (!record) return;
+            if (record.supplierName && record.supplierName.trim() !== '') {
               supSet.add(record.supplierName.trim());
             }
+            tempLmrList.push({
+              lmrNo: record.lmrNo || key,
+              supplierName: record.supplierName || '',
+              receivedDate: record.receivedDate || '',
+              challanNo: record.challanNo || ''
+            });
           });
         }
+        allLmrRecordsList = tempLmrList.reverse();
         dynamicSuppliers = Array.from(supSet);
       });
     }
@@ -418,10 +497,308 @@
       addNewRow(false);
     });
 
+    // --- Edit Modal Search & Load Logic (Top 10 Suggestions) ---
+    function openEditModal() {
+      const input = document.getElementById('searchLmrInput');
+      input.value = '';
+      document.getElementById('editSearchModal').classList.remove('hidden');
+      filterLmrSearchList('');
+      setTimeout(() => input.focus(), 100);
+    }
+
+    function closeEditModal() {
+      document.getElementById('editSearchModal').classList.add('hidden');
+      document.getElementById('lmrSearchSuggestions').classList.add('hidden');
+    }
+
+    function filterLmrSearchList(rawQuery) {
+      const listEl = document.getElementById('lmrSearchSuggestions');
+      const query = (rawQuery || '').trim().toLowerCase();
+      listEl.innerHTML = '';
+      lmrSearchActiveIdx = -1;
+
+      const matches = query
+        ? allLmrRecordsList.filter(item =>
+            (item.lmrNo || '').toLowerCase().includes(query) ||
+            (item.supplierName || '').toLowerCase().includes(query) ||
+            (item.receivedDate || '').toLowerCase().includes(query) ||
+            (item.challanNo || '').toLowerCase().includes(query)
+          )
+        : allLmrRecordsList;
+
+      const top10 = matches.slice(0, 10);
+
+      if (top10.length === 0) {
+        listEl.innerHTML = `<li class="px-3 py-3 text-xs text-slate-400 text-center">No matching LMR found</li>`;
+        listEl.classList.remove('hidden');
+        return;
+      }
+
+      top10.forEach((item) => {
+        const li = document.createElement('li');
+        li.className = "lmr-search-item px-3 py-2 cursor-pointer hover:bg-blue-50 transition flex justify-between items-center text-left";
+        li.dataset.lmr = item.lmrNo;
+        li.innerHTML = `
+          <div>
+            <div class="font-mono font-bold text-blue-700 text-sm">${item.lmrNo}</div>
+            <div class="text-[11px] text-slate-500">${item.supplierName || 'N/A'} ${item.challanNo ? '• Ch: ' + item.challanNo : ''}</div>
+          </div>
+          <span class="text-[11px] font-semibold bg-slate-100 text-slate-600 px-2 py-0.5 rounded">${item.receivedDate || ''}</span>
+        `;
+        li.onmousedown = (ev) => {
+          ev.preventDefault();
+          document.getElementById('searchLmrInput').value = item.lmrNo;
+          listEl.classList.add('hidden');
+          loadLmrForEdit();
+        };
+        listEl.appendChild(li);
+      });
+
+      listEl.classList.remove('hidden');
+    }
+
+    function handleLmrSearchKeydown(e) {
+      const listEl = document.getElementById('lmrSearchSuggestions');
+      const items = Array.from(listEl.querySelectorAll('.lmr-search-item'));
+
+      if (e.key === 'ArrowDown' && items.length > 0) {
+        e.preventDefault();
+        lmrSearchActiveIdx = (lmrSearchActiveIdx + 1) % items.length;
+        highlightLmrItem(items);
+      } else if (e.key === 'ArrowUp' && items.length > 0) {
+        e.preventDefault();
+        lmrSearchActiveIdx = (lmrSearchActiveIdx - 1 + items.length) % items.length;
+        highlightLmrItem(items);
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (lmrSearchActiveIdx >= 0 && items[lmrSearchActiveIdx]) {
+          document.getElementById('searchLmrInput').value = items[lmrSearchActiveIdx].dataset.lmr;
+        }
+        listEl.classList.add('hidden');
+        loadLmrForEdit();
+      } else if (e.key === 'Escape') {
+        closeEditModal();
+      }
+    }
+
+    function highlightLmrItem(items) {
+      items.forEach((li, idx) => {
+        if (idx === lmrSearchActiveIdx) {
+          li.classList.add('bg-blue-100');
+          li.scrollIntoView({ block: 'nearest' });
+        } else {
+          li.classList.remove('bg-blue-100');
+        }
+      });
+    }
+
+    function setEditModeUI(active, lmrNo = '') {
+      isEditMode = active;
+      editingLmrNo = active ? lmrNo : null;
+
+      const badge = document.getElementById('editModeBadge');
+      const lmrDisplay = document.getElementById('editingLmrDisplay');
+      const cancelBtn = document.getElementById('cancelEditBtn');
+      const deleteBtn = document.getElementById('deleteBtn');
+      const submitBtn = document.getElementById('submitBtn');
+
+      if (active) {
+        badge.classList.remove('hidden');
+        lmrDisplay.innerText = lmrNo;
+        cancelBtn.classList.remove('hidden');
+        deleteBtn.classList.remove('hidden');
+        submitBtn.className = "px-8 py-2.5 bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white font-bold text-sm rounded-lg shadow transition inline-flex items-center gap-2";
+        submitBtn.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> Update`;
+      } else {
+        badge.classList.add('hidden');
+        lmrDisplay.innerText = '';
+        cancelBtn.classList.add('hidden');
+        deleteBtn.classList.add('hidden');
+        submitBtn.className = "px-8 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-sm rounded-lg shadow transition inline-flex items-center gap-2";
+        submitBtn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Submit`;
+      }
+    }
+
+    function cancelEditMode() {
+      originalLoadedItems = [];
+      setEditModeUI(false);
+      resetFormAfterSubmit();
+    }
+
+    async function loadLmrForEdit() {
+      const lmrInput = document.getElementById('searchLmrInput').value.trim().toUpperCase();
+      if (!lmrInput) {
+        showAlertModal("Please enter or select a valid LMR number.");
+        return;
+      }
+      if (!hasActiveNetConnection()) {
+        showAlertModal("No internet connection! Please check your network.");
+        return;
+      }
+
+      const loadBtn = document.getElementById('loadLmrBtn');
+      loadBtn.disabled = true;
+      loadBtn.innerText = "Loading...";
+
+      try {
+        const snap = await runWithTimeout(firebaseDb.ref(`material_purchase/${lmrInput}`).once('value'), 10000);
+        if (!snap.exists()) {
+          showAlertModal(`No record found for LMR Number: ${lmrInput}`);
+          return;
+        }
+
+        const data = snap.val();
+
+        document.getElementById('currentDate').value = data.receivedDate || '';
+        document.getElementById('reqNo').value = data.requisitionNo || '';
+        document.getElementById('supplierName').value = data.supplierName || '';
+        document.getElementById('supplierNum').value = data.challanNo || '';
+        document.getElementById('challanDate').value = data.challanDate || '';
+        document.getElementById('headerRemarks').value = data.remarks || '';
+
+        const body = document.getElementById('tableBody');
+        body.innerHTML = '';
+        originalLoadedItems = [];
+
+        let idx = 1;
+        while (data[`itemName_${idx}`] !== undefined) {
+          const itemName = data[`itemName_${idx}`] || '';
+          const unit = data[`unit_${idx}`] || '';
+          const qty = parseFloat(data[`quantity_${idx}`]) || 0;
+          const total = parseFloat(data[`total_${idx}`]) || 0;
+          const rate = parseFloat(data[`rate_${idx}`]) || 0;
+          const category = data[`category_${idx}`] || '';
+          const group = data[`group_${idx}`] || data[`requestFor_${idx}`] || '';
+          const physical = data[`physicalIdentity_${idx}`] || '';
+          const erpMrr = data[`erpMrr_${idx}`] || (idx === 1 ? (data.erpNum || '') : '');
+          const remarks = data[`itemRemarks_${idx}`] || '';
+
+          originalLoadedItems.push({
+            materialName: itemName,
+            unit: unit,
+            quantity: qty,
+            totalAmount: total,
+            rate: rate,
+            category: category,
+            group: group,
+            physicalIdentity: physical,
+            erpMrr: erpMrr,
+            remarks: remarks
+          });
+
+          const tr = addNewRow(false);
+          tr.querySelector('.cell-name').value = itemName;
+          tr.querySelector('.cell-unit').value = unit;
+          tr.querySelector('.cell-qty').value = qty;
+          tr.querySelector('.cell-total').value = total;
+          tr.querySelector('.cell-rate').value = rate.toFixed(2);
+          tr.querySelector('.cell-category').value = category;
+          renderGroupChips(tr, normalizeGroupArray(group));
+          tr.querySelector('.cell-physical').value = physical;
+          tr.querySelector('.cell-erp-mrr').value = erpMrr;
+          tr.querySelector('.cell-remarks').value = remarks;
+
+          idx++;
+        }
+
+        if (originalLoadedItems.length === 0) {
+          addNewRow(false);
+        }
+
+        updateRowNumbers();
+        calculateGrandTotal();
+        setEditModeUI(true, lmrInput);
+        closeEditModal();
+      } catch (err) {
+        showAlertModal("Error loading LMR: " + (err.message || "Unknown error."));
+      } finally {
+        loadBtn.disabled = false;
+        loadBtn.innerText = "Load Data";
+      }
+    }
+
+    async function adjustStockQuantity(materialName, unit, category, group, deltaQty) {
+      const safeKey = `${materialName}_${unit}`.replace(/[.#$/[\]]/g, "_");
+      const stockRef = firebaseDb.ref(`stock_summary/${safeKey}`);
+      await runWithTimeout(
+        stockRef.transaction((currentData) => {
+          if (currentData === null) {
+            return {
+              name: materialName,
+              unit: unit,
+              category: category,
+              group: group,
+              stock: deltaQty
+            };
+          } else {
+            return {
+              ...currentData,
+              name: materialName,
+              unit: unit,
+              category: category || currentData.category || '',
+              group: group || currentData.group || '',
+              stock: (parseFloat(currentData.stock) || 0) + deltaQty
+            };
+          }
+        }),
+        10000
+      );
+    }
+
+    async function confirmDeleteRecord() {
+      if (!isEditMode || !editingLmrNo) return;
+      const confirmed = confirm(`Are you sure you want to permanently DELETE ${editingLmrNo}?\nIts quantities will be deducted from stock.`);
+      if (!confirmed) return;
+
+      if (!hasActiveNetConnection()) {
+        showAlertModal("No internet connection! Delete aborted.");
+        return;
+      }
+
+      const deleteBtn = document.getElementById('deleteBtn');
+      const submitBtn = document.getElementById('submitBtn');
+      deleteBtn.disabled = true;
+      submitBtn.disabled = true;
+      deleteBtn.innerHTML = `Deleting...`;
+
+      try {
+        for (const item of originalLoadedItems) {
+          await adjustStockQuantity(item.materialName, item.unit, item.category, item.group, -item.quantity);
+        }
+
+        await runWithTimeout(firebaseDb.ref(`material_purchase/${editingLmrNo}`).remove(), 10000);
+
+        const deletedId = editingLmrNo;
+        originalLoadedItems = [];
+        setEditModeUI(false);
+
+        document.getElementById('modalTitleText').innerText = "Record Deleted & Stock Reversed";
+        document.getElementById('modalSubText').innerText = "The following LMR record has been permanently removed:";
+        document.getElementById('modalLmrNo').innerText = deletedId;
+        document.getElementById('lmrModal').classList.remove('hidden');
+      } catch (err) {
+        showAlertModal("Delete failed: " + (err.message || "Unknown error."));
+      } finally {
+        deleteBtn.disabled = false;
+        submitBtn.disabled = false;
+        deleteBtn.innerHTML = `<i class="fa-solid fa-trash"></i> Delete`;
+      }
+    }
+
+    // --- Utility, Positioning & Group Chip Functions ---
     function formatStockValue(val) {
       const num = parseFloat(val);
       if (isNaN(num)) return "0";
       return Number.isInteger(num) ? num.toString() : num.toFixed(2);
+    }
+
+    function positionSuggestionsBox(inputEl, box) {
+      if (!inputEl || !box) return;
+      const targetEl = inputEl.closest('.group-input-wrap') || inputEl;
+      const rect = targetEl.getBoundingClientRect();
+      box.style.top = rect.bottom + 'px';
+      box.style.left = rect.left + 'px';
+      box.style.width = Math.max(rect.width, 180) + 'px';
     }
 
     function hideAllDropdowns(exceptBox = null) {
@@ -440,17 +817,21 @@
       box.style.display = 'none';
     }
 
+    // Hide floating dropdowns on scroll so they don't detach from inputs
+    window.addEventListener('scroll', () => hideAllDropdowns(null), true);
+
     function getRowSelectedGroups(tr) {
       if (!tr) return [];
-      const container = tr.querySelector('.group-chips-container');
-      if (!container) return [];
-      return Array.from(container.querySelectorAll('.group-chip')).map(chip => chip.dataset.group);
+      const wrap = tr.querySelector('.group-input-wrap');
+      if (!wrap) return [];
+      return Array.from(wrap.querySelectorAll('.group-chip')).map(chip => chip.dataset.group);
     }
 
     function renderGroupChips(tr, groupsList) {
       if (!tr) return;
-      const container = tr.querySelector('.group-chips-container');
-      if (!container) return;
+      const wrap = tr.querySelector('.group-input-wrap');
+      const inputEl = tr.querySelector('.cell-group');
+      if (!wrap || !inputEl) return;
 
       const uniqueGroups = [];
       groupsList.forEach(g => {
@@ -460,7 +841,8 @@
         }
       });
 
-      container.innerHTML = '';
+      wrap.querySelectorAll('.group-chip').forEach(chip => chip.remove());
+
       uniqueGroups.forEach(grp => {
         const chip = document.createElement('span');
         chip.className = 'group-chip';
@@ -483,7 +865,7 @@
 
         chip.appendChild(labelSpan);
         chip.appendChild(closeBtn);
-        container.appendChild(chip);
+        wrap.insertBefore(chip, inputEl);
       });
     }
 
@@ -618,6 +1000,7 @@
       if (matches.length > 0) {
         suggestionsBox.classList.remove('hidden');
         suggestionsBox.style.display = 'block';
+        positionSuggestionsBox(target, suggestionsBox);
       } else {
         hideBox(suggestionsBox);
       }
@@ -732,7 +1115,7 @@
 
     document.addEventListener('keydown', function(e) {
       const currentInput = e.target;
-      if (currentInput.tagName !== 'INPUT') return;
+      if (currentInput.tagName !== 'INPUT' || currentInput.id === 'searchLmrInput') return;
 
       const cell = currentInput.closest('td') || currentInput.closest('div.relative');
       const suggestionsBox = cell ? cell.querySelector('.suggestions-box') : null;
@@ -796,7 +1179,7 @@
         const hdrInputs = Array.from(document.querySelectorAll('.hdr-input'));
         const hIdx = hdrInputs.indexOf(currentInput);
 
-        if (e.key === 'ArrowDown') {
+        if (e.key === 'ArrowDown' || e.key === 'Enter') {
           e.preventDefault();
           if (hIdx < hdrInputs.length - 1) {
             hdrInputs[hIdx + 1].focus();
@@ -807,18 +1190,7 @@
           return;
         } else if (e.key === 'ArrowUp') {
           e.preventDefault();
-          if (hIdx > 0) {
-            hdrInputs[hIdx - 1].focus();
-          }
-          return;
-        } else if (e.key === 'Enter') {
-          e.preventDefault();
-          if (hIdx < hdrInputs.length - 1) {
-            hdrInputs[hIdx + 1].focus();
-          } else {
-            const firstRowInput = document.querySelector('#tableBody tr input');
-            if (firstRowInput) firstRowInput.focus();
-          }
+          if (hIdx > 0) hdrInputs[hIdx - 1].focus();
           return;
         }
       }
@@ -830,6 +1202,15 @@
           const rIdx = rows.indexOf(tr);
           const rowInputs = Array.from(tr.querySelectorAll('input:not([readonly])'));
           const cIdx = rowInputs.indexOf(currentInput);
+
+          if (currentInput.classList.contains('cell-group') && e.key === 'Backspace' && currentInput.value === '') {
+            const chips = tr.querySelectorAll('.group-chip');
+            if (chips.length > 0) {
+              e.preventDefault();
+              chips[chips.length - 1].remove();
+              return;
+            }
+          }
 
           if (currentInput.classList.contains('cell-group') && e.key === 'Enter') {
             e.preventDefault();
@@ -878,9 +1259,10 @@
               const catVal = tr.querySelector('.cell-category')?.value.trim() || '';
               const grpVal = getFinalGroupStringForRow(tr);
               const physicalVal = tr.querySelector('.cell-physical')?.value.trim() || '';
+              const erpMrrVal = tr.querySelector('.cell-erp-mrr')?.value.trim() || '';
               const remarksVal = tr.querySelector('.cell-remarks')?.value.trim() || '';
 
-              if (catVal !== '' || grpVal !== '' || physicalVal !== '' || remarksVal !== '') {
+              if (catVal !== '' || grpVal !== '' || physicalVal !== '' || erpMrrVal !== '' || remarksVal !== '') {
                 const newTr = insertBlankRowBelow(tr);
                 const firstNewInput = newTr.querySelector('.cell-name');
                 if (firstNewInput) firstNewInput.focus();
@@ -933,12 +1315,12 @@
       tr.innerHTML = `
         <td class="border border-slate-300 px-3 py-1.5 text-center font-semibold text-slate-500 sl-no">${rowCount}</td>
         
-        <td class="border border-slate-300 p-1 relative" style="overflow: visible;">
+        <td class="border border-slate-300 p-1 relative">
           <input type="text" class="cell-name dropdown-trigger w-full px-2 py-1 text-sm border-0 focus:bg-blue-50 font-medium" data-type="material" autocomplete="off">
           <ul class="suggestions-box hidden"></ul>
         </td>
 
-        <td class="border border-slate-300 p-1 relative" style="overflow: visible;">
+        <td class="border border-slate-300 p-1 relative">
           <input type="text" class="cell-unit dropdown-trigger w-full px-2 py-1 text-sm border-0 focus:bg-blue-50" data-type="unit" autocomplete="off">
           <ul class="suggestions-box hidden"></ul>
         </td>
@@ -955,14 +1337,15 @@
           <input type="text" class="cell-rate w-full px-2 py-1 text-sm text-right border-0 bg-transparent font-mono font-bold text-slate-700" readonly>
         </td>
 
-        <td class="border border-slate-300 p-1 relative" style="overflow: visible;">
+        <td class="border border-slate-300 p-1 relative">
           <input type="text" class="cell-category dropdown-trigger w-full px-2 py-1 text-sm border-0 focus:bg-blue-50" data-type="category" autocomplete="off">
           <ul class="suggestions-box hidden"></ul>
         </td>
 
-        <td class="border border-slate-300 p-1 relative" style="overflow: visible;">
-          <div class="group-chips-container"></div>
-          <input type="text" class="cell-group dropdown-trigger w-full px-2 py-1 text-sm border-0 focus:bg-blue-50" data-type="group" autocomplete="off" placeholder="Select or type...">
+        <td class="border border-slate-300 p-0 relative">
+          <div class="group-input-wrap" onclick="this.querySelector('.cell-group').focus()">
+            <input type="text" class="cell-group dropdown-trigger text-sm" data-type="group" autocomplete="off" placeholder="Search or type...">
+          </div>
           <ul class="suggestions-box hidden"></ul>
         </td>
 
@@ -971,11 +1354,15 @@
         </td>
 
         <td class="border border-slate-300 p-1">
+          <input type="text" class="cell-erp-mrr w-full px-2 py-1 text-sm border-0 focus:bg-blue-50">
+        </td>
+
+        <td class="border border-slate-300 p-1">
           <input type="text" class="cell-remarks w-full px-2 py-1 text-sm border-0 focus:bg-blue-50">
         </td>
 
         <td class="border border-slate-300 p-1 text-center">
-          <button type="button" onclick="removeRow(this)" class="bg-red-500 text-white px-2 py-1 rounded text-xs hover:bg-red-600">✕</button>
+          <button type="button" onclick="removeRow(this)" title="Remove Row" class="bg-red-500 text-white px-2 py-1 rounded text-xs hover:bg-red-600 transition">✕</button>
         </td>
       `;
 
@@ -990,6 +1377,8 @@
         btn.closest('tr').remove();
         updateRowNumbers();
         calculateGrandTotal();
+      } else {
+        showAlertModal("At least one row must remain in the table.");
       }
     }
 
@@ -1029,14 +1418,13 @@
       document.getElementById('grandTotal').innerText = gTotal.toFixed(2);
     }
 
-    function buildFlatPurchasePayload(lmrNumber, items, headerData = null) {
+    function buildFlatPurchasePayload(lmrNumber, items, headerData = null, isUpdate = false) {
       const h = headerData || {
         receivedDate: document.getElementById('currentDate').value.trim(),
         requisitionNo: document.getElementById('reqNo').value.trim(),
         supplierName: document.getElementById('supplierName').value.trim(),
         challanNo: document.getElementById('supplierNum').value.trim(),
         challanDate: document.getElementById('challanDate').value.trim(),
-        erpNum: document.getElementById('erpMrr').value.trim(),
         remarks: document.getElementById('headerRemarks').value.trim()
       };
 
@@ -1048,10 +1436,12 @@
         supplierName: h.supplierName,
         challanNo: h.challanNo,
         challanDate: h.challanDate,
-        erpNum: h.erpNum,
         remarks: h.remarks,
-        createdAt: new Date().toISOString()
+        updatedAt: new Date().toISOString()
       };
+      if (!isUpdate) {
+        flatPayload.createdAt = new Date().toISOString();
+      }
 
       items.forEach((item, idx) => {
         const n = idx + 1;
@@ -1064,6 +1454,7 @@
         flatPayload[`group_${n}`] = item.group;
         flatPayload[`requestFor_${n}`] = item.group;
         flatPayload[`physicalIdentity_${n}`] = item.physicalIdentity;
+        flatPayload[`erpMrr_${n}`] = item.erpMrr;
         flatPayload[`itemRemarks_${n}`] = item.remarks;
       });
 
@@ -1107,7 +1498,6 @@
       return `${prefix}${sixDigitSeq}`;
     }
 
-    // একজনের সাবমিশন শেষ না হলে আরেকটি পেন্ডিং থাকবে, এবং নেট না থাকলে সাথে সাথে ব্রেক করবে
     let isSubmittingActive = false;
     const pendingSubmissions = [];
 
@@ -1126,10 +1516,16 @@
 
       if (isSubmittingActive) {
         btn.disabled = true;
-        btn.innerHTML = `<span>Submitting... (${pendingSubmissions.length} pending)</span>`;
+        btn.innerHTML = isEditMode
+          ? `<span>Updating...</span>`
+          : `<span>Submitting... (${pendingSubmissions.length} pending)</span>`;
       } else {
         btn.disabled = false;
-        btn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Submit`;
+        if (isEditMode) {
+          btn.innerHTML = `<i class="fa-solid fa-floppy-disk"></i> Update`;
+        } else {
+          btn.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Submit`;
+        }
       }
     }
 
@@ -1150,7 +1546,7 @@
         }
 
         const lmrNumber = await generateDynamicYearlyLMR();
-        const flatData = buildFlatPurchasePayload(lmrNumber, task.items, task.headerData);
+        const flatData = buildFlatPurchasePayload(lmrNumber, task.items, task.headerData, false);
 
         await runWithTimeout(
           firebaseDb.ref(`material_purchase/${lmrNumber}`).set(flatData),
@@ -1161,41 +1557,15 @@
           if (!hasActiveNetConnection()) {
             throw new Error("Internet disconnected while updating stock. Submission stopped.");
           }
-
-          const safeKey = `${item.materialName}_${item.unit}`.replace(/[.#$/[\]]/g, "_");
-          const stockRef = firebaseDb.ref(`stock_summary/${safeKey}`);
-
-          await runWithTimeout(
-            stockRef.transaction((currentData) => {
-              if (currentData === null) {
-                return {
-                  name: item.materialName,
-                  unit: item.unit,
-                  category: item.category,
-                  group: item.group,
-                  stock: item.quantity
-                };
-              } else {
-                return {
-                  ...currentData,
-                  name: item.materialName,
-                  unit: item.unit,
-                  category: item.category,
-                  group: item.group,
-                  stock: (parseFloat(currentData.stock) || 0) + item.quantity
-                };
-              }
-            }),
-            10000
-          );
+          await adjustStockQuantity(item.materialName, item.unit, item.category, item.group, item.quantity);
         }
 
-        // এই সাবমিশন সফলভাবে সম্পন্ন হয়েছে — কিউ থেকে বাদ দিয়ে পরবর্তী পেন্ডিং সাবমিশনে যাবে
         pendingSubmissions.shift();
+        document.getElementById('modalTitleText').innerText = "Data Posted and Stock Updated";
+        document.getElementById('modalSubText').innerText = "Note down the Local MRR Posting No below:";
         document.getElementById('modalLmrNo').innerText = lmrNumber;
         document.getElementById('lmrModal').classList.remove('hidden');
       } catch (err) {
-        // নেট না থাকলে বা এরর হলে সাথে সাথে ব্রেক করবে এবং বাকি পেন্ডিংগুলোও বাতিল করে অ্যালার্ট দেখাবে
         pendingSubmissions.length = 0;
         showAlertModal("Submission broken: " + (err.message || "Internet connection unavailable."));
       } finally {
@@ -1210,7 +1580,6 @@
     async function handleFormSubmit(e) {
       e.preventDefault();
 
-      // সাবমিটের শুরুতেই নেট চেক — নেট না থাকলে সাথে সাথে ব্রেক করবে
       if (!hasActiveNetConnection()) {
         showAlertModal("No internet connection! Please check your network before submitting.");
         return;
@@ -1231,9 +1600,10 @@
         const totalVal = tr.querySelector('.cell-total') ? tr.querySelector('.cell-total').value.trim() : '';
         const rateVal = tr.querySelector('.cell-rate') ? tr.querySelector('.cell-rate').value.trim() : '';
         const physicalVal = tr.querySelector('.cell-physical') ? tr.querySelector('.cell-physical').value.trim() : '';
+        const erpMrrVal = tr.querySelector('.cell-erp-mrr') ? tr.querySelector('.cell-erp-mrr').value.trim() : '';
         const remarksVal = tr.querySelector('.cell-remarks') ? tr.querySelector('.cell-remarks').value.trim() : '';
 
-        if (name !== '' || unit !== '' || qtyVal !== '' || categoryVal !== '' || groupVal !== '' || totalVal !== '' || physicalVal !== '' || remarksVal !== '') {
+        if (name !== '' || unit !== '' || qtyVal !== '' || categoryVal !== '' || groupVal !== '' || totalVal !== '' || physicalVal !== '' || erpMrrVal !== '' || remarksVal !== '') {
           if (!name || !unit || qtyVal === '' || parseFloat(qtyVal) <= 0 || !categoryVal || !groupVal) {
             hasValidationError = true;
             errorMessage = `Row #${index + 1}: Materials Name, Unit, Quantity, Category, and Group are required.`;
@@ -1248,6 +1618,7 @@
               category: categoryVal,
               group: groupVal,
               physicalIdentity: physicalVal,
+              erpMrr: erpMrrVal,
               remarks: remarksVal
             });
           }
@@ -1270,9 +1641,44 @@
         supplierName: document.getElementById('supplierName').value.trim(),
         challanNo: document.getElementById('supplierNum').value.trim(),
         challanDate: document.getElementById('challanDate').value.trim(),
-        erpNum: document.getElementById('erpMrr').value.trim(),
         remarks: document.getElementById('headerRemarks').value.trim()
       };
+
+      if (isEditMode && editingLmrNo) {
+        isSubmittingActive = true;
+        updatePendingUI();
+        const deleteBtn = document.getElementById('deleteBtn');
+        deleteBtn.disabled = true;
+
+        try {
+          for (const oldItem of originalLoadedItems) {
+            await adjustStockQuantity(oldItem.materialName, oldItem.unit, oldItem.category, oldItem.group, -oldItem.quantity);
+          }
+
+          const flatData = buildFlatPurchasePayload(editingLmrNo, items, headerData, true);
+          await runWithTimeout(firebaseDb.ref(`material_purchase/${editingLmrNo}`).set(flatData), 10000);
+
+          for (const newItem of items) {
+            await adjustStockQuantity(newItem.materialName, newItem.unit, newItem.category, newItem.group, newItem.quantity);
+          }
+
+          const updatedLmr = editingLmrNo;
+          originalLoadedItems = [];
+          setEditModeUI(false);
+
+          document.getElementById('modalTitleText').innerText = "Data Updated and Stock Adjusted";
+          document.getElementById('modalSubText').innerText = "The following Local MRR Posting No has been updated:";
+          document.getElementById('modalLmrNo').innerText = updatedLmr;
+          document.getElementById('lmrModal').classList.remove('hidden');
+        } catch (err) {
+          showAlertModal("Update failed: " + (err.message || "Unknown error."));
+        } finally {
+          isSubmittingActive = false;
+          deleteBtn.disabled = false;
+          updatePendingUI();
+        }
+        return;
+      }
 
       pendingSubmissions.push({ items, headerData });
       updatePendingUI();
