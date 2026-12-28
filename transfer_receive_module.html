@@ -23,6 +23,24 @@
       margin: 0 auto;
     }
 
+    .edit-banner {
+      display: none;
+      max-width: 720px;
+      margin: 0 auto 14px auto;
+      background: #fef3c7;
+      border: 1px solid #f59e0b;
+      color: #92400e;
+      padding: 9px 14px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .edit-banner.open {
+      display: block;
+    }
+
     /* Centered Header Card */
     .header-card {
       background: #ffffff;
@@ -34,14 +52,36 @@
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
     }
 
-    .header-title {
-      text-align: center;
-      font-size: 20px;
-      font-weight: 700;
-      color: #1f2937;
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
       margin-bottom: 18px;
       padding-bottom: 10px;
       border-bottom: 1px solid #e5e7eb;
+    }
+
+    .header-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: #1f2937;
+    }
+
+    .edit-trigger-btn {
+      background-color: #f59e0b;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      padding: 7px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .edit-trigger-btn:hover {
+      background-color: #d97706;
     }
 
     .header-grid {
@@ -88,7 +128,7 @@
     table {
       width: 100%;
       border-collapse: collapse;
-      min-width: 1280px;
+      min-width: 1320px;
     }
 
     thead th {
@@ -143,19 +183,35 @@
       box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.15) !important;
     }
 
-    /* Horizontal Group Chips */
-    .group-chips-wrap {
+    /* Inline Group Chip Input Container */
+    .group-input-container {
       display: flex;
-      flex-direction: row;
       flex-wrap: wrap;
       align-items: center;
       gap: 4px;
-      margin-bottom: 4px;
+      width: 100%;
+      min-height: 31px;
+      padding: 3px 6px;
+      background-color: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      cursor: text;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
     }
 
-    .group-chips-wrap:empty {
-      display: none;
-      margin-bottom: 0;
+    .group-input-container:focus-within {
+      border-color: #2563eb;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+    }
+
+    .group-input-container.invalid {
+      border-color: #dc2626 !important;
+      background-color: #fef2f2;
+      box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.15) !important;
+    }
+
+    .group-chips-wrap {
+      display: contents;
     }
 
     .group-chip {
@@ -167,11 +223,11 @@
       background-color: #dbeafe;
       color: #1e3a8a;
       border: 1px solid #93c5fd;
-      border-radius: 6px;
-      padding: 2px 6px;
+      border-radius: 4px;
+      padding: 1px 6px;
       font-size: 11px;
       font-weight: 600;
-      line-height: 1.25;
+      line-height: 1.4;
     }
 
     .group-chip-close {
@@ -189,12 +245,50 @@
       color: #dc2626;
     }
 
+    .group-input-container .cell-input {
+      border: none !important;
+      box-shadow: none !important;
+      background: transparent !important;
+      padding: 2px 4px;
+      flex: 1;
+      min-width: 90px;
+      width: auto;
+    }
+
+    .row-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .add-row-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border: 1px solid #bbf7d0;
+      background-color: #f0fdf4;
+      color: #15803d;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 15px;
+      font-weight: 700;
+      transition: all 0.15s ease;
+    }
+
+    .add-row-btn:hover {
+      background-color: #15803d;
+      color: #ffffff;
+      border-color: #15803d;
+    }
+
     .del-btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      width: 30px;
-      height: 30px;
+      width: 28px;
+      height: 28px;
       border: 1px solid #fecaca;
       background-color: #fff5f5;
       color: #dc2626;
@@ -211,10 +305,10 @@
       border-color: #dc2626;
     }
 
-    /* Floating Custom Searchable Dropdown Menu */
+    /* Floating Custom Searchable Dropdown Menu (above modals) */
     .floating-dropdown {
       position: fixed;
-      z-index: 999999;
+      z-index: 1000002;
       background-color: #ffffff;
       border: 1px solid #94a3b8;
       border-radius: 6px;
@@ -297,14 +391,67 @@
       color: #ffffff;
     }
 
-    /* Bottom Submit Button */
+    /* Bottom Action Bar */
     .submit-wrapper {
       margin-top: 20px;
       display: flex;
-      justify-content: center;
+      justify-content: space-between;
       align-items: center;
       gap: 12px;
       flex-wrap: wrap;
+    }
+
+    .footer-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .footer-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-left: auto;
+    }
+
+    .delete-record-btn {
+      display: none;
+      background-color: #dc2626;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      padding: 10px 24px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .delete-record-btn.visible {
+      display: inline-block;
+    }
+
+    .delete-record-btn:hover {
+      background-color: #b91c1c;
+    }
+
+    .cancel-edit-btn {
+      display: none;
+      background-color: #6b7280;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      padding: 10px 20px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .cancel-edit-btn.visible {
+      display: inline-block;
+    }
+
+    .cancel-edit-btn:hover {
+      background-color: #4b5563;
     }
 
     .queue-info {
@@ -333,6 +480,14 @@
       cursor: pointer;
       box-shadow: 0 2px 4px rgba(29, 78, 216, 0.25);
       transition: background-color 0.15s ease;
+    }
+
+    .submit-btn.updating {
+      background-color: #f59e0b;
+    }
+
+    .submit-btn.updating:hover {
+      background-color: #d97706;
     }
 
     .submit-btn:hover {
@@ -375,7 +530,7 @@
       background-color: #15803d;
     }
 
-    /* Success Modal */
+    /* Modals */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -395,7 +550,7 @@
       background: #ffffff;
       border-radius: 10px;
       width: 100%;
-      max-width: 420px;
+      max-width: 440px;
       overflow: hidden;
       box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
       text-align: center;
@@ -409,11 +564,41 @@
       font-size: 17px;
     }
 
+    .modal-header-edit {
+      background-color: #d97706;
+      color: #ffffff;
+      padding: 16px 20px;
+      font-weight: 700;
+      font-size: 16px;
+      text-align: left;
+    }
+
+    .modal-header-danger {
+      background-color: #dc2626;
+      color: #ffffff;
+      padding: 16px 20px;
+      font-weight: 700;
+      font-size: 16px;
+    }
+
     .modal-body-success {
       padding: 24px 20px;
       color: #1f2937;
       font-size: 14px;
       line-height: 1.6;
+    }
+
+    .modal-body-form {
+      padding: 20px;
+      text-align: left;
+    }
+
+    .modal-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: #374151;
+      margin-bottom: 6px;
     }
 
     .trn-rece-badge {
@@ -433,6 +618,11 @@
     .modal-footer {
       padding: 10px 20px 20px;
       display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    .modal-footer.center {
       justify-content: center;
     }
 
@@ -450,13 +640,42 @@
     .btn-ok:hover {
       background: #166534;
     }
+
+    .btn-secondary {
+      padding: 8px 18px;
+      font-size: 13px;
+      font-weight: 600;
+      border: none;
+      background: #6b7280;
+      color: #ffffff;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .btn-danger {
+      padding: 8px 20px;
+      font-size: 13px;
+      font-weight: 600;
+      border: none;
+      background: #dc2626;
+      color: #ffffff;
+      border-radius: 6px;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
   <div class="container">
+    <div id="editBanner" class="edit-banner">
+      Editing TRN_RECE_NO: <span id="editingTrnText"></span>
+    </div>
+
     <!-- Centered Header Section -->
     <div class="header-card">
-      <div class="header-title">Transfer Receive</div>
+      <div class="header-top">
+        <div class="header-title">Transfer Receive</div>
+        <button type="button" id="editBtn" class="edit-trigger-btn">Edit</button>
+      </div>
       <div class="header-grid">
         <label class="header-label" for="receivedDate">Received Date</label>
         <input type="date" id="receivedDate" class="header-input" />
@@ -488,21 +707,27 @@
             <th style="min-width: 110px;">Unit *</th>
             <th style="min-width: 105px;">Quantity *</th>
             <th style="min-width: 150px;">Category *</th>
-            <th style="min-width: 200px;">Group *</th>
+            <th style="min-width: 220px;">Group *</th>
             <th style="min-width: 170px;">Physical identification</th>
             <th style="min-width: 140px;">Erp trn no</th>
             <th style="min-width: 170px;">remarks</th>
-            <th class="center" style="width: 48px;"></th>
+            <th class="center" style="width: 74px;">Action</th>
           </tr>
         </thead>
         <tbody id="materialsBody"></tbody>
       </table>
     </div>
 
-    <!-- Bottom Submit Button -->
+    <!-- Bottom Action Bar -->
     <div class="submit-wrapper">
-      <span id="pendingQueueBadge" class="queue-info">Pending submissions: <strong id="pendingQueueCount">0</strong></span>
-      <button type="button" id="submitBtn" class="submit-btn">Submit</button>
+      <div class="footer-left">
+        <button type="button" id="deleteRecordBtn" class="delete-record-btn">Delete</button>
+      </div>
+      <div class="footer-right">
+        <span id="pendingQueueBadge" class="queue-info">Pending submissions: <strong id="pendingQueueCount">0</strong></span>
+        <button type="button" id="cancelEditBtn" class="cancel-edit-btn">Cancel Edit</button>
+        <button type="button" id="submitBtn" class="submit-btn">Submit</button>
+      </div>
     </div>
   </div>
 
@@ -512,17 +737,43 @@
   <!-- Toast Message -->
   <div id="toast" class="toast"></div>
 
-  <!-- Success Modal -->
-  <div id="successModal" class="modal-backdrop">
+  <!-- Edit TRN Search Modal -->
+  <div id="editTrnModal" class="modal-backdrop">
     <div class="modal-box">
-      <div class="modal-header-success">
-        &#10004; Saved Successfully
-      </div>
-      <div class="modal-body-success">
-        <div>Transfer Receive data saved and stock summary updated.</div>
-        <div id="trnReceNoBadge" class="trn-rece-badge">TRN_RECE_NO: 26000001</div>
+      <div class="modal-header-edit">Select TRN Number to Edit</div>
+      <div class="modal-body-form">
+        <label class="modal-label" for="editTrnSearchInput">Search TRN / Project / Gate Pass</label>
+        <input type="text" id="editTrnSearchInput" class="header-input" data-dropdown="trn" autocomplete="off" placeholder="Type TRN number to search..." />
       </div>
       <div class="modal-footer">
+        <button type="button" id="closeEditTrnModalBtn" class="btn-secondary">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div id="deleteConfirmModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div class="modal-header-danger">Confirm Delete</div>
+      <div class="modal-body-success">
+        Delete Transfer Receive <strong id="deleteTargetTrnText"></strong> and restore its quantities to stock?
+      </div>
+      <div class="modal-footer center">
+        <button type="button" id="cancelDeleteModalBtn" class="btn-secondary">Cancel</button>
+        <button type="button" id="confirmDeleteBtn" class="btn-danger">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Success / Info Modal -->
+  <div id="successModal" class="modal-backdrop">
+    <div class="modal-box">
+      <div id="modalHeaderTitle" class="modal-header-success">&#10004; Saved Successfully</div>
+      <div class="modal-body-success">
+        <div id="modalBodyMessage">Transfer Receive data saved and stock summary updated.</div>
+        <div id="trnReceNoBadge" class="trn-rece-badge">TRN_RECE_NO: 26000001</div>
+      </div>
+      <div class="modal-footer center">
         <button type="button" id="closeSuccessModalBtn" class="btn-ok">OK</button>
       </div>
     </div>
@@ -533,7 +784,6 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
   <script>
-    // Firebase Configuration
     const defaultFirebaseConfig = {
       apiKey: "AIzaSyCQV_4nv_ohzevtZRxLj3Aq4kVafVEiLKw",
       authDomain: "tazul503.firebaseapp.com",
@@ -567,18 +817,19 @@
       ]);
     }
 
-    // Dynamic Stock List, Categories, Groups & Unique Project List from Firebase
     let STOCK_ITEMS_LIST = [];
-    let STOCK_ITEM_UNIT_MAP = {}; // "<itemLower>__<unitLower>" -> { key, name, unit, category, group, stock }
-    let STOCK_ITEM_FIRST_MAP = {}; // "<itemLower>" -> first matching record
+    let STOCK_ITEM_UNIT_MAP = {};
+    let STOCK_ITEM_FIRST_MAP = {};
     let UNIQUE_PROJECT_NAMES = [];
+    let TRN_HISTORY_LIST = [];
     let DYNAMIC_UNIT_OPTIONS = ["Nos", "DRUM", "PAIL", "LTR", "PCS", "SET", "KG", "MTR", "BOX", "ROLL", "GAL"];
     let DYNAMIC_CATEGORY_OPTIONS = [];
     let DYNAMIC_GROUP_OPTIONS = [];
 
-    // Column indices:
-    // 0: item_name, 1: unit, 2: quantity, 3: category, 4: group, 5: physical_identification, 6: erp_trn_no, 7: remarks
-    // Category (3) and Group (4) are intentionally NOT copied to new rows.
+    // Edit Mode State
+    let editingTrnNo = null;
+    let originalTrnItems = [];
+
     const INHERIT_ON_NEW_ROW_INDICES = [5, 6, 7];
     const MANDATORY_INDICES = [0, 1, 2, 3, 4];
 
@@ -588,9 +839,23 @@
     const floatingDropdown = document.getElementById("floatingDropdown");
     const toastEl = document.getElementById("toast");
     const submitBtn = document.getElementById("submitBtn");
+    const editBtn = document.getElementById("editBtn");
+    const cancelEditBtn = document.getElementById("cancelEditBtn");
+    const deleteRecordBtn = document.getElementById("deleteRecordBtn");
+    const editBanner = document.getElementById("editBanner");
+    const editingTrnText = document.getElementById("editingTrnText");
+    const editTrnModal = document.getElementById("editTrnModal");
+    const editTrnSearchInput = document.getElementById("editTrnSearchInput");
+    const closeEditTrnModalBtn = document.getElementById("closeEditTrnModalBtn");
+    const deleteConfirmModal = document.getElementById("deleteConfirmModal");
+    const deleteTargetTrnText = document.getElementById("deleteTargetTrnText");
+    const cancelDeleteModalBtn = document.getElementById("cancelDeleteModalBtn");
+    const confirmDeleteBtn = document.getElementById("confirmDeleteBtn");
     const pendingQueueBadge = document.getElementById("pendingQueueBadge");
     const pendingQueueCount = document.getElementById("pendingQueueCount");
     const successModal = document.getElementById("successModal");
+    const modalHeaderTitle = document.getElementById("modalHeaderTitle");
+    const modalBodyMessage = document.getElementById("modalBodyMessage");
     const trnReceNoBadge = document.getElementById("trnReceNoBadge");
     const closeSuccessModalBtn = document.getElementById("closeSuccessModalBtn");
 
@@ -608,6 +873,18 @@
       showToast._timer = setTimeout(() => {
         toastEl.className = "toast";
       }, 3000);
+    }
+
+    function openInfoPopup(title, message, trnNo = "") {
+      modalHeaderTitle.textContent = title;
+      modalBodyMessage.textContent = message;
+      if (trnNo) {
+        trnReceNoBadge.textContent = "TRN_RECE_NO: " + trnNo;
+        trnReceNoBadge.style.display = "inline-block";
+      } else {
+        trnReceNoBadge.style.display = "none";
+      }
+      successModal.classList.add("open");
     }
 
     function sanitizeFirebaseKey(part) {
@@ -629,11 +906,10 @@
         .filter(Boolean);
     }
 
-    // Listen in real-time to `stock_summary` to update Item, Unit, Category, Group & Stock (Item + Unit scoped)
     function initStockSummaryListener() {
       stockSummaryRef.on("value", (snapshot) => {
         const data = snapshot.val();
-        const pairMap = new Map(); // "<itemLower>__<unitLower>" -> merged record
+        const pairMap = new Map();
         const firstByItem = {};
         const unitSet = new Set(["Nos", "DRUM", "PAIL", "LTR", "PCS", "SET", "KG", "MTR", "BOX", "ROLL", "GAL"]);
         const categoryMap = new Map();
@@ -704,18 +980,28 @@
       });
     }
 
-    // Listen in real-time to `transfer_receive` to collect unique `project_name` values
-    function initProjectNamesListener() {
+    function initTransferReceiveListener() {
       transferReceiveRef.on("value", (snapshot) => {
         const data = snapshot.val();
         const projectMap = new Map();
+        const trnList = [];
 
         if (data && typeof data === "object") {
-          Object.values(data).forEach((entry) => {
+          Object.entries(data).forEach(([nodeKey, entry]) => {
             if (!entry || typeof entry !== "object") return;
             const proj = (entry.project_name || "").toString().trim();
             if (proj && !projectMap.has(proj.toLowerCase())) {
               projectMap.set(proj.toLowerCase(), proj);
+            }
+
+            const trn = (entry.trn_rece_no || entry.posting_id || nodeKey || "").toString().trim();
+            if (trn) {
+              trnList.push({
+                trn,
+                date: (entry.received_date || "").toString().trim(),
+                project: proj,
+                gatePass: (entry.gate_pass_no || "").toString().trim()
+              });
             }
           });
         }
@@ -723,12 +1009,18 @@
         UNIQUE_PROJECT_NAMES = Array.from(projectMap.values()).sort((a, b) =>
           a.localeCompare(b)
         );
+        TRN_HISTORY_LIST = trnList.sort((a, b) => b.trn.localeCompare(a.trn));
 
         if (
           floatingDropdown.classList.contains("open") &&
           activeDropdownState.inputEl === projectNameInput
         ) {
           openDropdownForInput(projectNameInput, "project");
+        } else if (
+          floatingDropdown.classList.contains("open") &&
+          activeDropdownState.inputEl === editTrnSearchInput
+        ) {
+          openDropdownForInput(editTrnSearchInput, "trn");
         }
       }, (err) => {
         console.error("Firebase transfer_receive read error:", err);
@@ -761,7 +1053,6 @@
       return STOCK_ITEM_FIRST_MAP[itemLower] || null;
     }
 
-    // Horizontal Group Chips helpers for a row
     function getRowGroups(tr) {
       if (!tr) return [];
       const wrap = tr.querySelector(".group-chips-wrap");
@@ -821,8 +1112,8 @@
       }
       if (inputEl) {
         inputEl.value = "";
-        inputEl.classList.remove("invalid");
       }
+      syncGroupValidationState(tr);
     }
 
     function getFinalRowGroupString(tr) {
@@ -845,9 +1136,13 @@
     function syncGroupValidationState(tr) {
       if (!tr) return;
       const grpInput = tr.querySelector('input[data-col="4"]');
-      if (!grpInput) return;
-      if (getFinalRowGroupString(tr).length > 0) {
+      const grpContainer = tr.querySelector(".group-input-container");
+      const hasValue = getFinalRowGroupString(tr).length > 0;
+      if (grpInput && hasValue) {
         grpInput.classList.remove("invalid");
+      }
+      if (grpContainer && hasValue) {
+        grpContainer.classList.remove("invalid");
       }
     }
 
@@ -934,29 +1229,10 @@
         }
         return;
       }
-
-      if (e.key === "ArrowRight" && input.type === "text") {
-        if (input.selectionStart === input.value.length && idx < headerInputs.length - 1) {
-          e.preventDefault();
-          closeDropdown();
-          focusPassive(headerInputs[idx + 1]);
-        }
-        return;
-      }
-
-      if (e.key === "ArrowLeft" && input.type === "text") {
-        if (input.selectionEnd === 0 && idx > 0) {
-          e.preventDefault();
-          closeDropdown();
-          focusPassive(headerInputs[idx - 1]);
-        }
-        return;
-      }
     }
 
     headerInputs.forEach((inp) => {
       inp.addEventListener("keydown", handleHeaderKeyDown);
-      // Moving focus to another input immediately hides dropdown
       inp.addEventListener("focus", () => {
         if (inp === projectNameInput) {
           openDropdownForInput(projectNameInput, "project");
@@ -966,35 +1242,45 @@
       });
     });
 
-    projectNameInput.addEventListener("input", () => {
-      openDropdownForInput(projectNameInput, "project");
-    });
-    projectNameInput.addEventListener("click", () => {
-      openDropdownForInput(projectNameInput, "project");
-    });
+    projectNameInput.addEventListener("input", () => openDropdownForInput(projectNameInput, "project"));
+    projectNameInput.addEventListener("click", () => openDropdownForInput(projectNameInput, "project"));
 
+    // Auto-load Unit, Category & Group from stock_summary (used for New Posting, or when user explicitly changes Item/Unit)
     function autoPopulateFromStockRecord(tr, itemName, unitOverride = "") {
       const inputs = getRowInputs(tr);
       const unitInput = inputs[1];
       const categoryInput = inputs[3];
       const grpInput = inputs[4];
 
-      const chosenUnit = unitOverride || (unitInput ? unitInput.value : "");
-      const record = findStockRecordForItemAndUnit(itemName, chosenUnit);
+      const cleanItem = String(itemName || "").trim();
+      if (!cleanItem) return;
+
+      const record = findStockRecordForItemAndUnit(cleanItem, unitOverride);
       if (!record) return;
 
+      // 1. Unit auto-load
       if (unitInput && !unitOverride && record.unit) {
         unitInput.value = record.unit;
         unitInput.classList.remove("invalid");
       }
-      if (categoryInput && record.category) {
-        categoryInput.value = record.category;
-        categoryInput.classList.remove("invalid");
+
+      // 2. Category auto-load (from stock_summary if exists)
+      if (categoryInput) {
+        categoryInput.value = record.category || "";
+        if (record.category) {
+          categoryInput.classList.remove("invalid");
+        }
       }
-      if (grpInput && record.group) {
-        renderRowGroupChips(tr, normalizeGroupList(record.group));
+
+      // 3. Group auto-load as inline chips (from stock_summary if exists)
+      if (grpInput) {
+        if (record.group) {
+          renderRowGroupChips(tr, normalizeGroupList(record.group));
+        } else {
+          renderRowGroupChips(tr, []);
+        }
         grpInput.value = "";
-        grpInput.classList.remove("invalid");
+        syncGroupValidationState(tr);
       }
     }
 
@@ -1009,7 +1295,7 @@
       return input;
     }
 
-    function createRow(prefill = {}) {
+    function createRow(prefill = {}, insertAtIndex = null) {
       const tr = document.createElement("tr");
 
       const slTd = document.createElement("td");
@@ -1034,26 +1320,38 @@
         if (f.min) attrs.min = f.min;
         if (f.dropdownType) attrs["data-dropdown"] = f.dropdownType;
 
-        if (f.colIndex === 4) {
-          const chipsWrap = document.createElement("div");
-          chipsWrap.className = "group-chips-wrap";
-          td.appendChild(chipsWrap);
-        }
-
         const input = createInput(f.type, attrs);
+
         if (f.colIndex === 4) {
-          input.placeholder = "Select or type...";
+          const containerDiv = document.createElement("div");
+          containerDiv.className = "group-input-container";
+
+          const chipsWrap = document.createElement("span");
+          chipsWrap.className = "group-chips-wrap";
+
+          input.placeholder = "Search or type...";
+          containerDiv.appendChild(chipsWrap);
+          containerDiv.appendChild(input);
+
+          containerDiv.addEventListener("click", () => {
+            focusPassive(input);
+          });
+
+          td.appendChild(containerDiv);
+
           if (f.value) {
             renderRowGroupChips(tr, normalizeGroupList(f.value));
           }
         } else {
           input.value = f.value;
+          td.appendChild(input);
         }
 
         input.addEventListener("input", () => {
           input.classList.remove("invalid");
           const colIndex = Number(input.dataset.col);
 
+          // New posting: auto-load category & group from stock_summary when typing item/unit
           if (colIndex === 0) {
             autoPopulateFromStockRecord(tr, input.value);
           } else if (colIndex === 1) {
@@ -1061,14 +1359,17 @@
             if (itemVal.trim()) {
               autoPopulateFromStockRecord(tr, itemVal, input.value);
             }
-          } else if (colIndex === 4 && input.value.includes(",")) {
-            const parts = input.value.split(",");
-            const completed = parts.slice(0, -1).map((s) => s.trim()).filter(Boolean);
-            const remainder = parts[parts.length - 1] || "";
-            if (completed.length > 0) {
-              renderRowGroupChips(tr, [...getRowGroups(tr), ...completed]);
+          } else if (colIndex === 4) {
+            syncGroupValidationState(tr);
+            if (input.value.includes(",")) {
+              const parts = input.value.split(",");
+              const completed = parts.slice(0, -1).map((s) => s.trim()).filter(Boolean);
+              const remainder = parts[parts.length - 1] || "";
+              if (completed.length > 0) {
+                renderRowGroupChips(tr, [...getRowGroups(tr), ...completed]);
+              }
+              input.value = remainder;
             }
-            input.value = remainder;
           }
 
           if (f.dropdownType) {
@@ -1094,7 +1395,7 @@
             if (!active || !active.hasAttribute("data-dropdown")) {
               closeDropdown();
             }
-          }, 100);
+          }, 120);
         });
 
         input.addEventListener("click", () => {
@@ -1105,12 +1406,27 @@
 
         input.addEventListener("keydown", handleCellKeyDown);
 
-        td.appendChild(input);
         tr.appendChild(td);
       });
 
       const actionTd = document.createElement("td");
       actionTd.style.textAlign = "center";
+
+      const wrap = document.createElement("div");
+      wrap.className = "row-actions";
+
+      const addBtn = document.createElement("button");
+      addBtn.type = "button";
+      addBtn.className = "add-row-btn";
+      addBtn.title = "Add row below";
+      addBtn.textContent = "+";
+      addBtn.addEventListener("click", () => {
+        closeDropdown();
+        const idx = getRowIndex(tr);
+        const newTr = createRow({}, idx + 1);
+        focusPassive(getRowInputs(newTr)[0]);
+      });
+
       const delBtn = document.createElement("button");
       delBtn.type = "button";
       delBtn.className = "del-btn";
@@ -1124,6 +1440,7 @@
             inp.value = "";
             inp.classList.remove("invalid");
           });
+          rows[0].querySelector(".group-input-container")?.classList.remove("invalid");
           renderRowGroupChips(rows[0], []);
           showToast("Row cleared", "info");
         } else {
@@ -1132,10 +1449,19 @@
           showToast("Row deleted", "info");
         }
       });
-      actionTd.appendChild(delBtn);
+
+      wrap.appendChild(addBtn);
+      wrap.appendChild(delBtn);
+      actionTd.appendChild(wrap);
       tr.appendChild(actionTd);
 
-      tbody.appendChild(tr);
+      const existingRows = getAllRows();
+      if (typeof insertAtIndex === "number" && insertAtIndex >= 0 && insertAtIndex < existingRows.length) {
+        tbody.insertBefore(tr, existingRows[insertAtIndex]);
+      } else {
+        tbody.appendChild(tr);
+      }
+
       refreshSerialNumbers();
       return tr;
     }
@@ -1159,7 +1485,6 @@
       });
     }
 
-    // Category (3) and Group (4) are excluded so they are never copied to new rows
     function getInheritedDefaultsFromLastRow() {
       const rows = getAllRows();
       const defaults = {};
@@ -1173,6 +1498,7 @@
 
     function validateRowMandatory(tr) {
       const inputs = getRowInputs(tr);
+      const grpContainer = tr.querySelector(".group-input-container");
       let firstInvalid = null;
       let isValid = true;
 
@@ -1187,11 +1513,19 @@
         }
 
         if (!fieldOk) {
-          inp.classList.add("invalid");
+          if (idx === 4 && grpContainer) {
+            grpContainer.classList.add("invalid");
+          } else {
+            inp.classList.add("invalid");
+          }
           if (!firstInvalid) firstInvalid = inp;
           isValid = false;
         } else {
-          inp.classList.remove("invalid");
+          if (idx === 4 && grpContainer) {
+            grpContainer.classList.remove("invalid");
+          } else {
+            inp.classList.remove("invalid");
+          }
         }
       }
 
@@ -1210,7 +1544,7 @@
       floatingDropdown.style.display = "block";
 
       const rect = inputEl.getBoundingClientRect();
-      const minWidth = Math.max(rect.width, 260);
+      const minWidth = Math.max(rect.width, 280);
       const maxLeft = Math.max(8, window.innerWidth - minWidth - 8);
       const left = Math.min(Math.max(8, rect.left), maxLeft);
 
@@ -1238,7 +1572,24 @@
 
       let optionsWithMeta = [];
 
-      if (type === "item") {
+      if (type === "trn") {
+        const filtered = query
+          ? TRN_HISTORY_LIST.filter((t) =>
+              t.trn.toLowerCase().includes(query) ||
+              t.project.toLowerCase().includes(query) ||
+              t.date.toLowerCase().includes(query) ||
+              t.gatePass.toLowerCase().includes(query)
+            )
+          : TRN_HISTORY_LIST.slice();
+
+        optionsWithMeta = filtered.map((t) => ({
+          value: t.trn,
+          unitBadge: t.date || "",
+          metaText: [t.project, t.gatePass].filter(Boolean).join(" • "),
+          stock: null,
+          showStock: false
+        }));
+      } else if (type === "item") {
         const filtered = query
           ? STOCK_ITEMS_LIST.filter((item) => item.name.toLowerCase().includes(query))
           : STOCK_ITEMS_LIST.slice();
@@ -1318,7 +1669,7 @@
 
     function renderDropdownOptions() {
       floatingDropdown.innerHTML = "";
-      const { filteredList, highlightedIndex, inputEl } = activeDropdownState;
+      const { filteredList, highlightedIndex, inputEl, type } = activeDropdownState;
 
       if (!filteredList.length) {
         closeDropdown();
@@ -1334,9 +1685,17 @@
         labelSpan.textContent = opt.value;
         div.appendChild(labelSpan);
 
-        if (opt.showStock || opt.unitBadge) {
+        if (opt.metaText || opt.showStock || opt.unitBadge) {
           const badgesWrap = document.createElement("span");
           badgesWrap.className = "dropdown-badges";
+
+          if (opt.metaText) {
+            const metaSpan = document.createElement("span");
+            metaSpan.style.fontSize = "11px";
+            metaSpan.style.opacity = "0.8";
+            metaSpan.textContent = opt.metaText;
+            badgesWrap.appendChild(metaSpan);
+          }
 
           if (opt.showStock) {
             const stockSpan = document.createElement("span");
@@ -1357,6 +1716,12 @@
 
         div.addEventListener("mousedown", (e) => {
           e.preventDefault();
+          if (type === "trn") {
+            closeDropdown();
+            editTrnModal.classList.remove("open");
+            loadTrnForEdit(opt.value);
+            return;
+          }
           selectDropdownOption(opt.value);
           if (inputEl) focusPassive(inputEl);
         });
@@ -1413,17 +1778,14 @@
       if (!validateRowMandatory(currentTr)) {
         return;
       }
-
       const defaults = getInheritedDefaultsFromLastRow();
       const newTr = createRow(defaults);
-      const newInputs = getRowInputs(newTr);
-      focusPassive(newInputs[0]);
+      focusPassive(getRowInputs(newTr)[0]);
     }
 
     function handleEnterProgression(tr, rowIdx, colIdx) {
       const inputs = getRowInputs(tr);
 
-      // First row: Enter moves sequentially across the entire row until the last column
       if (rowIdx === 0) {
         if (colIdx < inputs.length - 1) {
           focusPassive(inputs[colIdx + 1]);
@@ -1433,7 +1795,6 @@
         return;
       }
 
-      // Second row onwards:
       if (colIdx < 2) {
         focusPassive(inputs[colIdx + 1]);
         return;
@@ -1470,6 +1831,19 @@
         floatingDropdown.classList.contains("open") &&
         activeDropdownState.inputEl === input;
 
+      if (colIdx === 4) {
+        if (e.key === "Backspace" && input.value === "") {
+          const currentGroups = getRowGroups(tr);
+          if (currentGroups.length > 0) {
+            e.preventDefault();
+            currentGroups.pop();
+            renderRowGroupChips(tr, currentGroups);
+            syncGroupValidationState(tr);
+            return;
+          }
+        }
+      }
+
       if (isDropdownOpen) {
         const list = activeDropdownState.filteredList;
         if (e.key === "ArrowDown") {
@@ -1494,13 +1868,32 @@
         }
         if (e.key === "Enter") {
           e.preventDefault();
+          if (colIdx === 4) {
+            if (list.length > 0 && activeDropdownState.highlightedIndex >= 0 && input.value.trim() === "") {
+              selectDropdownOption(list[activeDropdownState.highlightedIndex].value);
+              return;
+            }
+            if (list.length > 0 && activeDropdownState.highlightedIndex >= 0) {
+              const typedLower = input.value.trim().toLowerCase();
+              const highlightedVal = list[activeDropdownState.highlightedIndex].value;
+              if (highlightedVal.toLowerCase().includes(typedLower)) {
+                selectDropdownOption(highlightedVal);
+                return;
+              }
+            }
+            if (input.value.trim() !== "") {
+              addGroupChipToRow(tr, input.value, input);
+              closeDropdown();
+              return;
+            }
+            closeDropdown();
+            handleEnterProgression(tr, rowIdx, colIdx);
+            return;
+          }
+
           if (list.length > 0 && activeDropdownState.highlightedIndex >= 0) {
             selectDropdownOption(list[activeDropdownState.highlightedIndex].value);
-            if (colIdx === 4) return;
           } else {
-            if (colIdx === 4 && input.value.trim() !== "") {
-              addGroupChipToRow(tr, input.value, input);
-            }
             closeDropdown();
           }
           handleEnterProgression(tr, rowIdx, colIdx);
@@ -1517,6 +1910,7 @@
         e.preventDefault();
         if (colIdx === 4 && input.value.trim() !== "") {
           addGroupChipToRow(tr, input.value, input);
+          return;
         }
         closeDropdown();
         handleEnterProgression(tr, rowIdx, colIdx);
@@ -1571,7 +1965,8 @@
     document.addEventListener("click", (e) => {
       if (
         !floatingDropdown.contains(e.target) &&
-        !e.target.closest('input[data-dropdown]')
+        !e.target.closest('input[data-dropdown]') &&
+        !e.target.closest("#editTrnModal")
       ) {
         closeDropdown();
       }
@@ -1589,10 +1984,185 @@
       }
     });
 
-    /**
-     * Generates ONE sequential Posting ID per submission:
-     * <2-digit year><6-digit zero-padded sequence> -> e.g. 26000001
-     */
+    // --- Edit TRN Modal & Load ---
+    editBtn.addEventListener("click", () => {
+      editTrnSearchInput.value = "";
+      editTrnModal.classList.add("open");
+      setTimeout(() => {
+        editTrnSearchInput.focus();
+        openDropdownForInput(editTrnSearchInput, "trn");
+      }, 40);
+    });
+
+    closeEditTrnModalBtn.addEventListener("click", () => {
+      closeDropdown();
+      editTrnModal.classList.remove("open");
+    });
+
+    editTrnModal.addEventListener("click", (e) => {
+      if (e.target === editTrnModal) {
+        closeDropdown();
+        editTrnModal.classList.remove("open");
+      }
+    });
+
+    editTrnSearchInput.addEventListener("input", () => openDropdownForInput(editTrnSearchInput, "trn"));
+    editTrnSearchInput.addEventListener("focus", () => openDropdownForInput(editTrnSearchInput, "trn"));
+    editTrnSearchInput.addEventListener("keydown", (e) => {
+      if (!floatingDropdown.classList.contains("open") || activeDropdownState.inputEl !== editTrnSearchInput) return;
+      const list = activeDropdownState.filteredList;
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        activeDropdownState.highlightedIndex = (activeDropdownState.highlightedIndex + 1) % list.length;
+        renderDropdownOptions();
+        positionFloatingDropdown(editTrnSearchInput);
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        activeDropdownState.highlightedIndex = (activeDropdownState.highlightedIndex - 1 + list.length) % list.length;
+        renderDropdownOptions();
+        positionFloatingDropdown(editTrnSearchInput);
+      } else if (e.key === "Enter" && list.length > 0 && activeDropdownState.highlightedIndex >= 0) {
+        e.preventDefault();
+        const chosen = list[activeDropdownState.highlightedIndex].value;
+        closeDropdown();
+        editTrnModal.classList.remove("open");
+        loadTrnForEdit(chosen);
+      } else if (e.key === "Escape") {
+        e.preventDefault();
+        closeDropdown();
+        editTrnModal.classList.remove("open");
+      }
+    });
+
+    // Edit Mode: load category & group directly from transfer_receive node
+    async function loadTrnForEdit(trnNo) {
+      if (!hasNetConnection()) {
+        showToast("No internet connection.", "error");
+        return;
+      }
+
+      try {
+        const snap = await withNetworkTimeout(transferReceiveRef.child(trnNo).once("value"), 10000);
+        if (!snap.exists()) {
+          showToast("TRN not found: " + trnNo, "error");
+          return;
+        }
+
+        const data = snap.val();
+        editingTrnNo = trnNo;
+        originalTrnItems = [];
+
+        document.getElementById("receivedDate").value = data.received_date || "";
+        document.getElementById("projectName").value = data.project_name || "";
+        document.getElementById("gatePassNo").value = data.gate_pass_no || "";
+        document.getElementById("gatePassDate").value = data.gate_pass_date || "";
+        document.getElementById("refIndent").value = data.ref_indent || "";
+        document.getElementById("headerRemarks").value = data.remarks || "";
+
+        const indices = [];
+        Object.keys(data).forEach((key) => {
+          const m = key.match(/^item_name_(\d+)$/);
+          if (m) indices.push(Number(m[1]));
+        });
+        indices.sort((a, b) => a - b);
+
+        tbody.innerHTML = "";
+        if (indices.length === 0) {
+          createRow();
+        } else {
+          indices.forEach((sl) => {
+            const itemName = (data[`item_name_${sl}`] || "").toString().trim();
+            const unit = (data[`unit_${sl}`] || "").toString().trim();
+            const quantity = Number(data[`quantity_${sl}`]) || 0;
+            // Directly from transfer_receive node (category_${sl}, group_${sl})
+            const category = (data[`category_${sl}`] || "").toString().trim();
+            const rawGrp = data[`group_${sl}`] !== undefined ? data[`group_${sl}`] : data[`groups_${sl}`];
+            const group = normalizeGroupList(rawGrp).join(", ");
+            const physicalId = (data[`physical_identification_${sl}`] || "").toString().trim();
+            const erpTrnNo = (data[`erp_trn_no_${sl}`] || "").toString().trim();
+            const rowRemarks = (data[`remarks_${sl}`] || "").toString().trim();
+
+            if (itemName) {
+              originalTrnItems.push({ itemName, unit, quantity, category, group });
+            }
+
+            createRow({
+              0: itemName,
+              1: unit,
+              2: quantity || "",
+              3: category,
+              4: group,
+              5: physicalId,
+              6: erpTrnNo,
+              7: rowRemarks
+            });
+          });
+        }
+
+        editingTrnText.textContent = editingTrnNo;
+        editBanner.classList.add("open");
+        deleteRecordBtn.classList.add("visible");
+        cancelEditBtn.classList.add("visible");
+        submitBtn.textContent = "Update";
+        submitBtn.classList.add("updating");
+      } catch (err) {
+        console.error("Load TRN error:", err);
+        showToast("Failed to load TRN: " + err.message, "error");
+      }
+    }
+
+    function exitEditMode() {
+      editingTrnNo = null;
+      originalTrnItems = [];
+      editBanner.classList.remove("open");
+      deleteRecordBtn.classList.remove("visible");
+      cancelEditBtn.classList.remove("visible");
+      submitBtn.textContent = "Submit";
+      submitBtn.classList.remove("updating");
+      resetFormAfterSubmit();
+    }
+
+    cancelEditBtn.addEventListener("click", exitEditMode);
+
+    // --- Delete Complete TRN with Confirmation & Popup ---
+    deleteRecordBtn.addEventListener("click", () => {
+      if (!editingTrnNo) return;
+      deleteTargetTrnText.textContent = editingTrnNo;
+      deleteConfirmModal.classList.add("open");
+    });
+
+    cancelDeleteModalBtn.addEventListener("click", () => {
+      deleteConfirmModal.classList.remove("open");
+    });
+
+    confirmDeleteBtn.addEventListener("click", async () => {
+      if (!editingTrnNo) return;
+      if (!hasNetConnection()) {
+        showToast("No internet connection.", "error");
+        return;
+      }
+
+      const targetTrn = editingTrnNo;
+      confirmDeleteBtn.disabled = true;
+
+      try {
+        for (const item of originalTrnItems) {
+          await applyStockDelta(item.itemName, item.unit, -item.quantity, item.category, item.group);
+        }
+
+        await withNetworkTimeout(transferReceiveRef.child(targetTrn).remove(), 10000);
+
+        deleteConfirmModal.classList.remove("open");
+        exitEditMode();
+        openInfoPopup("Deleted", "Transfer Receive deleted and stock restored.", targetTrn);
+      } catch (err) {
+        console.error("Delete TRN error:", err);
+        showToast("Delete failed: " + err.message, "error");
+      } finally {
+        confirmDeleteBtn.disabled = false;
+      }
+    });
+
     async function generateSinglePostingId() {
       if (!hasNetConnection()) {
         throw new Error("No internet connection.");
@@ -1623,8 +2193,8 @@
       return String(highestNum + 1);
     }
 
-    // Calculate & update stock ONLY by (itemName + unit), while updating category & group in `stock_summary`
-    async function updateStockSummaryForItem(itemName, unit, receivedQty, category, group) {
+    // Update stock_summary strictly by (itemName + unit); also update category & group item-wise
+    async function applyStockDelta(itemName, unit, deltaQty, category, group) {
       if (!hasNetConnection()) {
         throw new Error("Internet connection lost while updating stock.");
       }
@@ -1635,25 +2205,34 @@
         : `${sanitizeFirebaseKey(itemName)}__${sanitizeFirebaseKey(unit)}`;
       const itemRef = stockSummaryRef.child(targetKey);
 
+      const newGroups = normalizeGroupList(group);
+
       await withNetworkTimeout(
         itemRef.transaction((current) => {
           if (!current || typeof current !== "object") {
             return {
               name: itemName,
-              stock: receivedQty,
+              stock: Math.max(0, deltaQty),
               unit: unit,
-              category: category,
-              group: group
+              category: category || "",
+              group: newGroups.join(", ")
             };
           }
+
           const prevStock = Number(current.stock) || 0;
+          const existingGroups = normalizeGroupList(
+            current.group !== undefined ? current.group : current.groups
+          );
+
+          const finalGroupList = newGroups.length > 0 ? newGroups : existingGroups;
+
           return {
             ...current,
             name: current.name || itemName,
-            stock: prevStock + receivedQty,
+            stock: Math.max(0, prevStock + deltaQty),
             unit: unit || current.unit || "Nos",
-            category: category,
-            group: group
+            category: category || current.category || "",
+            group: finalGroupList.join(", ")
           };
         }),
         10000
@@ -1671,7 +2250,6 @@
       createRow();
     }
 
-    // Sequential submission queue: one submission finishes completely before the next begins
     let isSubmittingInProgress = false;
     const submissionQueue = [];
 
@@ -1689,7 +2267,7 @@
         submitBtn.textContent = queuedWaiting > 0 ? `Saving... (${queuedWaiting} pending)` : "Saving...";
       } else {
         submitBtn.disabled = false;
-        submitBtn.textContent = "Submit";
+        submitBtn.textContent = editingTrnNo ? "Update" : "Submit";
       }
     }
 
@@ -1703,14 +2281,16 @@
       refreshSubmitQueueStatus();
 
       const currentJob = submissionQueue[0];
+      const isUpdate = Boolean(currentJob.editTrnNo);
 
       try {
         if (!hasNetConnection()) {
           throw new Error("No internet connection. Submission broken.");
         }
 
-        const postingId = await generateSinglePostingId();
+        const postingId = isUpdate ? currentJob.editTrnNo : await generateSinglePostingId();
 
+        // 1. Update transfer_receive node (saves category_${sl} and group_${sl})
         const flattenedPayload = {
           trn_rece_no: postingId,
           posting_id: postingId,
@@ -1721,8 +2301,12 @@
           ref_indent: currentJob.header.ref_indent,
           remarks: currentJob.header.remarks,
           total_rows: currentJob.rowsData.length,
-          created_at: firebase.database.ServerValue.TIMESTAMP
+          updated_at: firebase.database.ServerValue.TIMESTAMP
         };
+
+        if (!isUpdate) {
+          flattenedPayload.created_at = firebase.database.ServerValue.TIMESTAMP;
+        }
 
         currentJob.rowsData.forEach((item, idx) => {
           const sl = idx + 1;
@@ -1741,21 +2325,53 @@
           10000
         );
 
-        for (const item of currentJob.rowsData) {
-          await updateStockSummaryForItem(
-            item.itemName,
-            item.unit,
-            item.quantity,
-            item.category,
-            item.group
-          );
+        // 2. Update stock_summary node (stock strictly by item+unit, category & group updated item-wise)
+        const deltaMap = new Map();
+        if (isUpdate && Array.isArray(currentJob.originalItems)) {
+          currentJob.originalItems.forEach((oldItem) => {
+            const k = buildItemUnitKey(oldItem.itemName, oldItem.unit);
+            const cur = deltaMap.get(k) || { ...oldItem, delta: 0, groupSet: [] };
+            cur.delta -= Number(oldItem.quantity) || 0;
+            deltaMap.set(k, cur);
+          });
+        }
+        currentJob.rowsData.forEach((newItem) => {
+          const k = buildItemUnitKey(newItem.itemName, newItem.unit);
+          const cur = deltaMap.get(k) || { ...newItem, delta: 0, groupSet: [] };
+          cur.delta += Number(newItem.quantity) || 0;
+          cur.category = newItem.category || cur.category;
+
+          normalizeGroupList(newItem.group).forEach((g) => {
+            if (!cur.groupSet.some((x) => x.toLowerCase() === g.toLowerCase())) {
+              cur.groupSet.push(g);
+            }
+          });
+          cur.group = cur.groupSet.join(", ");
+          deltaMap.set(k, cur);
+        });
+
+        for (const entry of deltaMap.values()) {
+          if (entry.delta !== 0 || isUpdate || entry.category || entry.group) {
+            await applyStockDelta(
+              entry.itemName,
+              entry.unit,
+              entry.delta,
+              entry.category,
+              entry.group
+            );
+          }
         }
 
         submissionQueue.shift();
-        trnReceNoBadge.textContent = "TRN_RECE_NO: " + postingId;
-        successModal.classList.add("open");
+
+        if (!isUpdate) {
+          openInfoPopup(
+            "Saved Successfully",
+            "Transfer Receive data saved and stock summary updated.",
+            postingId
+          );
+        }
       } catch (error) {
-        // Break immediately if offline/network error occurs and clear remaining pending items
         submissionQueue.length = 0;
         console.error("Error saving transfer receive:", error);
         showToast("Submit broken: " + (error.message || "No internet connection."), "error");
@@ -1808,8 +2424,21 @@
         };
       });
 
-      resetFormAfterSubmit();
-      submissionQueue.push({ header: headerSnapshot, rowsData });
+      const currentEditTrn = editingTrnNo;
+      const currentOriginalItems = originalTrnItems.slice();
+
+      if (currentEditTrn) {
+        exitEditMode();
+      } else {
+        resetFormAfterSubmit();
+      }
+
+      submissionQueue.push({
+        header: headerSnapshot,
+        rowsData,
+        editTrnNo: currentEditTrn,
+        originalItems: currentOriginalItems
+      });
       refreshSubmitQueueStatus();
       processNextSubmission();
     });
@@ -1827,7 +2456,7 @@
     // Initialize
     document.getElementById("receivedDate").value = new Date().toISOString().split("T")[0];
     initStockSummaryListener();
-    initProjectNamesListener();
+    initTransferReceiveListener();
     createRow();
   </script>
 </body>
