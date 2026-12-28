@@ -30,7 +30,19 @@
             box-sizing: border-box;
             overflow: visible !important;
         }
-        h2 { color: #333; text-align: center; margin-bottom: 20px; }
+        h2 { color: #333; text-align: center; margin-bottom: 12px; }
+
+        .edit-mode-banner {
+            display: none;
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeeba;
+            padding: 10px 15px;
+            border-radius: 6px;
+            text-align: center;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
         
         .header-section {
             display: grid;
@@ -100,13 +112,22 @@
             gap: 8px;
             font-weight: 600;
         }
+        .edit-issue-btn { background-color: #fd7e14; padding: 8px 14px; font-size: 13px; }
+        .edit-issue-btn:hover { background-color: #e86900; }
         .eqp-add-btn { background-color: #6f42c1; padding: 8px 14px; font-size: 13px; }
         .eqp-add-btn:hover { background-color: #59339d; }
         .excel-upload-btn { background-color: #17a2b8; padding: 8px 14px; font-size: 13px; }
         .excel-upload-btn:hover { background-color: #138496; }
         .save-btn { background-color: #28a745; }
         .save-btn:hover { background-color: #218838; }
+        .save-btn.updating { background-color: #fd7e14; }
+        .save-btn.updating:hover { background-color: #e86900; }
         .save-btn:disabled { background-color: #6c757d; cursor: not-allowed; }
+        .cancel-edit-btn { background-color: #6c757d; display: none; }
+        .cancel-edit-btn:hover { background-color: #545b62; }
+        .delete-issue-btn { background-color: #dc3545; display: none; }
+        .delete-issue-btn:hover { background-color: #c82333; }
+        .delete-issue-btn:disabled { background-color: #6c757d; cursor: not-allowed; }
 
         .table-toolbar {
             display: flex;
@@ -124,14 +145,21 @@
 
         .table-footer-submit {
             display: flex;
-            justify-content: flex-end;
+            justify-content: space-between;
             align-items: center;
+            gap: 10px;
             margin-top: 12px;
             margin-bottom: 18px;
             padding: 10px 12px;
             background: #f8f9fa;
             border-radius: 6px;
             border: 1px solid #e9ecef;
+        }
+        .footer-right-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-left: auto;
         }
 
         .table-responsive {
@@ -142,7 +170,7 @@
         table { 
             width: 100%; 
             border-collapse: collapse; 
-            min-width: 950px;
+            min-width: 980px;
         }
         th, td { 
             border: 1px solid #ddd; 
@@ -154,14 +182,14 @@
         th { background-color: #007bff; color: white; font-size: 14px; }
         
         .col-sl { width: 4%; }
-        .col-item { width: 25%; }
-        .col-qty { width: 9%; }
-        .col-unit { width: 9%; }
-        .col-eqp { width: 19%; }
+        .col-item { width: 24%; }
+        .col-qty { width: 8%; }
+        .col-unit { width: 8%; }
+        .col-eqp { width: 18%; }
         .col-hr { width: 9%; }
         .col-erp { width: 9%; }
         .col-rem { width: 11%; }
-        .col-act { width: 5%; }
+        .col-act { width: 9%; }
 
         input {
             width: 100%;
@@ -231,14 +259,33 @@
         .suggestions-box li:hover .receiver-meta {
             color: #e2e8f0;
         }
+
+        .action-btns-wrap {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 5px;
+        }
+        .add-row-btn {
+            background-color: #28a745;
+            color: white;
+            border: none;
+            padding: 5px 9px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: bold;
+        }
+        .add-row-btn:hover { background-color: #218838; }
         .delete-btn {
             background-color: #dc3545;
             color: white;
             border: none;
-            padding: 5px 8px;
+            padding: 5px 9px;
             border-radius: 4px;
             cursor: pointer;
             font-size: 12px;
+            font-weight: bold;
         }
         .delete-btn:hover { background-color: #c82333; }
 
@@ -308,13 +355,13 @@
         }
         .custom-popup-btn:hover { background-color: #0056b3; }
 
-        /* Form Modals (Receiver & Equipment) */
+        /* Form Modals */
         .form-modal-box {
             background: #fff;
             padding: 24px 28px;
             border-radius: 8px;
             box-shadow: 0 8px 25px rgba(0,0,0,0.25);
-            max-width: 400px;
+            max-width: 440px;
             width: 92%;
             text-align: left;
             animation: popupScale 0.2s ease-in-out;
@@ -401,6 +448,24 @@
     </div>
 </div>
 
+<!-- Edit Issue Modal with Searchable Dropdown -->
+<div id="editIssueModal" class="modal-overlay">
+    <div class="form-modal-box">
+        <h3>Load Issue to Edit</h3>
+        <form id="editIssueForm" onsubmit="loadIssueForEdit(event)">
+            <div class="modal-field" style="position: relative;">
+                <label for="editIssueIdInput">Issue ID <span style="color: red;">*</span></label>
+                <input type="text" id="editIssueIdInput" class="eqp-uppercase" placeholder="Search Issue ID, Date, Indent or Receiver..." required autocomplete="off">
+                <ul class="suggestions-box" id="editIssueSuggestions" style="max-height: 220px;"></ul>
+            </div>
+            <div class="modal-actions">
+                <button type="button" class="btn-cancel" onclick="closeEditIssueModal()">Cancel</button>
+                <button type="submit" class="btn-modal-save" id="loadIssueBtn" style="background-color: #fd7e14;">Load Data</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <!-- New Receiver Modal -->
 <div id="newReceiverModal" class="modal-overlay">
     <div class="form-modal-box">
@@ -454,6 +519,10 @@
 <div class="container" id="mainContainer">
     <h2>Stock_Issue</h2>
 
+    <div id="editModeBanner" class="edit-mode-banner">
+        Edit Mode Active — Issue ID: <span id="editingIssueIdText"></span>
+    </div>
+
     <!-- Header Information -->
     <div class="header-section" id="headerSection">
         <div class="header-group">
@@ -476,6 +545,9 @@
 
     <!-- Top Table Toolbar -->
     <div class="table-toolbar">
+        <button type="button" class="btn edit-issue-btn" onclick="openEditIssueModal()">
+            Edit Issue
+        </button>
         <button type="button" class="btn eqp-add-btn" onclick="openNewEquipmentModal()">
             + New Equipment
         </button>
@@ -506,9 +578,13 @@
         </table>
     </div>
 
-    <!-- Bottom Submit Button Below Table -->
+    <!-- Bottom Submit / Update / Delete Buttons Below Table -->
     <div class="table-footer-submit">
-        <button type="button" class="btn save-btn" id="saveBtn" style="padding: 10px 26px; font-size: 15px;">Submit</button>
+        <button type="button" class="btn delete-issue-btn" id="deleteIssueBtn" onclick="deleteCurrentIssue()" style="padding: 10px 20px; font-size: 14px;">Delete Issue</button>
+        <div class="footer-right-actions">
+            <button type="button" class="btn cancel-edit-btn" id="cancelEditBtn" onclick="cancelEditMode()" style="padding: 10px 20px; font-size: 14px;">Cancel Edit</button>
+            <button type="button" class="btn save-btn" id="saveBtn" style="padding: 10px 26px; font-size: 15px;">Submit</button>
+        </div>
     </div>
 
     <!-- Back to home -->
@@ -539,6 +615,11 @@
     let productDatabase = [];
     let receiverDatabase = [];
     let equipmentDatabase = [];
+    let issueHistoryList = [];
+
+    // Edit Mode State
+    let editingIssueId = null;
+    let originalIssueItems = [];
 
     const tbody = document.querySelector('#inventoryTable tbody');
     document.getElementById('entryDate').valueAsDate = new Date();
@@ -637,6 +718,289 @@
         }
     });
 
+    // --- Searchable Issue Dropdown & Edit Modal ---
+    const editIssueIdInput = document.getElementById('editIssueIdInput');
+    const editIssueSuggestions = document.getElementById('editIssueSuggestions');
+
+    async function fetchIssueHistoryList() {
+        try {
+            const snap = await db.ref('stock_issue').once('value');
+            issueHistoryList = [];
+            if (snap.exists()) {
+                const data = snap.val();
+                Object.entries(data).forEach(([key, rec]) => {
+                    const id = (rec?.issueNo || rec?.firebaseId || key || '').toString().trim();
+                    if (id) {
+                        issueHistoryList.push({
+                            issueNo: id,
+                            date: (rec?.date || '').toString().trim(),
+                            indent: (rec?.indent || '').toString().trim(),
+                            receiver: (rec?.receiver || '').toString().trim()
+                        });
+                    }
+                });
+                issueHistoryList.sort((a, b) => b.issueNo.localeCompare(a.issueNo));
+            }
+        } catch (err) {
+            console.error("Error loading issue list:", err);
+        }
+    }
+
+    function renderEditIssueSuggestions(query = "") {
+        const q = query.trim().toLowerCase();
+        const matches = issueHistoryList.filter(item =>
+            !q ||
+            item.issueNo.toLowerCase().includes(q) ||
+            item.date.toLowerCase().includes(q) ||
+            item.indent.toLowerCase().includes(q) ||
+            item.receiver.toLowerCase().includes(q)
+        );
+
+        editIssueSuggestions.innerHTML = '';
+        if (!matches.length) return;
+
+        matches.slice(0, 30).forEach((item, idx) => {
+            const li = document.createElement('li');
+            if (idx === 0) li.classList.add('active');
+            li.setAttribute('data-id', item.issueNo);
+
+            const leftSpan = document.createElement('span');
+            leftSpan.style.fontWeight = '600';
+            leftSpan.textContent = item.issueNo;
+
+            const rightSpan = document.createElement('span');
+            rightSpan.className = 'receiver-meta';
+            const meta = [item.date, item.receiver].filter(Boolean).join(' • ');
+            rightSpan.textContent = meta || item.indent;
+
+            li.appendChild(leftSpan);
+            li.appendChild(rightSpan);
+
+            li.addEventListener('mousedown', function(e) {
+                e.preventDefault();
+                editIssueIdInput.value = item.issueNo;
+                editIssueSuggestions.innerHTML = '';
+            });
+
+            editIssueSuggestions.appendChild(li);
+        });
+    }
+
+    editIssueIdInput.addEventListener('input', () => renderEditIssueSuggestions(editIssueIdInput.value));
+    editIssueIdInput.addEventListener('focus', () => renderEditIssueSuggestions(editIssueIdInput.value));
+    editIssueIdInput.addEventListener('blur', () => {
+        setTimeout(() => {
+            editIssueSuggestions.innerHTML = '';
+        }, 150);
+    });
+
+    editIssueIdInput.addEventListener('keydown', function(e) {
+        const items = Array.from(editIssueSuggestions.querySelectorAll('li'));
+        if (!items.length) return;
+
+        let activeIndex = items.findIndex(item => item.classList.contains('active'));
+
+        if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            if (activeIndex >= 0) items[activeIndex].classList.remove('active');
+            activeIndex = (activeIndex + 1) % items.length;
+            items[activeIndex].classList.add('active');
+            items[activeIndex].scrollIntoView({ block: 'nearest' });
+        } else if (e.key === 'ArrowUp') {
+            e.preventDefault();
+            if (activeIndex >= 0) items[activeIndex].classList.remove('active');
+            activeIndex = (activeIndex - 1 + items.length) % items.length;
+            items[activeIndex].classList.add('active');
+            items[activeIndex].scrollIntoView({ block: 'nearest' });
+        } else if (e.key === 'Enter') {
+            const activeItem = editIssueSuggestions.querySelector('li.active');
+            if (activeItem) {
+                e.preventDefault();
+                editIssueIdInput.value = activeItem.getAttribute('data-id');
+                editIssueSuggestions.innerHTML = '';
+            }
+        }
+    });
+
+    async function openEditIssueModal() {
+        document.getElementById('editIssueForm').reset();
+        editIssueSuggestions.innerHTML = '';
+        document.getElementById('editIssueModal').style.display = 'flex';
+        await fetchIssueHistoryList();
+        renderEditIssueSuggestions('');
+        setTimeout(() => {
+            editIssueIdInput.focus();
+        }, 50);
+    }
+
+    function closeEditIssueModal() {
+        editIssueSuggestions.innerHTML = '';
+        document.getElementById('editIssueModal').style.display = 'none';
+    }
+
+    async function loadIssueForEdit(e) {
+        e.preventDefault();
+        const issueId = toUpperClean(editIssueIdInput.value).trim();
+        if (!issueId) {
+            showCustomPopup("Validation Error", "Please select or enter an Issue ID!", false);
+            return;
+        }
+
+        const loadBtn = document.getElementById('loadIssueBtn');
+        loadBtn.disabled = true;
+        loadBtn.textContent = "Loading...";
+
+        try {
+            await fetchAvailableStock();
+
+            const snap = await db.ref(`stock_issue/${issueId}`).once('value');
+            if (!snap.exists()) {
+                showCustomPopup("Not Found", `No issue record found for ID: ${issueId}`, false);
+                return;
+            }
+
+            const data = snap.val();
+            editingIssueId = issueId;
+            originalIssueItems = [];
+
+            document.getElementById('entryDate').value = data.date || '';
+            document.getElementById('entryIndent').value = data.indent || '';
+            document.getElementById('entryReceiver').value = data.receiver || '';
+            document.getElementById('entryReceiver').classList.remove('invalid');
+
+            const indices = [];
+            Object.keys(data).forEach(key => {
+                const match = key.match(/^itemName_(\d+)$/);
+                if (match) indices.push(parseInt(match[1], 10));
+            });
+            indices.sort((a, b) => a - b);
+
+            tbody.innerHTML = '';
+
+            if (indices.length === 0) {
+                addNewRow();
+            } else {
+                indices.forEach(n => {
+                    const itemName = (data[`itemName_${n}`] || '').toString().trim();
+                    const quantity = parseFloat(data[`quantity_${n}`]) || 0;
+                    const unit = (data[`unit_${n}`] || '').toString().trim();
+                    const equipment = (data[`equipment_${n}`] || '').toString().trim();
+                    const hrMeter = (data[`hrMeter_${n}`] || '').toString().trim();
+                    const erpIssue = (data[`erpIssue_${n}`] || '').toString().trim();
+                    const remarks = (data[`remarks_${n}`] || '').toString().trim();
+
+                    const matchedProd = productDatabase.find(p => p.name.toLowerCase() === itemName.toLowerCase());
+                    if (itemName) {
+                        originalIssueItems.push({
+                            itemName: itemName,
+                            quantity: quantity,
+                            firebaseKey: matchedProd ? matchedProd.firebaseKey : null
+                        });
+                    }
+
+                    addNewRow({
+                        itemName,
+                        quantity,
+                        unit,
+                        equipment,
+                        hrMeter,
+                        erpIssue,
+                        remarks
+                    });
+                });
+            }
+
+            document.getElementById('editingIssueIdText').textContent = editingIssueId;
+            document.getElementById('editModeBanner').style.display = 'block';
+            const saveBtn = document.getElementById('saveBtn');
+            saveBtn.textContent = 'Update Issue';
+            saveBtn.classList.add('updating');
+            document.getElementById('cancelEditBtn').style.display = 'inline-flex';
+            document.getElementById('deleteIssueBtn').style.display = 'inline-flex';
+
+            closeEditIssueModal();
+        } catch (err) {
+            console.error("Error loading issue:", err);
+            showCustomPopup("Error", "Failed to load issue: " + err.message, false);
+        } finally {
+            loadBtn.disabled = false;
+            loadBtn.textContent = "Load Data";
+        }
+    }
+
+    async function deleteCurrentIssue() {
+        if (!editingIssueId) return;
+
+        const issueToDelete = editingIssueId;
+        const confirmed = confirm(`Are you sure you want to delete Issue "${issueToDelete}"? All issued quantities will be restored to stock.`);
+        if (!confirmed) return;
+
+        const deleteBtn = document.getElementById('deleteIssueBtn');
+        const saveBtn = document.getElementById('saveBtn');
+        deleteBtn.disabled = true;
+        saveBtn.disabled = true;
+        deleteBtn.textContent = "Deleting...";
+
+        try {
+            const restoreByKey = {};
+            originalIssueItems.forEach(it => {
+                if (it.firebaseKey && it.quantity > 0) {
+                    restoreByKey[it.firebaseKey] = (restoreByKey[it.firebaseKey] || 0) + it.quantity;
+                }
+            });
+
+            for (const [fKey, qtyToRestore] of Object.entries(restoreByKey)) {
+                const stockRef = db.ref(`stock_summary/${fKey}`);
+                await stockRef.transaction((currentData) => {
+                    if (!currentData) return currentData;
+                    const prevStock = parseFloat(currentData.stock) || 0;
+                    return {
+                        ...currentData,
+                        stock: prevStock + qtyToRestore
+                    };
+                });
+            }
+
+            await db.ref(`stock_issue/${issueToDelete}`).remove();
+
+            if (analytics) {
+                analytics.logEvent('stock_issue_deleted', {
+                    issue_no: issueToDelete
+                });
+            }
+
+            cancelEditMode();
+            await fetchIssueHistoryList();
+
+            showCustomPopup(
+                "Issue Deleted",
+                `Issue "${issueToDelete}" has been deleted and stock quantities have been restored!`,
+                true,
+                issueToDelete
+            );
+        } catch (err) {
+            console.error("Error deleting issue:", err);
+            showCustomPopup("Delete Error", "Failed to delete issue: " + err.message, false);
+        } finally {
+            deleteBtn.disabled = false;
+            saveBtn.disabled = false;
+            deleteBtn.textContent = "Delete Issue";
+        }
+    }
+
+    function cancelEditMode() {
+        editingIssueId = null;
+        originalIssueItems = [];
+        document.getElementById('editModeBanner').style.display = 'none';
+        const saveBtn = document.getElementById('saveBtn');
+        saveBtn.textContent = 'Submit';
+        saveBtn.classList.remove('updating');
+        document.getElementById('cancelEditBtn').style.display = 'none';
+        document.getElementById('deleteIssueBtn').style.display = 'none';
+        resetIssueForm();
+    }
+
+    // --- Receiver Modal ---
     function openNewReceiverModal() {
         document.getElementById('newReceiverForm').reset();
         document.getElementById('newReceiverModal').style.display = 'flex';
@@ -689,6 +1053,7 @@
         }
     }
 
+    // --- Equipment Modal ---
     function openNewEquipmentModal() {
         document.getElementById('newEquipmentForm').reset();
         document.getElementById('newEquipmentModal').style.display = 'flex';
@@ -798,7 +1163,7 @@
                 if (data) {
                     Object.entries(data).forEach(([key, item]) => {
                         const stockVal = parseFloat(item.stock) || 0;
-                        if (item && item.name && stockVal > 0) {
+                        if (item && item.name) {
                             productDatabase.push({
                                 firebaseKey: key,
                                 name: item.name.toString().trim(),
@@ -851,15 +1216,19 @@
         return `${prefix}${sixDigitSeq}`;
     }
 
-    function buildFlatIssuePayload(issueNumber, items) {
+    function buildFlatIssuePayload(issueNumber, items, isUpdate = false) {
         const flatPayload = {
             firebaseId: issueNumber,
             issueNo: issueNumber,
             date: document.getElementById('entryDate').value.trim(),
             indent: document.getElementById('entryIndent').value.trim(),
             receiver: document.getElementById('entryReceiver').value.trim(),
-            createdAt: new Date().toISOString()
+            updatedAt: new Date().toISOString()
         };
+
+        if (!isUpdate) {
+            flatPayload.createdAt = new Date().toISOString();
+        }
 
         items.forEach((item, idx) => {
             const n = idx + 1;
@@ -989,7 +1358,6 @@
         });
     });
 
-    // Unit-এর পরের কলামগুলোর (Equipment, Hr meter, ERP Issue, Remarks) ডাটা সংগ্রহ
     function getAfterUnitData(tr) {
         return {
             equipment: (tr.querySelector('.eqp-input')?.value || '').trim(),
@@ -999,13 +1367,11 @@
         };
     }
 
-    // Unit-এর পরের কলামগুলোর মধ্যে কোনো ডাটা আছে কি না চেক করা
     function hasAnyDataAfterUnit(tr) {
         const d = getAfterUnitData(tr);
         return Boolean(d.equipment || d.hrMeter || d.erpIssue || d.remarks);
     }
 
-    // রো-টি ১ম রো কি না চেক করা
     function isFirstRow(tr) {
         return tbody.rows.length > 0 && tbody.rows[0] === tr;
     }
@@ -1039,7 +1405,10 @@
                 <input type="text" class="rem-input" value="${itemData && itemData.remarks ? itemData.remarks : ''}">
             </td>
             <td>
-                <button type="button" class="delete-btn" onclick="deleteRow(this)">X</button>
+                <div class="action-btns-wrap">
+                    <button type="button" class="add-row-btn" title="Add Row Below" onclick="addRowAfter(this)">+</button>
+                    <button type="button" class="delete-btn" title="Delete Row" onclick="deleteRow(this)">X</button>
+                </div>
             </td>
         `;
 
@@ -1052,6 +1421,14 @@
         attachRowEvents(tr);
         updateRowNumbers();
         return tr;
+    }
+
+    function addRowAfter(btn) {
+        const tr = btn.closest('tr');
+        const rows = Array.from(tbody.rows);
+        const rIdx = rows.indexOf(tr);
+        const newTr = addNewRow(null, rIdx + 1);
+        newTr.querySelector('.item-input').focus();
     }
 
     function deleteRow(btn) {
@@ -1085,7 +1462,6 @@
         const itemSuggestions = itemInput.nextElementSibling;
         const eqpSuggestions = eqpInput.nextElementSibling;
 
-        // Unit-এর পরের কলামগুলোতে কোনো ডাটা থাকলে (১ম রো বাদে) নতুন রো ইনসার্ট ও কপি করার হেল্পার
         function insertNextRowWithAfterUnitData() {
             const rows = Array.from(tbody.rows);
             const rIdx = rows.indexOf(tr);
@@ -1099,7 +1475,7 @@
             itemSuggestions.innerHTML = '';
 
             const matches = productDatabase.filter(p =>
-                !val || p.name.toLowerCase().includes(val)
+                p.stock > 0 && (!val || p.name.toLowerCase().includes(val))
             );
 
             matches.slice(0, 20).forEach((prod, idx) => {
@@ -1156,7 +1532,6 @@
                     eqpInput.value = label;
                     eqpInput.classList.remove('invalid');
                     eqpSuggestions.innerHTML = '';
-                    // ১ম রো না হলে এবং Unit-এর পরে ডাটা থাকলে নতুন রো ইনসার্ট হবে, নাহলে Hr meter-এ যাবে
                     if (!isFirstRow(tr) && hasAnyDataAfterUnit(tr)) {
                         insertNextRowWithAfterUnitData();
                     } else {
@@ -1248,9 +1623,6 @@
                         clearIfUnlisted(eqpInput, 'equipment');
                     }
 
-                    // ১ম রো পুরোটা ফোকাস করবে।
-                    // ১ম রো-এর পরের রো-গুলোতে: Unit-এর পরে (eqp, hr, erp, rem) ডাটা থাকলে ফোকাস না করে নতুন রো ইনসার্ট করবে;
-                    // Unit-এর পরে blank থাকলে স্বাভাবিক নিয়মে ফোকাস করবে।
                     const isAfterUnitField = (inp === eqpInput || inp === hrInput || inp === erpInput || inp === remInput);
                     if (!isFirstRow(tr) && isAfterUnitField && hasAnyDataAfterUnit(tr)) {
                         insertNextRowWithAfterUnitData();
@@ -1403,6 +1775,17 @@
             return;
         }
 
+        const isEditMode = Boolean(editingIssueId);
+
+        const originalQtyByKey = {};
+        if (isEditMode) {
+            originalIssueItems.forEach(it => {
+                if (it.firebaseKey) {
+                    originalQtyByKey[it.firebaseKey] = (originalQtyByKey[it.firebaseKey] || 0) + it.quantity;
+                }
+            });
+        }
+
         const itemsToIssue = [];
         let hasError = false;
         let errorMsg = "";
@@ -1435,7 +1818,7 @@
                 if (!itemName || !matchedStock) {
                     hasError = true;
                     itemInp.classList.add('invalid');
-                    errorMsg = `Row #${idx + 1}: Please select a valid Item from available stock.`;
+                    errorMsg = `Row #${idx + 1}: Please select a valid Item from stock.`;
                     return;
                 }
                 if (isNaN(qtyVal) || qtyVal <= 0) {
@@ -1444,10 +1827,14 @@
                     errorMsg = `Row #${idx + 1}: Please enter a valid positive Quantity.`;
                     return;
                 }
-                if (qtyVal > matchedStock.stock) {
+
+                const prevQtyForThisItem = isEditMode ? (originalQtyByKey[matchedStock.firebaseKey] || 0) : 0;
+                const effectiveStock = matchedStock.stock + prevQtyForThisItem;
+
+                if (qtyVal > effectiveStock) {
                     hasError = true;
                     qtyInp.classList.add('invalid');
-                    errorMsg = `Row #${idx + 1}: Quantity (${qtyVal}) exceeds available stock (${formatStockValue(matchedStock.stock)} ${matchedStock.unit}) for "${matchedStock.name}".`;
+                    errorMsg = `Row #${idx + 1}: Quantity (${qtyVal}) exceeds available stock (${formatStockValue(effectiveStock)} ${matchedStock.unit}) for "${matchedStock.name}".`;
                     return;
                 }
 
@@ -1464,6 +1851,23 @@
             }
         });
 
+        if (!hasError) {
+            const newTotalByKey = {};
+            itemsToIssue.forEach(it => {
+                newTotalByKey[it.firebaseKey] = (newTotalByKey[it.firebaseKey] || 0) + it.quantity;
+            });
+            for (const key of Object.keys(newTotalByKey)) {
+                const matchedStock = productDatabase.find(p => p.firebaseKey === key);
+                const prevQty = isEditMode ? (originalQtyByKey[key] || 0) : 0;
+                const effectiveStock = (matchedStock ? matchedStock.stock : 0) + prevQty;
+                if (newTotalByKey[key] > effectiveStock) {
+                    hasError = true;
+                    errorMsg = `Total quantity (${newTotalByKey[key]}) for "${matchedStock.name}" exceeds available stock (${formatStockValue(effectiveStock)} ${matchedStock.unit}).`;
+                    break;
+                }
+            }
+        }
+
         if (hasError) {
             showCustomPopup("Validation Error", errorMsg, false);
             return;
@@ -1475,53 +1879,71 @@
         }
 
         saveBtn.disabled = true;
-        const originalText = saveBtn.textContent;
-        saveBtn.textContent = "Submitting...";
+        saveBtn.textContent = isEditMode ? "Updating..." : "Submitting...";
 
         try {
-            const issueNumber = await generateDynamicYearlyIssueNo();
-            const flatPayload = buildFlatIssuePayload(issueNumber, itemsToIssue);
+            const issueNumber = isEditMode ? editingIssueId : await generateDynamicYearlyIssueNo();
+            const flatPayload = buildFlatIssuePayload(issueNumber, itemsToIssue, isEditMode);
 
             await db.ref(`stock_issue/${issueNumber}`).set(flatPayload);
 
-            for (const it of itemsToIssue) {
-                const stockRef = db.ref(`stock_summary/${it.firebaseKey}`);
-                await stockRef.transaction((currentData) => {
-                    if (!currentData) return currentData;
-                    const prevStock = parseFloat(currentData.stock) || 0;
-                    return {
-                        ...currentData,
-                        stock: Math.max(0, prevStock - it.quantity)
-                    };
+            const stockDeltaByKey = {};
+            if (isEditMode) {
+                originalIssueItems.forEach(it => {
+                    if (it.firebaseKey) {
+                        stockDeltaByKey[it.firebaseKey] = (stockDeltaByKey[it.firebaseKey] || 0) + it.quantity;
+                    }
                 });
+            }
+            itemsToIssue.forEach(it => {
+                stockDeltaByKey[it.firebaseKey] = (stockDeltaByKey[it.firebaseKey] || 0) - it.quantity;
+            });
+
+            for (const [fKey, delta] of Object.entries(stockDeltaByKey)) {
+                if (delta !== 0) {
+                    const stockRef = db.ref(`stock_summary/${fKey}`);
+                    await stockRef.transaction((currentData) => {
+                        if (!currentData) return currentData;
+                        const prevStock = parseFloat(currentData.stock) || 0;
+                        return {
+                            ...currentData,
+                            stock: Math.max(0, prevStock + delta)
+                        };
+                    });
+                }
             }
 
             if (analytics) {
-                analytics.logEvent('stock_issue_submitted', {
+                analytics.logEvent(isEditMode ? 'stock_issue_updated' : 'stock_issue_submitted', {
                     issue_no: issueNumber,
                     item_count: itemsToIssue.length
                 });
             }
 
-            resetIssueForm();
-            showCustomPopup(
-                "Issue Posted",
-                `Stock issued successfully in flat format with ID: ${issueNumber}`,
-                true,
-                issueNumber
-            );
+            if (isEditMode) {
+                cancelEditMode();
+            } else {
+                resetIssueForm();
+                showCustomPopup(
+                    "Issue Posted",
+                    `Stock issued successfully in flat format with ID: ${issueNumber}`,
+                    true,
+                    issueNumber
+                );
+            }
         } catch (err) {
             console.error("Error submitting stock issue:", err);
-            showCustomPopup("Submission Error", "Failed to post stock issue: " + err.message, false);
+            showCustomPopup("Submission Error", "Failed to save stock issue: " + err.message, false);
         } finally {
             saveBtn.disabled = false;
-            saveBtn.textContent = originalText;
+            saveBtn.textContent = editingIssueId ? "Update Issue" : "Submit";
         }
     });
 
     listenToReceiverList();
     listenToEquipmentList();
     fetchAvailableStock();
+    fetchIssueHistoryList();
     addNewRow();
 </script>
 
