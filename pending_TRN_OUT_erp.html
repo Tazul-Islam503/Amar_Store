@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ERP Pending Transfer Out List</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f7f6;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 100%;
+            margin: auto;
+            background: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            overflow-x: auto;
+        }
+        .header-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        h2 {
+            margin: 0;
+            color: #222;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+        }
+        .info-note {
+            font-size: 13px;
+            color: #555;
+            background: #eef5ff;
+            padding: 6px 12px;
+            border-radius: 6px;
+            border: 1px solid #cfe2ff;
+        }
+        .btn-update-all {
+            padding: 8px 16px;
+            background-color: #198754;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13.5px;
+            font-weight: 600;
+        }
+        .btn-update-all:hover {
+            background-color: #157347;
+        }
+        .btn-update-all:disabled {
+            background-color: #94a3b8;
+            cursor: not-allowed;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 1120px;
+        }
+        th, td {
+            border: 1px solid #ddd;
+            padding: 8px 10px;
+            text-align: left;
+            font-size: 13.5px;
+            vertical-align: middle;
+        }
+        th {
+            background-color: #0d6efd;
+            color: #fff;
+            font-weight: 600;
+            position: sticky;
+            top: 0;
+        }
+        tr:nth-child(even) {
+            background-color: #f9fafb;
+        }
+        tr:hover {
+            background-color: #f1f5f9;
+        }
+        .search-row th {
+            background-color: #e9ecef;
+            padding: 6px;
+        }
+        .search-input {
+            width: 100%;
+            padding: 6px;
+            box-sizing: border-box;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 12.5px;
+        }
+        .erp-input {
+            width: 100%;
+            min-width: 130px;
+            box-sizing: border-box;
+            padding: 6px 8px;
+            border: 1px solid #94a3b8;
+            border-radius: 4px;
+            font-size: 13px;
+        }
+        .badge-pending {
+            background-color: #fff3cd;
+            color: #856404;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-weight: 600;
+            font-size: 12px;
+        }
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #666;
+        }
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #1e293b;
+            color: #fff;
+            padding: 10px 16px;
+            border-radius: 6px;
+            font-size: 13.5px;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+            z-index: 9999;
+        }
+        .toast.show {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header-bar">
+        <h2>ERP Pending Transfer Out List</h2>
+        <div class="header-actions">
+            <div class="info-note" id="summaryNote">Pending rows: 0</div>
+            <button type="button" class="btn-update-all" id="updateAllBtn">Update All</button>
+        </div>
+    </div>
+
+    <table id="transferOutTable">
+        <thead>
+            <tr>
+                <th>SL</th>
+                <th>trn_out_no</th>
+                <th>gate pass no</th>
+                <th>date</th>
+                <th>project</th>
+                <th>item</th>
+                <th>unit</th>
+                <th>quantity</th>
+                <th>erp num</th>
+                <th>status</th>
+            </tr>
+            <tr class="search-row">
+                <th><input type="text" class="search-input" data-col="0"></th>
+                <th><input type="text" class="search-input" data-col="1"></th>
+                <th><input type="text" class="search-input" data-col="2"></th>
+                <th><input type="text" class="search-input" data-col="3"></th>
+                <th><input type="text" class="search-input" data-col="4"></th>
+                <th><input type="text" class="search-input" data-col="5"></th>
+                <th><input type="text" class="search-input" data-col="6"></th>
+                <th><input type="text" class="search-input" data-col="7"></th>
+                <th><input type="text" class="search-input" data-col="8"></th>
+                <th><input type="text" class="search-input" data-col="9"></th>
+            </tr>
+        </thead>
+        <tbody id="tableBody">
+            <tr>
+                <td colspan="10" class="loading">Loading data from Firebase...</td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+<script>
+    const firebaseConfig = {
+        apiKey: "AIzaSyCQV_4nv_ohzevtZRxLj3Aq4kVafVEiLKw",
+        authDomain: "tazul503.firebaseapp.com",
+        databaseURL: "https://tazul503-default-rtdb.asia-southeast1.firebasedatabase.app",
+        projectId: "tazul503",
+        storageBucket: "tazul503.firebasestorage.app",
+        messagingSenderId: "190926921011",
+        appId: "1:190926921011:web:77822854066e6a840f3246",
+        measurementId: "G-GNHSXE22TQ"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const database = firebase.database();
+
+    const tableBody = document.getElementById('tableBody');
+    const summaryNote = document.getElementById('summaryNote');
+    const updateAllBtn = document.getElementById('updateAllBtn');
+    const toastEl = document.getElementById('toast');
+
+    const draftValues = new Map();
+
+    function showToast(msg, isError = false) {
+        toastEl.textContent = msg;
+        toastEl.style.background = isError ? '#b91c1c' : '#1e293b';
+        toastEl.classList.add('show');
+        setTimeout(() => toastEl.classList.remove('show'), 2800);
+    }
+
+    function escapeHtml(value) {
+        return String(value ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    function isPendingErp(val) {
+        const cleaned = String(val ?? '').trim().toLowerCase();
+        return cleaned === '' || cleaned === 'n/a';
+    }
+
+    function extractPendingRows(recordKey, record) {
+        const rows = [];
+        const trnOutNo = record.trn_out_no || record.firebase_id || recordKey;
+        const gatePassNo = record.gate_pass_no || '';
+        const date = record.date || '';
+        const project = record.to_project || '';
+
+        const indices = new Set();
+        Object.keys(record).forEach((k) => {
+            const match = k.match(/^(?:item_name|erp_num|unit|quantity)_(\d+)$/);
+            if (match) indices.add(Number(match[1]));
+        });
+
+        const sortedIndices = Array.from(indices).sort((a, b) => a - b);
+        sortedIndices.forEach((idx) => {
+            const item = record[`item_name_${idx}`] || '';
+            const erpVal = record[`erp_num_${idx}`] ?? '';
+
+            if (!item && !erpVal && record[`quantity_${idx}`] === undefined) return;
+            if (!isPendingErp(erpVal)) return;
+
+            rows.push({
+                recordKey,
+                fieldName: `erp_num_${idx}`,
+                rowKey: `${recordKey}__${idx}`,
+                trnOutNo,
+                gatePassNo,
+                date,
+                project,
+                item,
+                unit: record[`unit_${idx}`] || '',
+                quantity: record[`quantity_${idx}`] ?? '',
+                erpNum: erpVal,
+                status: 'Pending'
+            });
+        });
+
+        return rows;
+    }
+
+    database.ref('transfer_out').on('value', (snapshot) => {
+        const data = snapshot.val();
+        tableBody.innerHTML = '';
+
+        if (!data) {
+            summaryNote.textContent = 'Pending rows: 0';
+            tableBody.innerHTML = '<tr><td colspan="10" class="loading">No pending transfer out records found.</td></tr>';
+            return;
+        }
+
+        const pendingRows = [];
+        Object.keys(data).forEach((key) => {
+            const record = data[key] || {};
+            pendingRows.push(...extractPendingRows(key, record));
+        });
+
+        summaryNote.textContent = `Pending rows: ${pendingRows.length}`;
+
+        if (pendingRows.length === 0) {
+            tableBody.innerHTML = '<tr><td colspan="10" class="loading">No pending transfer out records found.</td></tr>';
+            return;
+        }
+
+        pendingRows.forEach((row, i) => {
+            const currentVal = draftValues.has(row.rowKey) ? draftValues.get(row.rowKey) : row.erpNum;
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${i + 1}</td>
+                <td>${escapeHtml(row.trnOutNo)}</td>
+                <td>${escapeHtml(row.gatePassNo)}</td>
+                <td>${escapeHtml(row.date)}</td>
+                <td>${escapeHtml(row.project)}</td>
+                <td>${escapeHtml(row.item)}</td>
+                <td>${escapeHtml(row.unit)}</td>
+                <td>${escapeHtml(row.quantity)}</td>
+                <td>
+                    <input
+                        type="text"
+                        class="erp-input"
+                        value="${escapeHtml(currentVal)}"
+                        data-record-key="${escapeHtml(row.recordKey)}"
+                        data-field-name="${escapeHtml(row.fieldName)}"
+                        data-row-key="${escapeHtml(row.rowKey)}"
+                    >
+                </td>
+                <td><span class="badge-pending">${escapeHtml(row.status)}</span></td>
+            `;
+
+            const input = tr.querySelector('.erp-input');
+            input.addEventListener('input', () => {
+                draftValues.set(row.rowKey, input.value);
+            });
+
+            tableBody.appendChild(tr);
+        });
+
+        filterTable();
+    }, (error) => {
+        console.error(error);
+        tableBody.innerHTML = `<tr><td colspan="10" class="loading" style="color:red;">Error: ${escapeHtml(error.message)}</td></tr>`;
+    });
+
+    updateAllBtn.addEventListener('click', async () => {
+        const inputs = Array.from(document.querySelectorAll('.erp-input'));
+        const multiPathUpdates = {};
+        const updatedRecordKeys = new Set();
+        const updatedRowKeys = [];
+
+        inputs.forEach((input) => {
+            const value = input.value.trim();
+            if (!value) return;
+
+            const recordKey = input.dataset.recordKey;
+            const fieldName = input.dataset.fieldName;
+            const rowKey = input.dataset.rowKey;
+
+            multiPathUpdates[`transfer_out/${recordKey}/${fieldName}`] = value;
+            updatedRecordKeys.add(recordKey);
+            updatedRowKeys.push(rowKey);
+        });
+
+        if (updatedRowKeys.length === 0) {
+            showToast('Update করার মতো কোনো erp num লেখা হয়নি', true);
+            return;
+        }
+
+        const now = Date.now();
+        updatedRecordKeys.forEach((recordKey) => {
+            multiPathUpdates[`transfer_out/${recordKey}/updated_at`] = now;
+        });
+
+        updateAllBtn.disabled = true;
+        updateAllBtn.textContent = 'Updating...';
+
+        try {
+            await database.ref().update(multiPathUpdates);
+            updatedRowKeys.forEach((k) => draftValues.delete(k));
+            showToast(`${updatedRowKeys.length} টি row-এর erp num update হয়েছে`);
+        } catch (err) {
+            console.error(err);
+            showToast('Update failed: ' + err.message, true);
+        } finally {
+            updateAllBtn.disabled = false;
+            updateAllBtn.textContent = 'Update All';
+        }
+    });
+
+    const searchInputs = document.querySelectorAll('.search-input');
+    searchInputs.forEach((input) => input.addEventListener('keyup', filterTable));
+
+    function filterTable() {
+        const filters = Array.from(searchInputs).map((inp) => inp.value.toLowerCase().trim());
+        const rows = tableBody.getElementsByTagName('tr');
+
+        for (let i = 0; i < rows.length; i++) {
+            const cells = rows[i].getElementsByTagName('td');
+            if (cells.length < 10) continue;
+
+            let show = true;
+            for (let col = 0; col < filters.length; col++) {
+                if (!filters[col]) continue;
+                const inp = cells[col].querySelector('.erp-input');
+                const cellText = (inp ? inp.value : cells[col].textContent).toLowerCase();
+                if (!cellText.includes(filters[col])) {
+                    show = false;
+                    break;
+                }
+            }
+            rows[i].style.display = show ? '' : 'none';
+        }
+    }
+</script>
+
+</body>
+</html>
