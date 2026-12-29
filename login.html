@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>লগইন - স্টক পোর্টাল</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #f4f6f9;
+      color: #1e293b;
+      padding: 20px;
+    }
+    .card {
+      width: 100%;
+      max-width: 420px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 24px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-size: 1.35rem;
+    }
+    .sub {
+      margin: 0 0 18px;
+      font-size: 0.88rem;
+      color: #64748b;
+    }
+    .field {
+      margin-bottom: 14px;
+    }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 5px;
+    }
+    input {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 0.92rem;
+    }
+    input:focus {
+      outline: none;
+      border-color: #2563eb;
+    }
+    button {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1px solid #2563eb;
+      border-radius: 6px;
+      background: #2563eb;
+      color: #ffffff;
+      font-size: 0.92rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover:not(:disabled) {
+      background: #1d4ed8;
+    }
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    .error {
+      margin-top: 12px;
+      font-size: 0.85rem;
+      color: #b91c1c;
+      background: #fee2e2;
+      border: 1px solid #fca5a5;
+      padding: 8px 10px;
+      border-radius: 6px;
+      display: none;
+    }
+    .dashboard {
+      display: none;
+      width: 100%;
+      max-width: 900px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      padding: 24px;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+    }
+    .dash-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .logout-btn {
+      width: auto;
+      background: #fee2e2;
+      color: #b91c1c;
+      border-color: #fca5a5;
+    }
+    .logout-btn:hover {
+      background: #fecaca;
+    }
+    .modules-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+      gap: 10px;
+    }
+    .module-link {
+      display: block;
+      padding: 12px 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      text-decoration: none;
+      color: #0f172a;
+      font-weight: 600;
+      font-size: 0.9rem;
+      background: #f8fafc;
+    }
+    .module-link:hover {
+      background: #eff6ff;
+      border-color: #93c5fd;
+      color: #1d4ed8;
+    }
+  </style>
+</head>
+<body>
+  <div class="card" id="login-card">
+    <h1>লগইন করুন</h1>
+    <p class="sub">শুধুমাত্র অনুমোদিত ব্যবহারকারীদের জন্য</p>
+    <form id="login-form">
+      <div class="field">
+        <label for="email">ইমেইল</label>
+        <input type="email" id="email" autocomplete="username" required />
+      </div>
+      <div class="field">
+        <label for="password">পাসওয়ার্ড</label>
+        <input type="password" id="password" autocomplete="current-password" required />
+      </div>
+      <button type="submit" id="login-btn">লগইন</button>
+      <div class="error" id="login-error"></div>
+    </form>
+  </div>
+
+  <div class="dashboard" id="dashboard-view">
+    <div class="dash-header">
+      <div>
+        <h2 style="margin: 0 0 4px;">মডিউলসমূহ</h2>
+        <div id="user-info" style="font-size: 0.85rem; color: #64748b;"></div>
+      </div>
+      <button type="button" class="logout-btn" id="logout-btn">লগআউট</button>
+    </div>
+
+    <div class="modules-grid" id="modules-grid"></div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      signOut,
+      onAuthStateChanged,
+      setPersistence,
+      browserSessionPersistence
+    } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCQV_4nv_ohzevtZRxLj3Aq4kVafVEiLKw",
+      authDomain: "tazul503.firebaseapp.com",
+      databaseURL: "https://tazul503-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "tazul503",
+      storageBucket: "tazul503.firebasestorage.app",
+      messagingSenderId: "190926921011",
+      appId: "1:190926921011:web:77822854066e6a840f3246"
+    };
+
+    // আপনার ২০টি HTML ফাইলের নাম এখানে বসাবেন
+    const MODULES = [
+      { title: "Safety Stock Create", href: "create_safety_stock.html" },
+      { title: "Safety Stock Report", href: "safety_stock_report.html" },
+      { title: "Module 3", href: "module_03.html" },
+      { title: "Module 4", href: "module_04.html" },
+      { title: "Module 5", href: "module_05.html" },
+      { title: "Module 6", href: "module_06.html" },
+      { title: "Module 7", href: "module_07.html" },
+      { title: "Module 8", href: "module_08.html" },
+      { title: "Module 9", href: "module_09.html" },
+      { title: "Module 10", href: "module_10.html" },
+      { title: "Module 11", href: "module_11.html" },
+      { title: "Module 12", href: "module_12.html" },
+      { title: "Module 13", href: "module_13.html" },
+      { title: "Module 14", href: "module_14.html" },
+      { title: "Module 15", href: "module_15.html" },
+      { title: "Module 16", href: "module_16.html" },
+      { title: "Module 17", href: "module_17.html" },
+      { title: "Module 18", href: "module_18.html" },
+      { title: "Module 19", href: "module_19.html" },
+      { title: "Module 20", href: "module_20.html" }
+    ];
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+
+    const loginCard = document.getElementById("login-card");
+    const dashboardView = document.getElementById("dashboard-view");
+    const loginForm = document.getElementById("login-form");
+    const loginBtn = document.getElementById("login-btn");
+    const loginError = document.getElementById("login-error");
+    const userInfo = document.getElementById("user-info");
+    const logoutBtn = document.getElementById("logout-btn");
+    const modulesGrid = document.getElementById("modules-grid");
+
+    modulesGrid.innerHTML = MODULES.map(
+      (m) => `<a class="module-link" href="${m.href}">${m.title}</a>`
+    ).join("");
+
+    function showError(msg) {
+      loginError.textContent = msg;
+      loginError.style.display = "block";
+    }
+
+    function clearError() {
+      loginError.textContent = "";
+      loginError.style.display = "none";
+    }
+
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        loginCard.style.display = "none";
+        dashboardView.style.display = "block";
+        userInfo.textContent = `লগইন করা আছে: ${user.email}`;
+      } else {
+        dashboardView.style.display = "none";
+        loginCard.style.display = "block";
+      }
+    });
+
+    loginForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearError();
+      loginBtn.disabled = true;
+
+      const email = document.getElementById("email").value.trim();
+      const password = document.getElementById("password").value;
+
+      try {
+        await setPersistence(auth, browserSessionPersistence);
+        await signInWithEmailAndPassword(auth, email, password);
+      } catch (err) {
+        showError(err.message || "ইমেইল বা পাসওয়ার্ড সঠিক নয়।");
+      } finally {
+        loginBtn.disabled = false;
+      }
+    });
+
+    logoutBtn.addEventListener("click", async () => {
+      await signOut(auth);
+    });
+  </script>
+</body>
+</html>
