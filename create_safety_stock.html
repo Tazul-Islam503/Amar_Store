@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Safety Stock Quantity</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      margin: 0;
+      padding: 20px;
+      background: #f4f6f9;
+      color: #1e293b;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.35rem;
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 16px;
+      margin-bottom: 18px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .card-header h2 {
+      margin: 0;
+      font-size: 1.05rem;
+    }
+    .table-container {
+      width: 100%;
+      overflow-x: auto;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 640px;
+    }
+    th, td {
+      border: 1px solid #e2e8f0;
+      padding: 8px 10px;
+      font-size: 0.88rem;
+      vertical-align: middle;
+      text-align: center;
+    }
+    thead th {
+      background: #f8fafc;
+      font-weight: 700;
+    }
+    .form-table td {
+      text-align: left;
+    }
+    .form-table td.center {
+      text-align: center;
+    }
+    button {
+      padding: 7px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover:not(:disabled) {
+      background: #f1f5f9;
+    }
+    button:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+    .primary-btn {
+      background: #2563eb;
+      color: #ffffff;
+      border-color: #2563eb;
+    }
+    .primary-btn:hover:not(:disabled) {
+      background: #1d4ed8;
+    }
+    .danger-btn {
+      background: #fee2e2;
+      color: #b91c1c;
+      border-color: #fca5a5;
+    }
+    .danger-btn:hover:not(:disabled) {
+      background: #fecaca;
+    }
+    .input-field {
+      width: 100%;
+      padding: 7px 9px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      background: #ffffff;
+      color: #0f172a;
+    }
+    .input-field:focus {
+      outline: none;
+      border-color: #2563eb;
+    }
+    .unit-input {
+      background: #f1f5f9;
+      font-weight: 600;
+      text-align: center;
+    }
+    .qty-input {
+      text-align: center;
+    }
+    .form-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .status-msg {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: #15803d;
+    }
+    .status-msg.error {
+      color: #dc2626;
+    }
+    .empty-row {
+      text-align: center;
+      padding: 20px;
+      color: #64748b;
+    }
+    .search-box {
+      padding: 6px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      min-width: 220px;
+    }
+    .back-btn {
+      display: inline-block;
+      margin-top: 4px;
+      padding: 8px 16px;
+      border-radius: 6px;
+      background: #2563eb;
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+    .back-btn:hover {
+      background: #1d4ed8;
+    }
+
+    /* Searchable Item Dropdown */
+    .custom-dropdown-list {
+      position: fixed;
+      max-height: 220px;
+      overflow-y: auto;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.16);
+      z-index: 2000;
+      display: none;
+    }
+    .custom-dropdown-list.open {
+      display: block;
+    }
+    .custom-dropdown-item {
+      padding: 8px 10px;
+      font-size: 0.86rem;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1px solid #f1f5f9;
+    }
+    .custom-dropdown-item:last-child {
+      border-bottom: none;
+    }
+    .custom-dropdown-item:hover {
+      background: #eff6ff;
+      color: #1d4ed8;
+    }
+    .item-unit-tag {
+      font-size: 0.75rem;
+      color: #64748b;
+      background: #f1f5f9;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+    .custom-dropdown-empty {
+      padding: 8px 10px;
+      font-size: 0.84rem;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Safety Stock Quantity</h1>
+    <span class="status-msg" id="stock-load-status">Loading items from stock_summary...</span>
+  </div>
+
+  <!-- Input Form Card -->
+  <div class="card">
+    <div class="card-header">
+      <h2>Add / Update Safety Stock Qty</h2>
+      <span class="status-msg" id="form-status"></span>
+    </div>
+
+    <form id="safety-stock-form">
+      <div class="table-container">
+        <table class="form-table">
+          <thead>
+            <tr>
+              <th style="width: 44%;">Item</th>
+              <th style="width: 18%;">Unit</th>
+              <th style="width: 24%;">Safety Qty</th>
+              <th style="width: 14%;">Action</th>
+            </tr>
+          </thead>
+          <tbody id="form-tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="form-footer">
+        <button type="button" id="add-row-btn">+ Add Row</button>
+        <button type="submit" class="primary-btn" id="save-btn">Save Safety Stock</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Saved Safety Stock List -->
+  <div class="card">
+    <div class="card-header">
+      <h2>Saved Safety Stock List</h2>
+      <input type="text" id="table-search" class="search-box" />
+    </div>
+
+    <div class="table-container">
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 70px;">SL</th>
+            <th style="text-align: left;">Item</th>
+            <th style="width: 140px;">Unit</th>
+            <th style="width: 160px;">Safety Qty</th>
+            <th style="width: 110px;">Action</th>
+          </tr>
+        </thead>
+        <tbody id="saved-tbody">
+          <tr>
+            <td colspan="5" class="empty-row">Loading saved data...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <a href="index.html" class="back-btn">← Back</a>
+
+  <!-- Shared Searchable Dropdown -->
+  <div class="custom-dropdown-list" id="shared-item-dropdown"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+    import {
+      getDatabase,
+      ref,
+      onValue,
+      set,
+      update,
+      remove
+    } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCQV_4nv_ohzevtZRxLj3Aq4kVafVEiLKw",
+      authDomain: "tazul503.firebaseapp.com",
+      databaseURL: "https://tazul503-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "tazul503",
+      storageBucket: "tazul503.firebasestorage.app",
+      messagingSenderId: "190926921011",
+      appId: "1:190926921011:web:77822854066e6a840f3246"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
+
+    const STOCK_SUMMARY_NODE = "stock_summary";
+    const SAFETY_STOCK_NODE = "safety_stock_qty";
+
+    const stockLoadStatus = document.getElementById("stock-load-status");
+    const formStatus = document.getElementById("form-status");
+    const safetyForm = document.getElementById("safety-stock-form");
+    const formTbody = document.getElementById("form-tbody");
+    const addRowBtn = document.getElementById("add-row-btn");
+    const savedTbody = document.getElementById("saved-tbody");
+    const tableSearch = document.getElementById("table-search");
+    const sharedItemDropdown = document.getElementById("shared-item-dropdown");
+
+    let stockItems = [];
+    let savedRecords = [];
+    let rowCounter = 0;
+    let activeItemInput = null;
+    let activeRowTr = null;
+
+    function normalizeKey(str) {
+      return String(str || "").trim().toLowerCase().replace(/\s+/g, " ");
+    }
+
+    function makeFlatId(itemName, unit) {
+      const rawId = `${String(itemName || "").trim()}__${String(unit || "").trim()}`;
+      return rawId.toLowerCase().replace(/[.#$/\[\]]/g, "_").replace(/\s+/g, "_");
+    }
+
+    function pickField(obj, keys, fallback = "") {
+      for (const k of keys) {
+        if (obj && obj[k] !== undefined && obj[k] !== null && obj[k] !== "") {
+          return obj[k];
+        }
+      }
+      return fallback;
+    }
+
+    function setFormMessage(msg, isError = false) {
+      formStatus.textContent = msg;
+      formStatus.className = isError ? "status-msg error" : "status-msg";
+      if (msg) {
+        setTimeout(() => {
+          if (formStatus.textContent === msg) formStatus.textContent = "";
+        }, 3000);
+      }
+    }
+
+    /* Load Items & Units from stock_summary */
+    onValue(
+      ref(db, STOCK_SUMMARY_NODE),
+      (snapshot) => {
+        const map = new Map();
+        if (snapshot.exists()) {
+          const rawVal = snapshot.val();
+          const entries = Array.isArray(rawVal)
+            ? rawVal.map((v, i) => [String(i + 1), v])
+            : Object.entries(rawVal);
+
+          for (const [key, item] of entries) {
+            if (!item || typeof item !== "object") continue;
+            const itemName = String(
+              pickField(item, ["itemName", "item_name", "name", "item", "title", "description"], key)
+            ).trim();
+            if (!itemName) continue;
+
+            const unit = String(pickField(item, ["unit", "uom", "Unit"], "")).trim();
+            const normKey = normalizeKey(itemName);
+            if (!map.has(normKey)) {
+              map.set(normKey, { normKey, itemName, unit });
+            } else if (!map.get(normKey).unit && unit) {
+              map.get(normKey).unit = unit;
+            }
+          }
+        }
+
+        stockItems = [...map.values()].sort((a, b) => a.itemName.localeCompare(b.itemName));
+        stockLoadStatus.textContent = `${stockItems.length} items loaded from stock_summary`;
+      },
+      (error) => {
+        console.error("stock_summary read error:", error);
+        stockLoadStatus.textContent = `Error loading stock_summary: ${error.message}`;
+        stockLoadStatus.className = "status-msg error";
+      }
+    );
+
+    /* Load Saved safety_stock_qty */
+    onValue(
+      ref(db, SAFETY_STOCK_NODE),
+      (snapshot) => {
+        savedRecords = [];
+        if (snapshot.exists()) {
+          const rawVal = snapshot.val();
+          for (const [id, entry] of Object.entries(rawVal)) {
+            if (!entry || typeof entry !== "object") continue;
+            savedRecords.push({
+              id,
+              item: String(pickField(entry, ["item", "itemName", "item_name"], id)).trim(),
+              unit: String(pickField(entry, ["unit", "Unit", "uom"], "")).trim(),
+              safety_qty: Number(pickField(entry, ["safety_qty", "safetyQty"], 0))
+            });
+          }
+          savedRecords.sort((a, b) => a.item.localeCompare(b.item));
+        }
+        renderSavedTable();
+      },
+      (error) => {
+        console.error("safety_stock_qty read error:", error);
+        savedTbody.innerHTML = `<tr><td colspan="5" class="empty-row">Firebase read error: ${error.message}</td></tr>`;
+      }
+    );
+
+    function renderSavedTable() {
+      const q = tableSearch.value.trim().toLowerCase();
+      const filtered = savedRecords.filter(
+        (r) => !q || r.item.toLowerCase().includes(q) || r.unit.toLowerCase().includes(q)
+      );
+
+      if (!filtered.length) {
+        savedTbody.innerHTML = `<tr><td colspan="5" class="empty-row">No safety stock records found.</td></tr>`;
+        return;
+      }
+
+      savedTbody.innerHTML = filtered
+        .map(
+          (r, i) => `
+          <tr>
+            <td>${i + 1}</td>
+            <td style="text-align: left;"><strong>${r.item}</strong></td>
+            <td>${r.unit || "—"}</td>
+            <td><strong>${r.safety_qty}</strong></td>
+            <td>
+              <button type="button" class="danger-btn delete-saved-btn" data-id="${r.id}">Delete</button>
+            </td>
+          </tr>
+        `
+        )
+        .join("");
+
+      savedTbody.querySelectorAll(".delete-saved-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const id = btn.dataset.id;
+          if (!id) return;
+          if (!confirm("Delete this safety stock record?")) return;
+          await remove(ref(db, `${SAFETY_STOCK_NODE}/${id}`));
+        });
+      });
+    }
+
+    tableSearch.addEventListener("input", renderSavedTable);
+
+    /* Apply item, auto unit, and previous safety qty to row */
+    function fillRowByItem(tr, itemName, forcedUnit = "") {
+      const unitInput = tr.querySelector(".unit-input");
+      const qtyInput = tr.querySelector(".qty-input");
+      const norm = normalizeKey(itemName);
+
+      const stockMatch = stockItems.find((s) => s.normKey === norm);
+      const existing = savedRecords.find((r) => normalizeKey(r.item) === norm);
+
+      unitInput.value = forcedUnit || (stockMatch && stockMatch.unit) || (existing && existing.unit) || "";
+
+      if (existing) {
+        qtyInput.value = existing.safety_qty;
+      } else {
+        qtyInput.value = "";
+      }
+    }
+
+    /* Dynamic Form Rows */
+    function updateRemoveButtons() {
+      const rows = formTbody.querySelectorAll("tr");
+      rows.forEach((tr) => {
+        const btn = tr.querySelector(".remove-row-btn");
+        if (btn) btn.disabled = rows.length <= 1;
+      });
+    }
+
+    function addFormRow() {
+      const rowId = `row-${++rowCounter}`;
+      const tr = document.createElement("tr");
+      tr.dataset.rowId = rowId;
+
+      tr.innerHTML = `
+        <td>
+          <input
+            type="text"
+            class="input-field item-input"
+            autocomplete="off"
+            required
+          />
+        </td>
+        <td>
+          <input
+            type="text"
+            class="input-field unit-input"
+            readonly
+          />
+        </td>
+        <td>
+          <input
+            type="number"
+            step="any"
+            min="0"
+            class="input-field qty-input"
+            required
+          />
+        </td>
+        <td class="center">
+          <button type="button" class="danger-btn remove-row-btn">✕</button>
+        </td>
+      `;
+
+      const itemInput = tr.querySelector(".item-input");
+      const removeBtn = tr.querySelector(".remove-row-btn");
+
+      itemInput.addEventListener("focus", () => openItemDropdown(tr, itemInput));
+      itemInput.addEventListener("input", () => {
+        fillRowByItem(tr, itemInput.value);
+        openItemDropdown(tr, itemInput);
+      });
+
+      removeBtn.addEventListener("click", () => {
+        if (formTbody.children.length <= 1) return;
+        tr.remove();
+        if (activeRowTr === tr) closeItemDropdown();
+        updateRemoveButtons();
+      });
+
+      formTbody.appendChild(tr);
+      updateRemoveButtons();
+    }
+
+    function openItemDropdown(tr, inputEl) {
+      activeRowTr = tr;
+      activeItemInput = inputEl;
+
+      const q = String(inputEl.value || "").trim().toLowerCase();
+      const matches = stockItems
+        .filter((s) => !q || s.itemName.toLowerCase().includes(q) || s.unit.toLowerCase().includes(q))
+        .slice(0, 60);
+
+      sharedItemDropdown.innerHTML = matches.length
+        ? matches
+            .map(
+              (s) => `
+              <div class="custom-dropdown-item" data-item="${s.itemName.replace(/"/g, "&quot;")}" data-unit="${s.unit.replace(/"/g, "&quot;")}">
+                <span>${s.itemName}</span>
+                <span class="item-unit-tag">${s.unit || ""}</span>
+              </div>
+            `
+            )
+            .join("")
+        : `<div class="custom-dropdown-empty">No matching items found</div>`;
+
+      const rect = inputEl.getBoundingClientRect();
+      sharedItemDropdown.style.top = `${rect.bottom + 4}px`;
+      sharedItemDropdown.style.left = `${rect.left}px`;
+      sharedItemDropdown.style.width = `${rect.width}px`;
+      sharedItemDropdown.classList.add("open");
+    }
+
+    function closeItemDropdown() {
+      sharedItemDropdown.classList.remove("open");
+      activeItemInput = null;
+      activeRowTr = null;
+    }
+
+    sharedItemDropdown.addEventListener("click", (e) => {
+      const option = e.target.closest(".custom-dropdown-item");
+      if (!option || !activeRowTr) return;
+
+      const itemName = option.dataset.item || "";
+      const unit = option.dataset.unit || "";
+
+      activeRowTr.querySelector(".item-input").value = itemName;
+      fillRowByItem(activeRowTr, itemName, unit);
+
+      closeItemDropdown();
+    });
+
+    document.addEventListener("click", (e) => {
+      if (
+        !sharedItemDropdown.contains(e.target) &&
+        !(activeItemInput && activeItemInput.contains(e.target))
+      ) {
+        closeItemDropdown();
+      }
+    });
+
+    window.addEventListener("scroll", () => {
+      if (activeItemInput && sharedItemDropdown.classList.contains("open")) {
+        const rect = activeItemInput.getBoundingClientRect();
+        sharedItemDropdown.style.top = `${rect.bottom + 4}px`;
+        sharedItemDropdown.style.left = `${rect.left}px`;
+        sharedItemDropdown.style.width = `${rect.width}px`;
+      }
+    }, true);
+
+    addRowBtn.addEventListener("click", addFormRow);
+
+    /* Save / Update Form Data to safety_stock_qty */
+    safetyForm.addEventListener("submit", async (e) => {
+      e.preventDefault();
+
+      const rows = [...formTbody.querySelectorAll("tr")];
+      const writes = [];
+
+      for (const tr of rows) {
+        const item = tr.querySelector(".item-input").value.trim();
+        const unit = tr.querySelector(".unit-input").value.trim();
+        const qtyRaw = tr.querySelector(".qty-input").value.trim();
+
+        if (!item || qtyRaw === "") continue;
+        const safetyQty = Number(qtyRaw);
+        if (!Number.isFinite(safetyQty)) continue;
+
+        const existing = savedRecords.find((r) => normalizeKey(r.item) === normalizeKey(item));
+
+        if (existing) {
+          writes.push(
+            update(ref(db, `${SAFETY_STOCK_NODE}/${existing.id}`), {
+              item,
+              unit,
+              safety_qty: safetyQty
+            })
+          );
+        } else {
+          const flatId = makeFlatId(item, unit);
+          writes.push(
+            set(ref(db, `${SAFETY_STOCK_NODE}/${flatId}`), {
+              item,
+              unit,
+              safety_qty: safetyQty
+            })
+          );
+        }
+      }
+
+      if (!writes.length) {
+        setFormMessage("Please fill at least one valid row.", true);
+        return;
+      }
+
+      try {
+        await Promise.all(writes);
+        setFormMessage(`Saved/Updated ${writes.length} item(s) successfully!`);
+        formTbody.innerHTML = "";
+        addFormRow();
+      } catch (error) {
+        console.error("Save error:", error);
+        setFormMessage(`Save failed: ${error.message}`, true);
+      }
+    });
+
+    // Initial empty row
+    addFormRow();
+  </script>
+</body>
+</html>
