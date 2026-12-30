@@ -253,8 +253,30 @@
  <button type="button" id="logout-btn" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-sm font-medium rounded flex items-center gap-2">
    <i class="fa-solid fa-right-from-bracket"></i> Logout</button>
     
-
+<script>
   <script type="module">
+    import { requireAuth, logoutUser } from "./auth-guard.js";
+
+    const logoutBtn = document.getElementById("logout-btn");
+    if (logoutBtn) {
+        logoutBtn.addEventListener("click", async () => {
+            logoutBtn.disabled = true;
+            try {
+                await logoutUser();
+            } catch (err) {
+                console.error("লগআউট ব্যর্থ:", err);
+                logoutBtn.disabled = false;
+            }
+        });
+    }
+
+    requireAuth({
+        onReady: (user) => {
+            document.getElementById("app").style.display = "flex";
+            document.getElementById("user-email").textContent = user.email || "";
+        }
+    });
+    
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
     import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
 
