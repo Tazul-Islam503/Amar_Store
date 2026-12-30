@@ -254,9 +254,9 @@
    <i class="fa-solid fa-right-from-bracket"></i> Logout</button>
     
   <script type="module">
+    //----------------------------------------------- User authentication start---------------------------
     import { requireAuth, logoutUser } from "./auth-guard.js";
-
-    const logoutBtn = document.getElementById("logout-btn");
+   const logoutBtn = document.getElementById("logout-btn");
     if (logoutBtn) {
         logoutBtn.addEventListener("click", async () => {
             logoutBtn.disabled = true;
@@ -271,18 +271,13 @@
 
     requireAuth({
   onReady: (user) => {
-    const appEl = document.getElementById("app");
-    if (appEl) {
-      appEl.style.display = "flex"; // বা "block" (লেআউট অনুযায়ী)
-    }
-
     const emailEl = document.getElementById("user-email");
     if (emailEl) {
       emailEl.textContent = user.email || "";
     }
   }
-});
-    
+}); //-----User authentication close-----------------------------------------------------------
+ 
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
     import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
 
