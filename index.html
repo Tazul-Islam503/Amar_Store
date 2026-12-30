@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>লগইন - স্টক পোর্টাল</title>
+  <title>Inventory Login</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -65,18 +65,18 @@
 </head>
 <body>
   <div class="card">
-    <h1>লগইন করুন</h1>
-    <p class="sub">শুধুমাত্র অনুমোদিত ব্যবহারকারীদের জন্য</p>
+    <h1><center><bold>Local Inventory Login Form</bold></center></h1>
+    <p class="sub"><center>Required Authorized User</center></p>
     <form id="login-form">
       <div class="field">
-        <label for="email">ইমেইল</label>
+        <label for="email">E-Mail:</label>
         <input type="email" id="email" autocomplete="username" required />
       </div>
       <div class="field">
-        <label for="password">পাসওয়ার্ড</label>
+        <label for="password">Password:</label>
         <input type="password" id="password" autocomplete="current-password" required />
       </div>
-      <button type="submit" id="login-btn">লগইন</button>
+      <button type="submit" id="login-btn">Login</button>
       <div class="error" id="login-error"></div>
     </form>
   </div>
@@ -126,8 +126,10 @@
         await setPersistence(auth, browserSessionPersistence);
         await signInWithEmailAndPassword(auth, email, password);
         window.location.replace("dashboard.html");
+        email = "";
+        password = "";
       } catch (err) {
-        loginError.textContent = err.message || "ইমেইল বা পাসওয়ার্ড সঠিক নয়।";
+        loginError.textContent = err.message || "Incorrect Credentials!";
         loginError.style.display = "block";
       } finally {
         loginBtn.disabled = false;
