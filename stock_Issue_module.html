@@ -170,7 +170,7 @@
         table { 
             width: 100%; 
             border-collapse: collapse; 
-            min-width: 980px;
+            min-width: 1080px;
         }
         th, td { 
             border: 1px solid #ddd; 
@@ -182,14 +182,15 @@
         th { background-color: #007bff; color: white; font-size: 14px; }
         
         .col-sl { width: 4%; }
-        .col-item { width: 24%; }
-        .col-qty { width: 8%; }
-        .col-unit { width: 8%; }
-        .col-eqp { width: 18%; }
-        .col-hr { width: 9%; }
-        .col-erp { width: 9%; }
+        .col-item { width: 21%; }
+        .col-qty { width: 7%; }
+        .col-unit { width: 7%; }
+        .col-eqp { width: 16%; }
+        .col-hr { width: 8%; }
+        .col-erp { width: 8%; }
+        .col-old-ret { width: 10%; }
         .col-rem { width: 11%; }
-        .col-act { width: 9%; }
+        .col-act { width: 8%; }
 
         input {
             width: 100%;
@@ -568,6 +569,7 @@
                     <th class="col-eqp">Equipment</th>
                     <th class="col-hr">Hr meter</th>
                     <th class="col-erp">ERP Issue</th>
+                    <th class="col-old-ret">OLD Return Qty</th>
                     <th class="col-rem">Remarks</th>
                     <th class="col-act">Action</th>
                 </tr>
@@ -591,7 +593,33 @@
     <a href="index.html" id="back">Back</a>
 </div>
 
-<script>
+<button type="button" id="logout-btn" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-sm font-medium rounded flex items-center gap-2">
+   <i class="fa-solid fa-right-from-bracket"></i> Logout</button>
+    
+  <script type="module">
+    //----------------------------------------------- User authentication start---------------------------
+    import { requireAuth, logoutUser } from "./auth-guard.js";
+   const logoutBtn = document.getElementById("logout-btn");
+    if (logoutBtn) {
+        logoutBtn.addEventListener("click", async () => {
+            logoutBtn.disabled = true;
+            try {
+                await logoutUser();
+            } catch (err) {
+                console.error("লগআউট ব্যর্থ:", err);
+                logoutBtn.disabled = false;
+            }
+        });
+    }
+
+    requireAuth({
+  onReady: (user) => {
+    const emailEl = document.getElementById("user-email");
+    if (emailEl) {
+      emailEl.textContent = user.email || "";
+    }
+  }
+}); //-----User authentication close-----------------------------------------------------------
     const firebaseConfig = {
         apiKey: "AIzaSyCQV_4nv_ohzevtZRxLj3Aq4kVafVEiLKw",
         authDomain: "tazul503.firebaseapp.com",
@@ -887,6 +915,7 @@
                     const equipment = (data[`equipment_${n}`] || '').toString().trim();
                     const hrMeter = (data[`hrMeter_${n}`] || '').toString().trim();
                     const erpIssue = (data[`erpIssue_${n}`] || '').toString().trim();
+                    const oldReturnQty = (data[`oldReturnQty_${n}`] ?? '').toString().trim();
                     const remarks = (data[`remarks_${n}`] || '').toString().trim();
 
                     const matchedProd = productDatabase.find(p => p.name.toLowerCase() === itemName.toLowerCase());
@@ -905,6 +934,7 @@
                         equipment,
                         hrMeter,
                         erpIssue,
+                        oldReturnQty,
                         remarks
                     });
                 });
@@ -1238,6 +1268,7 @@
             flatPayload[`equipment_${n}`] = item.equipment;
             flatPayload[`hrMeter_${n}`] = item.hrMeter;
             flatPayload[`erpIssue_${n}`] = item.erpIssue;
+            flatPayload[`oldReturnQty_${n}`] = item.oldReturnQty;
             flatPayload[`remarks_${n}`] = item.remarks;
         });
 
@@ -1363,13 +1394,14 @@
             equipment: (tr.querySelector('.eqp-input')?.value || '').trim(),
             hrMeter: (tr.querySelector('.hr-input')?.value || '').trim(),
             erpIssue: (tr.querySelector('.erp-input')?.value || '').trim(),
+            oldReturnQty: (tr.querySelector('.old-ret-input')?.value || '').trim(),
             remarks: (tr.querySelector('.rem-input')?.value || '').trim()
         };
     }
 
     function hasAnyDataAfterUnit(tr) {
         const d = getAfterUnitData(tr);
-        return Boolean(d.equipment || d.hrMeter || d.erpIssue || d.remarks);
+        return Boolean(d.equipment || d.hrMeter || d.erpIssue || d.oldReturnQty || d.remarks);
     }
 
     function isFirstRow(tr) {
@@ -1400,6 +1432,9 @@
             </td>
             <td>
                 <input type="text" class="erp-input" value="${itemData && itemData.erpIssue ? itemData.erpIssue : ''}">
+            </td>
+            <td>
+                <input type="number" class="old-ret-input" step="any" min="0" value="${itemData && itemData.oldReturnQty !== undefined ? itemData.oldReturnQty : ''}">
             </td>
             <td>
                 <input type="text" class="rem-input" value="${itemData && itemData.remarks ? itemData.remarks : ''}">
@@ -1457,6 +1492,7 @@
         const eqpInput = tr.querySelector('.eqp-input');
         const hrInput = tr.querySelector('.hr-input');
         const erpInput = tr.querySelector('.erp-input');
+        const oldRetInput = tr.querySelector('.old-ret-input');
         const remInput = tr.querySelector('.rem-input');
 
         const itemSuggestions = itemInput.nextElementSibling;
@@ -1568,7 +1604,7 @@
             }, 150);
         });
 
-        const navigableInputs = [itemInput, qtyInput, eqpInput, hrInput, erpInput, remInput];
+        const navigableInputs = [itemInput, qtyInput, eqpInput, hrInput, erpInput, oldRetInput, remInput];
 
         navigableInputs.forEach((inp, cIdx) => {
             inp.addEventListener('keydown', function(e) {
@@ -1623,7 +1659,7 @@
                         clearIfUnlisted(eqpInput, 'equipment');
                     }
 
-                    const isAfterUnitField = (inp === eqpInput || inp === hrInput || inp === erpInput || inp === remInput);
+                    const isAfterUnitField = (inp === eqpInput || inp === hrInput || inp === erpInput || inp === oldRetInput || inp === remInput);
                     if (!isFirstRow(tr) && isAfterUnitField && hasAnyDataAfterUnit(tr)) {
                         insertNextRowWithAfterUnitData();
                         return;
@@ -1667,6 +1703,7 @@
                             rows[rIdx + 1].querySelector('.eqp-input'),
                             rows[rIdx + 1].querySelector('.hr-input'),
                             rows[rIdx + 1].querySelector('.erp-input'),
+                            rows[rIdx + 1].querySelector('.old-ret-input'),
                             rows[rIdx + 1].querySelector('.rem-input')
                         ];
                         if (targetRowInputs[cIdx]) targetRowInputs[cIdx].focus();
@@ -1682,6 +1719,7 @@
                             rows[rIdx - 1].querySelector('.eqp-input'),
                             rows[rIdx - 1].querySelector('.hr-input'),
                             rows[rIdx - 1].querySelector('.erp-input'),
+                            rows[rIdx - 1].querySelector('.old-ret-input'),
                             rows[rIdx - 1].querySelector('.rem-input')
                         ];
                         if (targetRowInputs[cIdx]) targetRowInputs[cIdx].focus();
@@ -1720,6 +1758,14 @@
                     const equipment = eqpCheck.valid ? eqpCheck.value : '';
                     const hrMeter = (r['Hr meter'] || r.HrMeter || r['Hr Meter'] || r.hrMeter || '').toString().trim();
                     const erpIssue = (r['ERP Issue'] || r.ErpIssue || r.erpIssue || '').toString().trim();
+                    const oldReturnQty = (
+                        r['OLD Return Qty'] ??
+                        r['Old Return Qty'] ??
+                        r['OLD RETURN QTY'] ??
+                        r.oldReturnQty ??
+                        r.old_return_qty ??
+                        ''
+                    ).toString().trim();
                     const remarks = (r.Remarks || r.remarks || '').toString().trim();
 
                     if (itemName || quantity !== '') {
@@ -1730,6 +1776,7 @@
                             equipment,
                             hrMeter,
                             erpIssue,
+                            oldReturnQty,
                             remarks
                         });
                     }
@@ -1797,6 +1844,7 @@
             const eqpInp = tr.querySelector('.eqp-input');
             const hrInp = tr.querySelector('.hr-input');
             const erpInp = tr.querySelector('.erp-input');
+            const oldRetInp = tr.querySelector('.old-ret-input');
             const remInp = tr.querySelector('.rem-input');
 
             clearIfUnlisted(eqpInp, 'equipment');
@@ -1807,13 +1855,16 @@
             const equipment = eqpInp.value.trim();
             const hrMeter = hrInp.value.trim();
             const erpIssue = erpInp.value.trim();
+            const oldReturnRaw = oldRetInp.value.trim();
+            const oldReturnQty = oldReturnRaw === '' ? 0 : (parseFloat(oldReturnRaw) || 0);
             const remarks = remInp.value.trim();
 
             itemInp.classList.remove('invalid');
             qtyInp.classList.remove('invalid');
             eqpInp.classList.remove('invalid');
+            oldRetInp.classList.remove('invalid');
 
-            if (itemName || qtyInp.value.trim() || equipment || hrMeter || erpIssue || remarks) {
+            if (itemName || qtyInp.value.trim() || equipment || hrMeter || erpIssue || oldReturnRaw || remarks) {
                 const matchedStock = productDatabase.find(p => p.name.toLowerCase() === itemName.toLowerCase());
                 if (!itemName || !matchedStock) {
                     hasError = true;
@@ -1825,6 +1876,12 @@
                     hasError = true;
                     qtyInp.classList.add('invalid');
                     errorMsg = `Row #${idx + 1}: Please enter a valid positive Quantity.`;
+                    return;
+                }
+                if (oldReturnQty < 0) {
+                    hasError = true;
+                    oldRetInp.classList.add('invalid');
+                    errorMsg = `Row #${idx + 1}: OLD Return Qty cannot be negative.`;
                     return;
                 }
 
@@ -1846,6 +1903,7 @@
                     equipment: equipment,
                     hrMeter: hrMeter,
                     erpIssue: erpIssue,
+                    oldReturnQty: oldReturnQty,
                     remarks: remarks
                 });
             }
