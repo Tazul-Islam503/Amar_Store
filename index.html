@@ -137,18 +137,18 @@
 </head>
 <body>
   <div class="card" id="login-card">
-    <h1>লগইন করুন</h1>
-    <p class="sub">শুধুমাত্র অনুমোদিত ব্যবহারকারীদের জন্য</p>
+    <h1>Login</h1>
+    <p class="sub">Authorized User</p>
     <form id="login-form">
       <div class="field">
-        <label for="email">ইমেইল</label>
+        <label for="email">E-Mail</label>
         <input type="email" id="email" autocomplete="username" required />
       </div>
       <div class="field">
-        <label for="password">পাসওয়ার্ড</label>
+        <label for="password">Password</label>
         <input type="password" id="password" autocomplete="current-password" required />
       </div>
-      <button type="submit" id="login-btn">লগইন</button>
+      <button type="submit" id="login-btn">Login</button>
       <div class="error" id="login-error"></div>
     </form>
   </div>
@@ -156,10 +156,10 @@
   <div class="dashboard" id="dashboard-view">
     <div class="dash-header">
       <div>
-        <h2 style="margin: 0 0 4px;">মডিউলসমূহ</h2>
+        <h2 style="margin: 0 0 4px;">Pages</h2>
         <div id="user-info" style="font-size: 0.85rem; color: #64748b;"></div>
       </div>
-      <button type="button" class="logout-btn" id="logout-btn">লগআউট</button>
+      <button type="button" class="logout-btn" id="logout-btn">Logout</button>
     </div>
 
     <div class="modules-grid" id="modules-grid"></div>
@@ -191,23 +191,7 @@
       { title: "Inventory Dashboard", href: "dashboard.html" },
       { title: "Safety Stock Create", href: "create_safety_stock.html" },
       { title: "Safety Stock Report", href: "safety_stock_report.html" },
-      { title: "Module 4", href: "module_04.html" },
-      { title: "Module 5", href: "module_05.html" },
-      { title: "Module 6", href: "module_06.html" },
-      { title: "Module 7", href: "module_07.html" },
-      { title: "Module 8", href: "module_08.html" },
-      { title: "Module 9", href: "module_09.html" },
-      { title: "Module 10", href: "module_10.html" },
-      { title: "Module 11", href: "module_11.html" },
-      { title: "Module 12", href: "module_12.html" },
-      { title: "Module 13", href: "module_13.html" },
-      { title: "Module 14", href: "module_14.html" },
-      { title: "Module 15", href: "module_15.html" },
-      { title: "Module 16", href: "module_16.html" },
-      { title: "Module 17", href: "module_17.html" },
-      { title: "Module 18", href: "module_18.html" },
-      { title: "Module 19", href: "module_19.html" },
-      { title: "Module 20", href: "module_20.html" }
+      { title: "Add more pages", href: "module_04.html" },
     ];
 
     const app = initializeApp(firebaseConfig);
@@ -240,7 +224,7 @@
       if (user) {
         loginCard.style.display = "none";
         dashboardView.style.display = "block";
-        userInfo.textContent = `লগইন করা আছে: ${user.email}`;
+        userInfo.textContent = `Loged In: ${user.email}`;
       } else {
         dashboardView.style.display = "none";
         loginCard.style.display = "block";
@@ -259,7 +243,7 @@
         await setPersistence(auth, browserSessionPersistence);
         await signInWithEmailAndPassword(auth, email, password);
       } catch (err) {
-        showError(err.message || "ইমেইল বা পাসওয়ার্ড সঠিক নয়।");
+        showError(err.message || "Incorrect Credentials");
       } finally {
         loginBtn.disabled = false;
       }
