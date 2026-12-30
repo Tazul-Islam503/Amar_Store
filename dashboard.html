@@ -139,14 +139,20 @@
     </main>
 </div>
 
-<!-- জাভাস্ক্রিপ্ট অ্যালার্ট ফাংশন -->
+<!-- autohorization check -->
 <script>
-/*
-    function showAlert(pageName) {
-        event.preventDefault();
-        alert(pageName + ' পেজের লিঙ্কের কোড এখানে বসবে।');
+ import { requireAuth, logoutUser } from "./auth-guard.js";
+
+  requireAuth({
+    // শুধু অ্যাডমিন পেজ হলে নিচের লাইন দিন, নাহলে বাদ দিন:
+    // adminEmail: "admin@example.com",
+    onReady: (user) => {
+      document.getElementById("app").style.display = "block";
+      document.getElementById("user-email").textContent = user.email;
     }
-*/
+  });
+
+  document.getElementById("logout-btn")?.addEventListener("click", logoutUser);
 </script>
 
 </body>
