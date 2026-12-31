@@ -6,7 +6,7 @@
     <title>Stock Issue Module</title>
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <style>
-        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; margin: 0; padding: 20px; }
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; margin: 0; padding: 20px; overflow-x: hidden; }
         .container { max-width: 100%; width: 100%; margin: 0 auto; background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); box-sizing: border-box; overflow: hidden; }
         .top-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid #e2e8f0; }
         h2 { color: #333; margin: 0; }
@@ -32,10 +32,11 @@
         .table-toolbar { justify-content: flex-end; }
         .footer-right-actions { display: flex; align-items: center; gap: 10px; margin-left: auto; }
 
-        /* Overflow disabled while allowing open dropdown menus to remain visible */
-        .table-responsive { width: 100%; overflow: hidden; margin-bottom: 10px; }
-        table { width: 100%; border-collapse: collapse; table-layout: fixed; min-width: 0; }
+        /* Horizontal scroll চালু, কিন্তু পেজ/কন্টেইনারের overflow বন্ধ */
+        .table-responsive { width: 100%; overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; margin-bottom: 10px; }
+        table { width: 100%; border-collapse: collapse; min-width: 1080px; }
         th, td { border: 1px solid #ddd; padding: 6px 4px; text-align: center; position: relative; overflow: hidden; word-wrap: break-word; box-sizing: border-box; }
+        /* ড্রপডাউন ওপেন থাকা অবস্থায় যেন কেটে না যায় */
         td:focus-within,
         .table-responsive.dropdown-open,
         .container.dropdown-open { overflow: visible; }
