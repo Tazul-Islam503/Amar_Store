@@ -181,7 +181,7 @@
 
 <script type="module">
     import { ref, onValue, get, set, push, remove, runTransaction } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
-    import { db, requireAuth, logoutUser } from "./auth.js";
+    import { db, requireAuth, logoutUser } from "./auth_2.js";
 
     let productDatabase = [], receiverDatabase = [], equipmentDatabase = [], issueHistoryList = [];
     let editingIssueId = null, originalIssueItems = [], moduleStarted = false;
@@ -338,7 +338,6 @@
         };
     }
 
-    // শুধুমাত্র বর্তমান ফর্মের অন্যান্য রো থেকে ওই Equipment-এর HR meter খোঁজে
     function findFormHrMeter(eqLabel, excludeTr = null) {
         const key = toUpperClean(eqLabel).trim();
         if (!key) return "";
@@ -351,7 +350,6 @@
         return "";
     }
 
-    // Equipment থাকলে নতুন রো ইনসার্ট/তৈরি করার সময় HR, ERP, Remarks নিচে ক্যারি (oldReturnQty বাদে)
     function insertNewRowBelow(currentTr, carryRightColumns = false) {
         const currentIdx = Array.from(tbody.rows).indexOf(currentTr);
         const nextIdx = currentIdx + 1;
@@ -497,7 +495,6 @@
                 selectedEquipment = newLabel;
 
                 if (!isSameEquipment) {
-                    // নতুন Equipment সিলেক্ট করলে HR ও Old Return Qty ব্ল্যাঙ্ক হবে; ফর্মে আগে থাকলে HR লোড হবে
                     hrInput.value = formHr || "";
                     oldRetInput.value = "";
                 } else if (formHr && !hrInput.value.trim()) {
@@ -686,18 +683,21 @@
     logoutBtn.addEventListener("click", async () => { logoutBtn.disabled = true; try { await logoutUser(); } catch { logoutBtn.disabled = false; } });
 
     requireAuth({
-        onReady: async (user) => {
-            document.getElementById("user-email").textContent = user.email || "";
+        onReady: async (user, _auth, _db, role) => {
+            document.getElementById("user-email").textContent = role ? `${user.email || ""} (${role})` : (user.email || "");
             document.getElementById("app").style.display = "block";
             if (moduleStarted) return;
             moduleStarted = true;
             listenToLists();
-            await fetchAvailableStock();
-            await fetchIssueHistoryList();
+            try {
+                await fetchAvailableStock();
+                await fetchIssueHistoryList();
+            } catch (err) {
+                console.error("Initial data load error:", err);
+            }
             addNewRow();
         }
     });
 </script>
 </body>
 </html>
-```[cite: 7]
