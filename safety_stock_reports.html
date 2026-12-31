@@ -255,28 +255,30 @@
     
   <script type="module">
     //----------------------------------------------- User authentication start---------------------------
-    import { requireAuth, logoutUser } from "./auth.js";
-   const logoutBtn = document.getElementById("logout-btn");
+    import { requireAuth, logoutUser, db } from "./auth.js";
+    import { ref, onValue } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
+
+    const logoutBtn = document.getElementById("logout-btn");
     if (logoutBtn) {
-        logoutBtn.addEventListener("click", async () => {
-            logoutBtn.disabled = true;
-            try {
-                await logoutUser();
-            } catch (err) {
-                console.error("লগআউট ব্যর্থ:", err);
-                logoutBtn.disabled = false;
-            }
-        });
+      logoutBtn.addEventListener("click", async () => {
+        logoutBtn.disabled = true;
+        try {
+          await logoutUser();
+        } catch (err) {
+          console.error("লগআউট ব্যর্থ:", err);
+          logoutBtn.disabled = false;
+        }
+      });
     }
 
     requireAuth({
-  onReady: (user) => {
-    const emailEl = document.getElementById("user-email");
-    if (emailEl) {
-      emailEl.textContent = user.email || "";
-    }
-  }
-}); //-----User authentication close-----------------------------------------------------------
+      onReady: (user) => {
+        const emailEl = document.getElementById("user-email");
+        if (emailEl) {
+          emailEl.textContent = user.email || "";
+        }
+      }
+    }); //-----User authentication close-----------------------------------------------------------
  
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
     import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
