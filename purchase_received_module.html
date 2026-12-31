@@ -19,20 +19,19 @@
       outline: none;
       box-shadow: inset 0 0 0 2px #2563eb;
     }
-    .purchase-shell,
-    .purchase-table-wrap,
-    .purchase-table-wrap table,
-    .purchase-table-wrap th,
-    .purchase-table-wrap td,
+    .purchase-shell {
+      overflow: hidden;
+    }
     .header-dropdown-wrap {
       overflow: visible !important;
     }
+    .purchase-table-wrap {
+      overflow-x: auto;
+      overflow-y: hidden;
+    }
     .suggestions-box {
       display: none;
-      position: absolute !important;
-      left: 0;
-      right: 0;
-      top: 100%;
+      position: fixed !important;
       background: #fff;
       border: 1px solid #007bff;
       border-top: none;
@@ -253,21 +252,22 @@
                   </td>
                   <td id="grandQty" class="border border-slate-300 px-3 py-2 text-right text-blue-700 font-bold">0.00</td>
                   <td id="grandTotal" class="border border-slate-300 px-3 py-2 text-right text-emerald-700 font-bold">0.00</td>
-                  <td colspan="7" class="border border-slate-300 bg-slate-200 p-2">
-                    <div class="flex items-center justify-center gap-3">
-                      <button type="button" id="deleteBtn" onclick="confirmDeleteRecord()" class="hidden px-5 py-2.5 bg-red-600 hover:bg-red-700 active:bg-red-800 text-white font-bold text-sm rounded-lg shadow transition inline-flex items-center gap-2">
-                        <i class="fa-solid fa-trash"></i> Delete
-                      </button>
-
-                      <button type="submit" id="submitBtn" class="px-8 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-sm rounded-lg shadow transition inline-flex items-center gap-2">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
-                        Submit
-                      </button>
-                    </div>
-                  </td>
+                  <td colspan="7" class="border border-slate-300 bg-slate-100 p-2"></td>
                 </tr>
               </tfoot>
             </table>
+          </div>
+
+          <!-- Outside Table Right-Aligned Submit Bar -->
+          <div class="mt-4 flex items-center justify-end gap-3">
+            <button type="button" id="deleteBtn" onclick="confirmDeleteRecord()" class="hidden px-5 py-2.5 bg-red-600 hover:bg-red-700 active:bg-red-800 text-white font-bold text-sm rounded-lg shadow transition inline-flex items-center gap-2">
+              <i class="fa-solid fa-trash"></i> Delete
+            </button>
+
+            <button type="submit" id="submitBtn" class="px-8 py-2.5 bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-sm rounded-lg shadow transition inline-flex items-center gap-2">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+              Submit
+            </button>
           </div>
         </div>
       </form>
@@ -785,18 +785,27 @@
       }
     }
 
-    // --- Utility & Group Chip Functions ---
+    // --- Utility, Positioning & Group Chip Functions ---
     function formatStockValue(val) {
       const num = parseFloat(val);
       if (isNaN(num)) return "0";
       return Number.isInteger(num) ? num.toString() : num.toFixed(2);
     }
 
+    function positionSuggestionsBox(inputEl, box) {
+      if (!inputEl || !box) return;
+      const targetEl = inputEl.closest('.group-input-wrap') || inputEl;
+      const rect = targetEl.getBoundingClientRect();
+      box.style.top = rect.bottom + 'px';
+      box.style.left = rect.left + 'px';
+      box.style.width = Math.max(rect.width, 180) + 'px';
+    }
+
     function hideAllDropdowns(exceptBox = null) {
       document.querySelectorAll('.suggestions-box').forEach(box => {
         if (box !== exceptBox) {
           box.classList.remove('open');
-          box.classList.add('hidden');
+          box.style.display = 'none';
         }
       });
     }
@@ -805,8 +814,10 @@
       if (!box) return;
       box.innerHTML = '';
       box.classList.remove('open');
-      box.classList.add('hidden');
+      box.style.display = 'none';
     }
+
+    window.addEventListener('scroll', () => hideAllDropdowns(null), true);
 
     function getRowSelectedGroups(tr) {
       if (!tr) return [];
@@ -985,8 +996,9 @@
       }
 
       if (matches.length > 0) {
-        suggestionsBox.classList.remove('hidden');
         suggestionsBox.classList.add('open');
+        suggestionsBox.style.display = 'block';
+        positionSuggestionsBox(target, suggestionsBox);
       } else {
         hideBox(suggestionsBox);
       }
@@ -1107,7 +1119,7 @@
       const suggestionsBox = cell ? cell.querySelector('.suggestions-box') : null;
       const hasSuggestions = suggestionsBox &&
         suggestionsBox.classList.contains('open') &&
-        !suggestionsBox.classList.contains('hidden') &&
+        suggestionsBox.style.display !== 'none' &&
         suggestionsBox.children.length > 0;
 
       if (hasSuggestions && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
