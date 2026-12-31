@@ -62,7 +62,7 @@
                 await loginWithEmail(email, password);
                 window.location.replace("dashboard.html");
             } catch (err) {
-                errorBox.textContent = "লগইন ব্যর্থ: " + (err.message || "Invalid credentials");
+                errorBox.textContent = "Failed To Login!";
                 errorBox.classList.remove("hidden");
                 loginBtn.disabled = false;
                 loginBtn.textContent = "Login";
