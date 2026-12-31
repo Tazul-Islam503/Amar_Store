@@ -299,7 +299,6 @@
         });
     }
 
-    // Header chronological Enter flow: Date -> Indent -> Receiver -> Item
     entryDate.addEventListener("keydown", (e) => {
         if (e.key === "Enter") { e.preventDefault(); entryIndent.focus(); entryIndent.select?.(); }
     });
