@@ -2,24 +2,36 @@ import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebas
 import {
   getAuth,
   onAuthStateChanged,
+  signInWithEmailAndPassword,
   signOut
 } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
+import {
+  getDatabase
+} from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
 
-const firebaseConfig = {
+export const ADMIN_EMAIL = "tazul.max@gmail.com";
+
+export const firebaseConfig = {
   apiKey: "AIzaSyCQV_4nv_ohzevtZRxLj3Aq4kVafVEiLKw",
   authDomain: "tazul503.firebaseapp.com",
   databaseURL: "https://tazul503-default-rtdb.asia-southeast1.firebasedatabase.app",
   projectId: "tazul503",
   storageBucket: "tazul503.firebasestorage.app",
   messagingSenderId: "190926921011",
-  appId: "1:190926921011:web:77822854066e6a840f3246"
+  appId: "1:190926921011:web:77822854066e6a840f3246",
+  measurementId: "G-GNHSXE22TQ"
 };
 
-const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
+export const app = initializeApp(firebaseConfig);
+export const auth = getAuth(app);
+export const db = getDatabase(app);
+
+export async function loginWithEmail(email, password) {
+  return signInWithEmailAndPassword(auth, email.trim(), password);
+}
 
 export function requireAuth({ adminEmail = null, onReady } = {}) {
-  onAuthStateChanged(auth, (user) => {
+  return onAuthStateChanged(auth, (user) => {
     if (!user) {
       window.location.replace("index.html");
       return;
@@ -31,7 +43,7 @@ export function requireAuth({ adminEmail = null, onReady } = {}) {
     }
 
     if (typeof onReady === "function") {
-      onReady(user, auth);
+      onReady(user, auth, db);
     }
   });
 }
