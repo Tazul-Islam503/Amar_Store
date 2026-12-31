@@ -181,7 +181,7 @@
 
 <script type="module">
     import { ref, onValue, get, set, push, remove, runTransaction } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
-    import { ADMIN_EMAIL, db, requireAuth, logoutUser } from "./auth.js";
+    import { db, requireAuth, logoutUser } from "./auth.js";
 
     let productDatabase = [], receiverDatabase = [], equipmentDatabase = [], issueHistoryList = [];
     let editingIssueId = null, originalIssueItems = [], moduleStarted = false;
@@ -686,7 +686,6 @@
     logoutBtn.addEventListener("click", async () => { logoutBtn.disabled = true; try { await logoutUser(); } catch { logoutBtn.disabled = false; } });
 
     requireAuth({
-        adminEmail: ADMIN_EMAIL,
         onReady: async (user) => {
             document.getElementById("user-email").textContent = user.email || "";
             document.getElementById("app").style.display = "block";
