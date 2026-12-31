@@ -342,7 +342,7 @@
 
   <script type="module">
     import { ref, onValue, get, set, remove, runTransaction } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
-    import { ADMIN_EMAIL, db, requireAuth, logoutUser } from "./auth.js";
+    import { db, requireAuth, logoutUser } from "./auth.js";
 
     let isFirebaseConnected = false;
     let moduleStarted = false;
@@ -1708,7 +1708,6 @@
     });
 
     requireAuth({
-      adminEmail: ADMIN_EMAIL,
       onReady: (user) => {
         document.getElementById("user-email").textContent = user.email || "";
         document.getElementById("app").style.display = "block";
@@ -1722,3 +1721,713 @@
   </script>
 </body>
 </html>
+```[cite: 5]
+
+---
+
+### ২. `stock_Issue_module_2.html`
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stock Issue Module</title>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f7f6; margin: 0; padding: 20px; }
+        .container { max-width: 100%; width: 100%; margin: 0 auto; background: #fff; padding: 20px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); box-sizing: border-box; overflow: visible !important; }
+        .top-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid #e2e8f0; }
+        h2 { color: #333; margin: 0; }
+        .edit-mode-banner { display: none; background: #fff3cd; color: #856404; border: 1px solid #ffeeba; padding: 10px 15px; border-radius: 6px; text-align: center; font-weight: 600; margin-bottom: 15px; }
+        .header-section { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 15px; background: #e9ecef; padding: 15px; border-radius: 6px; margin: 0 auto 15px auto; width: 65%; min-width: 320px; }
+        .header-group { position: relative; }
+        .header-group label { display: block; font-size: 13px; font-weight: bold; color: #333; margin-bottom: 5px; }
+        .header-group input { width: 100%; padding: 8px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; font-size: 14px; background: #fff; }
+        .header-group input:focus { border-color: #007bff; outline: none; background-color: #eef5ff; }
+        .receiver-input-wrap { display: flex; gap: 6px; align-items: center; }
+        .receiver-input-wrap input { flex: 1; }
+        .new-receiver-btn { background-color: #0d6efd; color: #fff; border: none; padding: 8px 10px; border-radius: 4px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+        .btn { padding: 8px 15px; border: none; border-radius: 4px; cursor: pointer; font-size: 14px; color: white; display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+        .edit-issue-btn { background-color: #fd7e14; padding: 8px 14px; font-size: 13px; }
+        .eqp-add-btn { background-color: #6f42c1; padding: 8px 14px; font-size: 13px; }
+        .excel-upload-btn { background-color: #17a2b8; padding: 8px 14px; font-size: 13px; }
+        .save-btn { background-color: #28a745; }
+        .save-btn.updating { background-color: #fd7e14; }
+        .save-btn:disabled { background-color: #6c757d; cursor: not-allowed; }
+        .cancel-edit-btn { background-color: #6c757d; display: none; }
+        .delete-issue-btn { background-color: #dc3545; display: none; }
+        .table-toolbar, .table-footer-submit { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin: 10px 0 14px; padding: 8px 10px; background: #f8f9fa; border-radius: 6px; border: 1px solid #e9ecef; }
+        .table-toolbar { justify-content: flex-end; }
+        .footer-right-actions { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+        .table-responsive { width: 100%; overflow: visible !important; margin-bottom: 10px; }
+        table { width: 100%; border-collapse: collapse; min-width: 1080px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: center; position: relative; overflow: visible !important; }
+        th { background-color: #007bff; color: white; font-size: 14px; }
+        .col-sl { width: 4%; } .col-item { width: 21%; } .col-qty { width: 7%; } .col-unit { width: 7%; } .col-eqp { width: 16%; } .col-hr { width: 8%; } .col-erp { width: 8%; } .col-old-ret { width: 10%; } .col-rem { width: 11%; } .col-act { width: 8%; }
+        input { width: 100%; padding: 6px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; }
+        input.eqp-uppercase { text-transform: uppercase; }
+        input.readonly-input { background-color: #e9ecef; cursor: not-allowed; font-weight: bold; }
+        .suggestions-box { display: none; position: absolute; left: 0; right: 0; top: 100%; background: #fff; border: 1px solid #007bff; border-top: none; max-height: 300px; overflow-y: auto; z-index: 999999; list-style: none; padding: 0; margin: 0; box-shadow: 0 10px 25px rgba(0,0,0,0.3); text-align: left; }
+        .suggestions-box.open { display: block; }
+        .suggestions-box li { padding: 10px 12px; cursor: pointer; border-bottom: 1px solid #eee; font-size: 13px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+        .suggestions-box li.active, .suggestions-box li:hover { background-color: #007bff; color: white; }
+        .stock-tag { font-size: 11px; background: #28a745; color: #fff; padding: 2px 6px; border-radius: 10px; white-space: nowrap; }
+        .suggestions-box li.active .stock-tag, .suggestions-box li:hover .stock-tag { background: #fff; color: #007bff; }
+        .receiver-meta { font-size: 11px; color: #6c757d; white-space: nowrap; }
+        .suggestions-box li.active .receiver-meta, .suggestions-box li:hover .receiver-meta { color: #e2e8f0; }
+        .action-btns-wrap { display: flex; justify-content: center; align-items: center; gap: 5px; }
+        .add-row-btn { background-color: #28a745; color: white; border: none; padding: 5px 9px; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        .delete-btn { background-color: #dc3545; color: white; border: none; padding: 5px 9px; border-radius: 4px; cursor: pointer; font-weight: bold; }
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.45); backdrop-filter: blur(5px); display: none; justify-content: center; align-items: center; z-index: 99999999; }
+        .custom-popup-box, .form-modal-box { background: #fff; padding: 24px 28px; border-radius: 8px; box-shadow: 0 8px 25px rgba(0,0,0,0.25); max-width: 440px; width: 92%; }
+        .custom-popup-box { text-align: center; }
+        .issue-no-badge { display: none; background: #f1f5f9; border: 2px dashed #28a745; border-radius: 8px; padding: 12px; margin: 12px 0 18px; }
+        .issue-no-badge span.val { font-size: 26px; font-weight: 800; color: #16a34a; font-family: monospace; letter-spacing: 2px; }
+        .custom-popup-btn { background-color: #007bff; color: white; border: none; padding: 8px 24px; border-radius: 4px; cursor: pointer; font-weight: 600; }
+        .modal-field { margin-bottom: 12px; }
+        .modal-field label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 4px; }
+        .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+        .btn-cancel { background-color: #64748b; color: #fff; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer; }
+        .btn-modal-save { background-color: #28a745; color: #fff; border: none; padding: 8px 18px; border-radius: 4px; cursor: pointer; font-weight: 600; }
+        #back { display: inline-block; margin-top: 10px; font-weight: bold; font-size: 16px; color: #fff; background-color: #2563eb; padding: 10px 16px; border-radius: 6px; text-decoration: none; }
+        #logout-btn { background-color: #dc3545; color: #fff; padding: 8px 14px; border-radius: 6px; font-size: 13px; }
+    </style>
+</head>
+<body>
+<div id="app" style="display: none;">
+    <div id="customPopupOverlay" class="modal-overlay">
+        <div class="custom-popup-box">
+            <h3 id="popupTitle">Success</h3>
+            <p id="popupMessage"></p>
+            <div id="issueNoBadge" class="issue-no-badge"><span id="popupIssueNo" class="val">ISS-2600001</span></div>
+            <button type="button" class="custom-popup-btn" id="popupOkBtn">OK</button>
+        </div>
+    </div>
+
+    <div id="editIssueModal" class="modal-overlay">
+        <div class="form-modal-box">
+            <h3>Load Issue to Edit</h3>
+            <form id="editIssueForm">
+                <div class="modal-field" style="position: relative;">
+                    <label for="editIssueIdInput">Issue ID *</label>
+                    <input type="text" id="editIssueIdInput" class="eqp-uppercase" required autocomplete="off">
+                    <ul class="suggestions-box" id="editIssueSuggestions" style="max-height: 220px;"></ul>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-cancel" id="closeEditIssueBtn">Cancel</button>
+                    <button type="submit" class="btn-modal-save" id="loadIssueBtn" style="background-color: #fd7e14;">Load Data</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="newReceiverModal" class="modal-overlay">
+        <div class="form-modal-box">
+            <h3>Add New Receiver</h3>
+            <form id="newReceiverForm">
+                <div class="modal-field"><label for="recNameInput">Name *</label><input type="text" id="recNameInput" required></div>
+                <div class="modal-field"><label for="recDesignationInput">Designation *</label><input type="text" id="recDesignationInput" required></div>
+                <div class="modal-field"><label for="recPhoneInput">Phone Number *</label><input type="tel" id="recPhoneInput" required></div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-cancel" id="closeReceiverBtn">Cancel</button>
+                    <button type="submit" class="btn-modal-save" id="saveReceiverBtn">Save Receiver</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="newEquipmentModal" class="modal-overlay">
+        <div class="form-modal-box">
+            <h3>Add New Equipment</h3>
+            <form id="newEquipmentForm">
+                <div class="modal-field"><label for="eqpCodeInput">Equipment Number *</label><input type="text" id="eqpCodeInput" class="eqp-uppercase" required></div>
+                <div class="modal-field"><label for="eqpNameInput">Equipment Name *</label><input type="text" id="eqpNameInput" class="eqp-uppercase" required></div>
+                <div class="modal-field"><label for="eqpModelInput">Model *</label><input type="text" id="eqpModelInput" class="eqp-uppercase" required></div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-cancel" id="closeEquipmentBtn">Cancel</button>
+                    <button type="submit" class="btn-modal-save" id="saveEquipmentBtn">Save Equipment</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="top-bar">
+            <h2>Stock_Issue</h2>
+            <div style="display:flex; align-items:center; gap:10px;">
+                <span id="user-email" style="font-size:13px; color:#475569; font-weight:600;"></span>
+                <button type="button" id="logout-btn" class="btn">Logout</button>
+            </div>
+        </div>
+
+        <div id="editModeBanner" class="edit-mode-banner">Edit Mode Active — Issue ID: <span id="editingIssueIdText"></span></div>
+
+        <div class="header-section">
+            <div class="header-group"><label for="entryDate">Date:</label><input type="date" id="entryDate"></div>
+            <div class="header-group"><label for="entryIndent">Indent:</label><input type="text" id="entryIndent"></div>
+            <div class="header-group" style="position: relative;">
+                <label for="entryReceiver">Receiver:</label>
+                <div class="receiver-input-wrap">
+                    <input type="text" id="entryReceiver" autocomplete="off">
+                    <button type="button" class="new-receiver-btn" id="openReceiverBtn">+ New Receiver</button>
+                </div>
+                <ul class="suggestions-box" id="receiverSuggestions"></ul>
+            </div>
+        </div>
+
+        <div class="table-toolbar">
+            <button type="button" class="btn edit-issue-btn" id="openEditIssueBtn">Edit Issue</button>
+            <button type="button" class="btn eqp-add-btn" id="openEquipmentBtn">+ New Equipment</button>
+            <input type="file" id="excelFileInput" accept=".xlsx, .xls, .csv" style="display: none;">
+            <button type="button" class="btn excel-upload-btn" id="excelTriggerBtn">Excel Load</button>
+        </div>
+
+        <div class="table-responsive">
+            <table id="inventoryTable">
+                <thead>
+                    <tr>
+                        <th class="col-sl">Sl</th><th class="col-item">Item</th><th class="col-qty">Quanty</th>
+                        <th class="col-unit">Unit</th><th class="col-eqp">Equipment</th><th class="col-hr">Hr meter</th>
+                        <th class="col-erp">ERP Issue</th><th class="col-old-ret">OLD Return Qty</th><th class="col-rem">Remarks</th><th class="col-act">Action</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+
+        <div class="table-footer-submit">
+            <button type="button" class="btn delete-issue-btn" id="deleteIssueBtn" style="padding: 10px 20px;">Delete Issue</button>
+            <div class="footer-right-actions">
+                <button type="button" class="btn cancel-edit-btn" id="cancelEditBtn" style="padding: 10px 20px;">Cancel Edit</button>
+                <button type="button" class="btn save-btn" id="saveBtn" style="padding: 10px 26px;">Submit</button>
+            </div>
+        </div>
+
+        <a href="dashboard.html" id="back">Back</a>
+    </div>
+</div>
+
+<script type="module">
+    import { ref, onValue, get, set, push, remove, runTransaction } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
+    import { db, requireAuth, logoutUser } from "./auth.js";
+
+    let productDatabase = [], receiverDatabase = [], equipmentDatabase = [], issueHistoryList = [];
+    let editingIssueId = null, originalIssueItems = [], moduleStarted = false;
+
+    const tbody = document.querySelector("#inventoryTable tbody");
+    const entryDate = document.getElementById("entryDate");
+    const entryIndent = document.getElementById("entryIndent");
+    const receiverInput = document.getElementById("entryReceiver");
+    const receiverSuggestions = document.getElementById("receiverSuggestions");
+    const editIssueIdInput = document.getElementById("editIssueIdInput");
+    const editIssueSuggestions = document.getElementById("editIssueSuggestions");
+    entryDate.valueAsDate = new Date();
+
+    const toUpperClean = (v) => (v ? String(v).toUpperCase() : "");
+    const formatStockValue = (v) => { const n = parseFloat(v); return Number.isNaN(n) ? "0" : (Number.isInteger(n) ? String(n) : n.toFixed(2)); };
+    const formatEquipmentLabel = (eq) => `${toUpperClean(eq.code).trim()} (${[toUpperClean(eq.name).trim(), eq.model ? toUpperClean(eq.model).trim() : ""].filter(Boolean).join(" - ")})`;
+
+    function showPopup(title, message, isSuccess = true, issueNo = "") {
+        document.getElementById("popupTitle").textContent = title;
+        document.getElementById("popupTitle").style.color = isSuccess ? "#28a745" : "#dc3545";
+        document.getElementById("popupMessage").textContent = message;
+        const badge = document.getElementById("issueNoBadge");
+        badge.style.display = issueNo ? "block" : "none";
+        if (issueNo) document.getElementById("popupIssueNo").textContent = issueNo;
+        document.getElementById("customPopupOverlay").style.display = "flex";
+    }
+    document.getElementById("popupOkBtn").addEventListener("click", () => { document.getElementById("customPopupOverlay").style.display = "none"; });
+
+    function attachDropdownKeyboard(inputEl, listEl, getItems, renderItem, onPick, options = {}) {
+        let activeIdx = 0;
+        let picking = false;
+
+        const close = () => {
+            listEl.classList.remove("open");
+            listEl.innerHTML = "";
+            activeIdx = 0;
+        };
+
+        const open = () => {
+            const items = getItems();
+            listEl.innerHTML = "";
+            if (!items.length) {
+                listEl.classList.remove("open");
+                return;
+            }
+            activeIdx = 0;
+            items.forEach((it, idx) => {
+                const li = document.createElement("li");
+                if (idx === 0) li.classList.add("active");
+                li.innerHTML = renderItem(it);
+                li.addEventListener("mouseenter", () => {
+                    listEl.querySelectorAll("li").forEach((el, i) => el.classList.toggle("active", i === idx));
+                    activeIdx = idx;
+                });
+                li.addEventListener("mousedown", (e) => {
+                    e.preventDefault();
+                    picking = true;
+                    onPick(it);
+                    close();
+                    setTimeout(() => { picking = false; }, 0);
+                });
+                listEl.appendChild(li);
+            });
+            listEl.classList.add("open");
+        };
+
+        const move = (delta) => {
+            const lis = listEl.querySelectorAll("li");
+            if (!lis.length) return false;
+            if (!listEl.classList.contains("open")) {
+                open();
+                return true;
+            }
+            lis[activeIdx]?.classList.remove("active");
+            activeIdx = (activeIdx + delta + lis.length) % lis.length;
+            const target = lis[activeIdx];
+            target?.classList.add("active");
+            target?.scrollIntoView({ block: "nearest" });
+            return true;
+        };
+
+        inputEl.addEventListener("focus", open);
+        inputEl.addEventListener("input", () => {
+            if (options.uppercase) inputEl.value = toUpperClean(inputEl.value);
+            open();
+        });
+        inputEl.addEventListener("keydown", (e) => {
+            if (e.key === "ArrowDown") {
+                e.preventDefault();
+                move(1);
+            } else if (e.key === "ArrowUp") {
+                e.preventDefault();
+                move(-1);
+            } else if (e.key === "Enter" && listEl.classList.contains("open")) {
+                const lis = listEl.querySelectorAll("li");
+                if (lis.length) {
+                    e.preventDefault();
+                    picking = true;
+                    lis[activeIdx]?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+                    setTimeout(() => { picking = false; }, 0);
+                }
+            } else if (e.key === "Escape") {
+                close();
+            } else if (typeof options.onEnterWhenClosed === "function" && e.key === "Enter") {
+                e.preventDefault();
+                options.onEnterWhenClosed();
+            }
+        });
+        inputEl.addEventListener("blur", () => {
+            setTimeout(() => {
+                if (picking) return;
+                close();
+                if (typeof options.onBlurValidate === "function") options.onBlurValidate();
+            }, 140);
+        });
+    }
+
+    // Header chronological Enter flow: Date -> Indent -> Receiver -> Item
+    entryDate.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); entryIndent.focus(); entryIndent.select?.(); }
+    });
+    entryIndent.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); receiverInput.focus(); receiverInput.select?.(); }
+    });
+
+    function validateAgainstDatabase(rawValue, type) {
+        const cleaned = (rawValue || "").trim();
+        if (!cleaned) return { valid: false, value: "" };
+        if (type === "receiver") {
+            const m = receiverDatabase.find(r => r.name.toLowerCase() === cleaned.toLowerCase());
+            return m ? { valid: true, value: m.name } : { valid: false, value: cleaned };
+        }
+        const upper = toUpperClean(cleaned);
+        const m = equipmentDatabase.find(eq => formatEquipmentLabel(eq) === upper || toUpperClean(eq.code) === upper);
+        return m ? { valid: true, value: formatEquipmentLabel(m) } : { valid: false, value: upper };
+    }
+    function clearIfUnlisted(inputEl, type) {
+        const v = inputEl.value.trim();
+        if (!v) return;
+        const check = validateAgainstDatabase(v, type);
+        inputEl.value = check.valid ? check.value : "";
+    }
+
+    function readRowData(tr) {
+        return {
+            itemName: tr.querySelector(".item-input").value.trim(),
+            quantity: tr.querySelector(".qty-input").value,
+            unit: tr.querySelector(".unit-input").value.trim(),
+            equipment: tr.querySelector(".eqp-input").value.trim(),
+            hrMeter: tr.querySelector(".hr-input").value.trim(),
+            erpIssue: tr.querySelector(".erp-input").value.trim(),
+            oldReturnQty: tr.querySelector(".old-ret-input").value.trim(),
+            remarks: tr.querySelector(".rem-input").value.trim()
+        };
+    }
+
+    // শুধুমাত্র বর্তমান ফর্মের অন্যান্য রো থেকে ওই Equipment-এর HR meter খোঁজে
+    function findFormHrMeter(eqLabel, excludeTr = null) {
+        const key = toUpperClean(eqLabel).trim();
+        if (!key) return "";
+        for (const tr of Array.from(tbody.rows)) {
+            if (tr === excludeTr) continue;
+            const eq = toUpperClean(tr.querySelector(".eqp-input").value).trim();
+            const hr = tr.querySelector(".hr-input").value.trim();
+            if (eq === key && hr) return hr;
+        }
+        return "";
+    }
+
+    // Equipment থাকলে নতুন রো ইনসার্ট/তৈরি করার সময় HR, ERP, Remarks নিচে ক্যারি (oldReturnQty বাদে)
+    function insertNewRowBelow(currentTr, carryRightColumns = false) {
+        const currentIdx = Array.from(tbody.rows).indexOf(currentTr);
+        const nextIdx = currentIdx + 1;
+        const curData = readRowData(currentTr);
+        const hasEqp = Boolean(curData.equipment);
+
+        const nextPayload = (carryRightColumns && hasEqp)
+            ? {
+                itemName: "",
+                quantity: "",
+                unit: "",
+                equipment: curData.equipment,
+                hrMeter: curData.hrMeter,
+                erpIssue: curData.erpIssue,
+                oldReturnQty: "",
+                remarks: curData.remarks
+            }
+            : { itemName: "", quantity: "", unit: "", equipment: "", hrMeter: "", erpIssue: "", oldReturnQty: "", remarks: "" };
+
+        return addNewRow(nextPayload, nextIdx);
+    }
+
+    async function fetchAvailableStock() {
+        const snap = await get(ref(db, "stock_summary"));
+        productDatabase = [];
+        if (snap.exists()) Object.entries(snap.val()).forEach(([key, item]) => {
+            if (item?.name) productDatabase.push({ firebaseKey: key, name: String(item.name).trim(), unit: String(item.unit || "Pcs").trim(), stock: parseFloat(item.stock) || 0 });
+        });
+    }
+
+    async function fetchIssueHistoryList() {
+        const snap = await get(ref(db, "stock_issue"));
+        issueHistoryList = [];
+        if (snap.exists()) {
+            Object.entries(snap.val()).forEach(([key, rec]) => {
+                const id = String(rec?.issueNo || rec?.firebaseId || key || "").trim();
+                if (id) issueHistoryList.push({ issueNo: id, date: String(rec?.date || "").trim(), indent: String(rec?.indent || "").trim(), receiver: String(rec?.receiver || "").trim() });
+            });
+            issueHistoryList.sort((a, b) => b.issueNo.localeCompare(a.issueNo));
+        }
+    }
+
+    function listenToLists() {
+        onValue(ref(db, "receiver_list"), (snap) => {
+            const map = new Map();
+            if (snap.val()) Object.values(snap.val()).forEach(r => { if (r?.name) map.set(r.name.trim().toLowerCase(), { name: r.name.trim(), designation: (r.designation || "").trim(), phone: (r.phone || "").trim() }); });
+            receiverDatabase = Array.from(map.values());
+        }, (e) => console.error("Error loading receivers:", e));
+        onValue(ref(db, "equipment_list"), (snap) => {
+            const map = new Map();
+            if (snap.val()) Object.values(snap.val()).forEach(eq => { if (eq?.code && eq?.name) map.set(`${eq.code}|${eq.name}|${eq.model || ""}`, { code: toUpperClean(eq.code).trim(), name: toUpperClean(eq.name).trim(), model: toUpperClean(eq.model || "").trim() }); });
+            equipmentDatabase = Array.from(map.values());
+        }, (e) => console.error("Error loading equipment:", e));
+    }
+
+    attachDropdownKeyboard(
+        receiverInput, receiverSuggestions,
+        () => { const q = receiverInput.value.trim().toLowerCase(); return receiverDatabase.filter(r => !q || r.name.toLowerCase().includes(q)).slice(0, 15); },
+        (r) => `<span>${r.name}</span><span class="receiver-meta">${[r.designation, r.phone].filter(Boolean).join(" • ")}</span>`,
+        (r) => {
+            receiverInput.value = r.name;
+            const firstItem = tbody.querySelector(".item-input");
+            if (firstItem) { firstItem.focus(); firstItem.select?.(); }
+        },
+        { onBlurValidate: () => clearIfUnlisted(receiverInput, "receiver") }
+    );
+    attachDropdownKeyboard(
+        editIssueIdInput, editIssueSuggestions,
+        () => { const q = editIssueIdInput.value.trim().toLowerCase(); return issueHistoryList.filter(i => !q || i.issueNo.toLowerCase().includes(q) || i.receiver.toLowerCase().includes(q)).slice(0, 30); },
+        (i) => `<span style="font-weight:600;">${i.issueNo}</span><span class="receiver-meta">${[i.date, i.receiver].filter(Boolean).join(" • ")}</span>`,
+        (i) => { editIssueIdInput.value = i.issueNo; },
+        { uppercase: true }
+    );
+
+    function updateRowNumbers() { Array.from(tbody.rows).forEach((row, i) => { row.querySelector(".sl-cell").textContent = i + 1; }); }
+
+    function addNewRow(itemData = null, insertAtIndex = null) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+            <td class="sl-cell"></td>
+            <td><input type="text" class="item-input" autocomplete="off" value="${itemData?.itemName || ""}"><ul class="suggestions-box"></ul></td>
+            <td><input type="number" class="qty-input" step="any" min="0.01" value="${itemData?.quantity ?? ""}"></td>
+            <td><input type="text" class="unit-input readonly-input" readonly tabindex="-1" value="${itemData?.unit || ""}"></td>
+            <td><input type="text" class="eqp-input eqp-uppercase" autocomplete="off" value="${itemData?.equipment || ""}"><ul class="suggestions-box"></ul></td>
+            <td><input type="text" class="hr-input" value="${itemData?.hrMeter || ""}"></td>
+            <td><input type="text" class="erp-input" value="${itemData?.erpIssue || ""}"></td>
+            <td><input type="number" class="old-ret-input" step="any" min="0" value="${itemData?.oldReturnQty ?? ""}"></td>
+            <td><input type="text" class="rem-input" value="${itemData?.remarks || ""}"></td>
+            <td><div class="action-btns-wrap"><button type="button" class="add-row-btn">+</button><button type="button" class="delete-btn">X</button></div></td>
+        `;
+        if (typeof insertAtIndex === "number" && insertAtIndex < tbody.rows.length) tbody.insertBefore(tr, tbody.rows[insertAtIndex]);
+        else tbody.appendChild(tr);
+
+        const itemInput = tr.querySelector(".item-input");
+        const qtyInput = tr.querySelector(".qty-input");
+        const unitInput = tr.querySelector(".unit-input");
+        const eqpInput = tr.querySelector(".eqp-input");
+        const hrInput = tr.querySelector(".hr-input");
+        const erpInput = tr.querySelector(".erp-input");
+        const oldRetInput = tr.querySelector(".old-ret-input");
+        const remInput = tr.querySelector(".rem-input");
+
+        let selectedEquipment = toUpperClean(itemData?.equipment || "").trim();
+
+        attachDropdownKeyboard(
+            itemInput, itemInput.nextElementSibling,
+            () => { const q = itemInput.value.trim().toLowerCase(); return productDatabase.filter(p => p.stock > 0 && (!q || p.name.toLowerCase().includes(q))).slice(0, 20); },
+            (p) => `<span>${p.name}</span><span class="stock-tag">Stock: ${formatStockValue(p.stock)} ${p.unit}</span>`,
+            (p) => {
+                itemInput.value = p.name;
+                unitInput.value = p.unit;
+                qtyInput.focus();
+                qtyInput.select?.();
+            },
+            {
+                onEnterWhenClosed: () => { qtyInput.focus(); qtyInput.select?.(); }
+            }
+        );
+
+        qtyInput.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+                e.preventDefault();
+                if (eqpInput.value.trim()) {
+                    const newTr = insertNewRowBelow(tr, true);
+                    newTr.querySelector(".item-input").focus();
+                } else {
+                    eqpInput.focus();
+                    eqpInput.select?.();
+                }
+            }
+        });
+
+        attachDropdownKeyboard(
+            eqpInput, eqpInput.nextElementSibling,
+            () => { const q = toUpperClean(eqpInput.value).trim().toLowerCase(); return equipmentDatabase.filter(eq => !q || formatEquipmentLabel(eq).toLowerCase().includes(q)).slice(0, 20); },
+            (eq) => `<span>${formatEquipmentLabel(eq)}</span>`,
+            (eq) => {
+                const newLabel = formatEquipmentLabel(eq);
+                const isSameEquipment = Boolean(selectedEquipment) && selectedEquipment === newLabel;
+                const formHr = findFormHrMeter(newLabel, tr);
+
+                eqpInput.value = newLabel;
+                selectedEquipment = newLabel;
+
+                if (!isSameEquipment) {
+                    // নতুন Equipment সিলেক্ট করলে HR ও Old Return Qty ব্ল্যাঙ্ক হবে; ফর্মে আগে থাকলে HR লোড হবে
+                    hrInput.value = formHr || "";
+                    oldRetInput.value = "";
+                } else if (formHr && !hrInput.value.trim()) {
+                    hrInput.value = formHr;
+                }
+
+                hrInput.focus();
+                hrInput.select?.();
+            },
+            {
+                uppercase: true,
+                onEnterWhenClosed: () => { hrInput.focus(); hrInput.select?.(); },
+                onBlurValidate: () => {
+                    clearIfUnlisted(eqpInput, "equipment");
+                    const cleanEqp = toUpperClean(eqpInput.value).trim();
+                    if (!cleanEqp) {
+                        selectedEquipment = "";
+                        return;
+                    }
+                    if (selectedEquipment && selectedEquipment !== cleanEqp) {
+                        const formHr = findFormHrMeter(cleanEqp, tr);
+                        hrInput.value = formHr || "";
+                        oldRetInput.value = "";
+                    } else {
+                        const formHr = findFormHrMeter(cleanEqp, tr);
+                        if (formHr && !hrInput.value.trim()) hrInput.value = formHr;
+                    }
+                    selectedEquipment = cleanEqp;
+                }
+            }
+        );
+
+        hrInput.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") { e.preventDefault(); erpInput.focus(); erpInput.select?.(); }
+        });
+        erpInput.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") { e.preventDefault(); oldRetInput.focus(); oldRetInput.select?.(); }
+        });
+        oldRetInput.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") { e.preventDefault(); remInput.focus(); remInput.select?.(); }
+        });
+        remInput.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+                e.preventDefault();
+                const newTr = insertNewRowBelow(tr, true);
+                newTr.querySelector(".item-input").focus();
+            }
+        });
+
+        tr.querySelector(".add-row-btn").addEventListener("click", () => {
+            const newTr = insertNewRowBelow(tr, true);
+            newTr.querySelector(".item-input").focus();
+        });
+        tr.querySelector(".delete-btn").addEventListener("click", () => {
+            if (tbody.rows.length > 1) { tr.remove(); updateRowNumbers(); }
+            else tr.querySelectorAll("input").forEach(i => i.value = "");
+        });
+        updateRowNumbers();
+        return tr;
+    }
+
+    async function generateDynamicYearlyIssueNo() {
+        const y = String(new Date().getFullYear()).slice(-2);
+        const re = new RegExp(`^ISS-${y}(\\d{6})$`);
+        let maxSeq = 0;
+        const snap = await get(ref(db, "stock_issue"));
+        if (snap.exists()) Object.entries(snap.val()).forEach(([k, rec]) => {
+            [k, rec?.firebaseId, rec?.issueNo].forEach(v => { const m = typeof v === "string" && v.trim().match(re); if (m) maxSeq = Math.max(maxSeq, parseInt(m[1], 10)); });
+        });
+        return `ISS-${y}${String(maxSeq + 1).padStart(6, "0")}`;
+    }
+
+    document.getElementById("openEditIssueBtn").addEventListener("click", async () => { document.getElementById("editIssueForm").reset(); document.getElementById("editIssueModal").style.display = "flex"; await fetchIssueHistoryList(); editIssueIdInput.focus(); });
+    document.getElementById("closeEditIssueBtn").addEventListener("click", () => { document.getElementById("editIssueModal").style.display = "none"; });
+    document.getElementById("editIssueForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const issueId = toUpperClean(editIssueIdInput.value).trim();
+        await fetchAvailableStock();
+        const snap = await get(ref(db, `stock_issue/${issueId}`));
+        if (!snap.exists()) return showPopup("Not Found", `No issue found: ${issueId}`, false);
+        const data = snap.val();
+        editingIssueId = issueId; originalIssueItems = [];
+        entryDate.value = data.date || ""; entryIndent.value = data.indent || ""; receiverInput.value = data.receiver || "";
+        const indices = Object.keys(data).map(k => k.match(/^itemName_(\d+)$/)).filter(Boolean).map(m => parseInt(m[1], 10)).sort((a, b) => a - b);
+        tbody.innerHTML = "";
+        indices.forEach(n => {
+            const itemName = String(data[`itemName_${n}`] || "").trim(), quantity = parseFloat(data[`quantity_${n}`]) || 0;
+            const matched = productDatabase.find(p => p.name.toLowerCase() === itemName.toLowerCase());
+            if (itemName) originalIssueItems.push({ itemName, quantity, firebaseKey: matched ? matched.firebaseKey : null });
+            addNewRow({ itemName, quantity, unit: String(data[`unit_${n}`] || "").trim(), equipment: String(data[`equipment_${n}`] || "").trim(), hrMeter: String(data[`hrMeter_${n}`] || "").trim(), erpIssue: String(data[`erpIssue_${n}`] || "").trim(), oldReturnQty: String(data[`oldReturnQty_${n}`] ?? "").trim(), remarks: String(data[`remarks_${n}`] || "").trim() });
+        });
+        document.getElementById("editingIssueIdText").textContent = editingIssueId;
+        document.getElementById("editModeBanner").style.display = "block";
+        const saveBtn = document.getElementById("saveBtn"); saveBtn.textContent = "Update Issue"; saveBtn.classList.add("updating");
+        document.getElementById("cancelEditBtn").style.display = "inline-flex"; document.getElementById("deleteIssueBtn").style.display = "inline-flex";
+        document.getElementById("editIssueModal").style.display = "none";
+    });
+
+    function resetForm() {
+        editingIssueId = null; originalIssueItems = [];
+        document.getElementById("editModeBanner").style.display = "none";
+        const saveBtn = document.getElementById("saveBtn"); saveBtn.textContent = "Submit"; saveBtn.classList.remove("updating");
+        document.getElementById("cancelEditBtn").style.display = "none"; document.getElementById("deleteIssueBtn").style.display = "none";
+        entryIndent.value = ""; receiverInput.value = ""; entryDate.valueAsDate = new Date();
+        tbody.innerHTML = ""; addNewRow(); fetchAvailableStock(); fetchIssueHistoryList();
+    }
+    document.getElementById("cancelEditBtn").addEventListener("click", resetForm);
+    document.getElementById("deleteIssueBtn").addEventListener("click", async () => {
+        if (!editingIssueId || !confirm(`Delete Issue "${editingIssueId}"?`)) return;
+        const id = editingIssueId, restoreMap = {};
+        originalIssueItems.forEach(it => { if (it.firebaseKey && it.quantity > 0) restoreMap[it.firebaseKey] = (restoreMap[it.firebaseKey] || 0) + it.quantity; });
+        for (const [k, qty] of Object.entries(restoreMap)) await runTransaction(ref(db, `stock_summary/${k}`), cur => cur ? { ...cur, stock: (parseFloat(cur.stock) || 0) + qty } : cur);
+        await remove(ref(db, `stock_issue/${id}`)); resetForm(); showPopup("Issue Deleted", `Deleted ${id}`, true, id);
+    });
+
+    document.getElementById("openReceiverBtn").addEventListener("click", () => { document.getElementById("newReceiverForm").reset(); document.getElementById("newReceiverModal").style.display = "flex"; });
+    document.getElementById("closeReceiverBtn").addEventListener("click", () => { document.getElementById("newReceiverModal").style.display = "none"; });
+    document.getElementById("newReceiverForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const name = document.getElementById("recNameInput").value.trim();
+        await push(ref(db, "receiver_list"), { name, designation: document.getElementById("recDesignationInput").value.trim(), phone: document.getElementById("recPhoneInput").value.trim(), createdAt: new Date().toISOString() });
+        receiverInput.value = name; document.getElementById("newReceiverModal").style.display = "none"; showPopup("Success", `Receiver "${name}" saved.`);
+    });
+
+    document.getElementById("openEquipmentBtn").addEventListener("click", () => { document.getElementById("newEquipmentForm").reset(); document.getElementById("newEquipmentModal").style.display = "flex"; });
+    document.getElementById("closeEquipmentBtn").addEventListener("click", () => { document.getElementById("newEquipmentModal").style.display = "none"; });
+    document.getElementById("newEquipmentForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const payload = { code: toUpperClean(document.getElementById("eqpCodeInput").value).trim(), name: toUpperClean(document.getElementById("eqpNameInput").value).trim(), model: toUpperClean(document.getElementById("eqpModelInput").value).trim(), createdAt: new Date().toISOString() };
+        await push(ref(db, "equipment_list"), payload); document.getElementById("newEquipmentModal").style.display = "none"; showPopup("Success", `Equipment "${formatEquipmentLabel(payload)}" saved.`);
+    });
+
+    document.getElementById("excelTriggerBtn").addEventListener("click", () => document.getElementById("excelFileInput").click());
+    document.getElementById("excelFileInput").addEventListener("change", (e) => {
+        const file = e.target.files[0]; if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (evt) => {
+            const wb = XLSX.read(new Uint8Array(evt.target.result), { type: "array" });
+            const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" });
+            tbody.innerHTML = "";
+            rows.forEach(r => {
+                const itemName = String(r.Item || r["Item Name"] || "").trim(), quantity = r.Quanty ?? r.Quantity ?? "";
+                if (itemName || quantity !== "") addNewRow({ itemName, quantity, unit: String(r.Unit || "").trim(), equipment: validateAgainstDatabase(r.Equipment || "", "equipment").value, hrMeter: String(r["Hr meter"] || r.HrMeter || "").trim(), erpIssue: String(r["ERP Issue"] || r.ErpIssue || "").trim(), oldReturnQty: String(r["OLD Return Qty"] ?? r["Old Return Qty"] ?? r.oldReturnQty ?? "").trim(), remarks: String(r.Remarks || "").trim() });
+            });
+            if (!tbody.rows.length) addNewRow(); e.target.value = "";
+        };
+        reader.readAsArrayBuffer(file);
+    });
+
+    document.getElementById("saveBtn").addEventListener("click", async function() {
+        clearIfUnlisted(receiverInput, "receiver");
+        if (!entryDate.value.trim() || !entryIndent.value.trim() || !receiverInput.value.trim()) return showPopup("Missing Header Info", "Date, Indent, এবং Receiver দিন!", false);
+        const isEditMode = Boolean(editingIssueId), origMap = {};
+        if (isEditMode) originalIssueItems.forEach(it => { if (it.firebaseKey) origMap[it.firebaseKey] = (origMap[it.firebaseKey] || 0) + it.quantity; });
+        const itemsToIssue = [];
+        for (let i = 0; i < tbody.rows.length; i++) {
+            const tr = tbody.rows[i], itemName = tr.querySelector(".item-input").value.trim(), qtyVal = parseFloat(tr.querySelector(".qty-input").value);
+            const oldReturnRaw = tr.querySelector(".old-ret-input").value.trim(), oldReturnQty = oldReturnRaw === "" ? 0 : (parseFloat(oldReturnRaw) || 0);
+            const eqpInp = tr.querySelector(".eqp-input"); clearIfUnlisted(eqpInp, "equipment");
+            const equipment = eqpInp.value.trim(), hrMeter = tr.querySelector(".hr-input").value.trim(), erpIssue = tr.querySelector(".erp-input").value.trim(), remarks = tr.querySelector(".rem-input").value.trim();
+            if (!itemName && !tr.querySelector(".qty-input").value.trim() && !equipment && !hrMeter && !erpIssue && !oldReturnRaw && !remarks) continue;
+            const matched = productDatabase.find(p => p.name.toLowerCase() === itemName.toLowerCase());
+            if (!matched || Number.isNaN(qtyVal) || qtyVal <= 0 || oldReturnQty < 0) return showPopup("Validation Error", `Row #${i + 1} চেক করুন`, false);
+            if (qtyVal > matched.stock + (isEditMode ? (origMap[matched.firebaseKey] || 0) : 0)) return showPopup("Validation Error", `Row #${i + 1}: Stock exceeded`, false);
+            itemsToIssue.push({ firebaseKey: matched.firebaseKey, itemName: matched.name, quantity: qtyVal, unit: tr.querySelector(".unit-input").value.trim() || matched.unit, equipment, hrMeter, erpIssue, oldReturnQty, remarks });
+        }
+        if (!itemsToIssue.length) return showPopup("Empty Table", "অন্তত একটি Item দিন!", false);
+        this.disabled = true;
+        try {
+            const issueNumber = isEditMode ? editingIssueId : await generateDynamicYearlyIssueNo();
+            const payload = { firebaseId: issueNumber, issueNo: issueNumber, date: entryDate.value.trim(), indent: entryIndent.value.trim(), receiver: receiverInput.value.trim(), updatedAt: new Date().toISOString() };
+            if (!isEditMode) payload.createdAt = new Date().toISOString();
+            itemsToIssue.forEach((it, idx) => { const n = idx + 1; payload[`itemName_${n}`] = it.itemName; payload[`quantity_${n}`] = it.quantity; payload[`unit_${n}`] = it.unit; payload[`equipment_${n}`] = it.equipment; payload[`hrMeter_${n}`] = it.hrMeter; payload[`erpIssue_${n}`] = it.erpIssue; payload[`oldReturnQty_${n}`] = it.oldReturnQty; payload[`remarks_${n}`] = it.remarks; });
+            await set(ref(db, `stock_issue/${issueNumber}`), payload);
+            const deltaMap = {};
+            if (isEditMode) originalIssueItems.forEach(it => { if (it.firebaseKey) deltaMap[it.firebaseKey] = (deltaMap[it.firebaseKey] || 0) + it.quantity; });
+            itemsToIssue.forEach(it => { deltaMap[it.firebaseKey] = (deltaMap[it.firebaseKey] || 0) - it.quantity; });
+            for (const [k, delta] of Object.entries(deltaMap)) if (delta !== 0) await runTransaction(ref(db, `stock_summary/${k}`), cur => cur ? { ...cur, stock: Math.max(0, (parseFloat(cur.stock) || 0) + delta) } : cur);
+            resetForm();
+            if (!isEditMode) showPopup("Issue Posted", `ID: ${issueNumber}`, true, issueNumber);
+        } catch (err) { showPopup("Submission Error", err.message, false); }
+        finally { this.disabled = false; }
+    });
+
+    const logoutBtn = document.getElementById("logout-btn");
+    logoutBtn.addEventListener("click", async () => { logoutBtn.disabled = true; try { await logoutUser(); } catch { logoutBtn.disabled = false; } });
+
+    requireAuth({
+        onReady: async (user) => {
+            document.getElementById("user-email").textContent = user.email || "";
+            document.getElementById("app").style.display = "block";
+            if (moduleStarted) return;
+            moduleStarted = true;
+            listenToLists();
+            await fetchAvailableStock();
+            await fetchIssueHistoryList();
+            addNewRow();
+        }
+    });
+</script>
+</body>
+</html>
+```[cite: 6]
