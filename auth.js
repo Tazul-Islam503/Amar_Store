@@ -5,9 +5,7 @@ import {
   signInWithEmailAndPassword,
   signOut
 } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js";
-import { getDatabase } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
-
-export const ADMIN_EMAIL = "tazul.max@gmail.com";
+import { getDatabase, get, ref } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
 
 export const firebaseConfig = {
   apiKey: "AIzaSyCQV_4nv_ohzevtZRxLj3Aq4kVafVEiLKw",
@@ -28,18 +26,26 @@ export function loginWithEmail(email, password) {
   return signInWithEmailAndPassword(auth, email.trim(), password);
 }
 
-export function requireAuth({ adminEmail = null, onReady } = {}) {
-  return onAuthStateChanged(auth, (user) => {
+export async function getUserRole(uid) {
+  if (!uid) return null;
+  try {
+    const snap = await get(ref(db, `roles/${uid}/role`));
+    return snap.exists() ? snap.val() : null;
+  } catch {
+    // Rules যদি roles রিড না দেয়, তবুও পেজ ক্র্যাশ করবে না; আসল চেক Rules-েই হবে
+    return null;
+  }
+}
+
+export function requireAuth({ onReady } = {}) {
+  return onAuthStateChanged(auth, async (user) => {
     if (!user) {
       window.location.replace("index.html");
       return;
     }
-    if (adminEmail && user.email !== adminEmail) {
-      window.location.replace("dashboard.html");
-      return;
-    }
+    const role = await getUserRole(user.uid);
     if (typeof onReady === "function") {
-      onReady(user, auth, db);
+      onReady(user, auth, db, role);
     }
   });
 }
