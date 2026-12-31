@@ -62,7 +62,13 @@
                 await loginWithEmail(email, password);
                 window.location.replace("dashboard.html");
             } catch (err) {
-                errorBox.textContent = "Failed To Login!";
+                const code = err?.code || "";
+                const msg = code === "auth/too-many-requests"
+                    ? "Too many attempts. Please try again later."
+                    : code === "auth/network-request-failed"
+                        ? "Network error. Check your internet connection."
+                        : "Failed To Login! Check email or password.";
+                errorBox.textContent = msg;
                 errorBox.classList.remove("hidden");
                 loginBtn.disabled = false;
                 loginBtn.textContent = "Login";
