@@ -39,7 +39,8 @@
         input { width: 100%; padding: 6px; box-sizing: border-box; border: 1px solid #ccc; border-radius: 4px; font-size: 13px; }
         input.eqp-uppercase { text-transform: uppercase; }
         input.readonly-input { background-color: #e9ecef; cursor: not-allowed; font-weight: bold; }
-        .suggestions-box { position: absolute; left: 0; right: 0; top: 100%; background: #fff; border: 1px solid #007bff; border-top: none; max-height: 300px; overflow-y: auto; z-index: 999999; list-style: none; padding: 0; margin: 0; box-shadow: 0 10px 25px rgba(0,0,0,0.3); text-align: left; }
+        .suggestions-box { display: none; position: absolute; left: 0; right: 0; top: 100%; background: #fff; border: 1px solid #007bff; border-top: none; max-height: 300px; overflow-y: auto; z-index: 999999; list-style: none; padding: 0; margin: 0; box-shadow: 0 10px 25px rgba(0,0,0,0.3); text-align: left; }
+        .suggestions-box.open { display: block; }
         .suggestions-box li { padding: 10px 12px; cursor: pointer; border-bottom: 1px solid #eee; font-size: 13px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
         .suggestions-box li.active, .suggestions-box li:hover { background-color: #007bff; color: white; }
         .stock-tag { font-size: 11px; background: #28a745; color: #fff; padding: 2px 6px; border-radius: 10px; white-space: nowrap; }
@@ -209,41 +210,90 @@
     }
     document.getElementById("popupOkBtn").addEventListener("click", () => { document.getElementById("customPopupOverlay").style.display = "none"; });
 
-    function attachDropdownKeyboard(inputEl, listEl, getItems, renderItem, onPick) {
+    function attachDropdownKeyboard(inputEl, listEl, getItems, renderItem, onPick, options = {}) {
         let activeIdx = 0;
+        let picking = false;
+
+        const close = () => {
+            listEl.classList.remove("open");
+            listEl.innerHTML = "";
+            activeIdx = 0;
+        };
+
         const open = () => {
             const items = getItems();
             listEl.innerHTML = "";
-            if (!items.length) return;
+            if (!items.length) {
+                listEl.classList.remove("open");
+                return;
+            }
             activeIdx = 0;
             items.forEach((it, idx) => {
                 const li = document.createElement("li");
                 if (idx === 0) li.classList.add("active");
                 li.innerHTML = renderItem(it);
-                li.addEventListener("mousedown", (e) => { e.preventDefault(); onPick(it); listEl.innerHTML = ""; });
+                li.addEventListener("mouseenter", () => {
+                    listEl.querySelectorAll("li").forEach((el, i) => el.classList.toggle("active", i === idx));
+                    activeIdx = idx;
+                });
+                li.addEventListener("mousedown", (e) => {
+                    e.preventDefault();
+                    picking = true;
+                    onPick(it);
+                    close();
+                    setTimeout(() => { picking = false; }, 0);
+                });
                 listEl.appendChild(li);
             });
+            listEl.classList.add("open");
         };
-        const move = (d) => {
+
+        const move = (delta) => {
             const lis = listEl.querySelectorAll("li");
             if (!lis.length) return false;
+            if (!listEl.classList.contains("open")) {
+                open();
+                return true;
+            }
             lis[activeIdx]?.classList.remove("active");
-            activeIdx = (activeIdx + d + lis.length) % lis.length;
-            lis[activeIdx]?.classList.add("active");
-            lis[activeIdx]?.scrollIntoView({ block: "nearest" });
+            activeIdx = (activeIdx + delta + lis.length) % lis.length;
+            const target = lis[activeIdx];
+            target?.classList.add("active");
+            target?.scrollIntoView({ block: "nearest" });
             return true;
         };
+
         inputEl.addEventListener("focus", open);
-        inputEl.addEventListener("input", open);
-        inputEl.addEventListener("keydown", (e) => {
-            if (e.key === "ArrowDown") { e.preventDefault(); move(1); }
-            else if (e.key === "ArrowUp") { e.preventDefault(); move(-1); }
-            else if (e.key === "Enter" && listEl.querySelectorAll("li").length) {
-                e.preventDefault();
-                listEl.querySelectorAll("li")[activeIdx]?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
-            } else if (e.key === "Escape") listEl.innerHTML = "";
+        inputEl.addEventListener("input", () => {
+            if (options.uppercase) inputEl.value = toUpperClean(inputEl.value);
+            open();
         });
-        inputEl.addEventListener("blur", () => setTimeout(() => { listEl.innerHTML = ""; }, 150));
+        inputEl.addEventListener("keydown", (e) => {
+            if (e.key === "ArrowDown") {
+                e.preventDefault();
+                move(1);
+            } else if (e.key === "ArrowUp") {
+                e.preventDefault();
+                move(-1);
+            } else if (e.key === "Enter" && listEl.classList.contains("open")) {
+                const lis = listEl.querySelectorAll("li");
+                if (lis.length) {
+                    e.preventDefault();
+                    picking = true;
+                    lis[activeIdx]?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+                    setTimeout(() => { picking = false; }, 0);
+                }
+            } else if (e.key === "Escape") {
+                close();
+            }
+        });
+        inputEl.addEventListener("blur", () => {
+            setTimeout(() => {
+                if (picking) return;
+                close();
+                if (typeof options.onBlurValidate === "function") options.onBlurValidate();
+            }, 140);
+        });
     }
 
     function validateAgainstDatabase(rawValue, type) {
@@ -262,6 +312,71 @@
         if (!v) return;
         const check = validateAgainstDatabase(v, type);
         inputEl.value = check.valid ? check.value : "";
+    }
+
+    function readRowData(tr) {
+        return {
+            itemName: tr.querySelector(".item-input").value.trim(),
+            quantity: tr.querySelector(".qty-input").value,
+            unit: tr.querySelector(".unit-input").value.trim(),
+            equipment: tr.querySelector(".eqp-input").value.trim(),
+            hrMeter: tr.querySelector(".hr-input").value.trim(),
+            erpIssue: tr.querySelector(".erp-input").value.trim(),
+            oldReturnQty: tr.querySelector(".old-ret-input").value.trim(),
+            remarks: tr.querySelector(".rem-input").value.trim()
+        };
+    }
+
+    function writeRowCarryData(tr, data) {
+        tr.querySelector(".eqp-input").value = data.equipment || "";
+        tr.querySelector(".hr-input").value = data.hrMeter || "";
+        tr.querySelector(".erp-input").value = data.erpIssue || "";
+        tr.querySelector(".old-ret-input").value = data.oldReturnQty || "";
+        tr.querySelector(".rem-input").value = data.remarks || "";
+    }
+
+    // Equipment already থাকলে নিচে নতুন রো ইনসার্ট করে বাকি রো-এর ডেটা নিচে কপি/শিফট করে
+    function insertRowBelowWithCarry(currentTr, carryData) {
+        const currentIdx = Array.from(tbody.rows).indexOf(currentTr);
+        const nextIdx = currentIdx + 1;
+
+        // নিচের রো-গুলোতে যদি already ডেটা থাকে তবে একধাপ নিচে শিফট করুন
+        if (nextIdx < tbody.rows.length) {
+            const existingRowsData = Array.from(tbody.rows).slice(nextIdx).map(readRowData);
+            const hasAnyInNext = existingRowsData.some(d =>
+                d.itemName || d.quantity || d.equipment || d.hrMeter || d.erpIssue || d.oldReturnQty || d.remarks
+            );
+            if (hasAnyInNext) {
+                const tailTr = addNewRow(null, tbody.rows.length);
+                for (let i = tbody.rows.length - 1; i > nextIdx; i--) {
+                    const prevData = readRowData(tbody.rows[i - 1]);
+                    const currTr = tbody.rows[i];
+                    currTr.querySelector(".item-input").value = prevData.itemName;
+                    currTr.querySelector(".qty-input").value = prevData.quantity;
+                    currTr.querySelector(".unit-input").value = prevData.unit;
+                    writeRowCarryData(currTr, prevData);
+                }
+                const targetTr = tbody.rows[nextIdx];
+                targetTr.querySelector(".item-input").value = "";
+                targetTr.querySelector(".qty-input").value = "";
+                targetTr.querySelector(".unit-input").value = "";
+                writeRowCarryData(targetTr, carryData);
+                updateRowNumbers();
+                return targetTr;
+            }
+        }
+
+        const newTr = addNewRow({
+            itemName: "",
+            quantity: "",
+            unit: "",
+            equipment: carryData.equipment || "",
+            hrMeter: carryData.hrMeter || "",
+            erpIssue: carryData.erpIssue || "",
+            oldReturnQty: carryData.oldReturnQty || "",
+            remarks: carryData.remarks || ""
+        }, nextIdx);
+        return newTr;
     }
 
     async function fetchAvailableStock() {
@@ -299,13 +414,15 @@
         receiverInput, receiverSuggestions,
         () => { const q = receiverInput.value.trim().toLowerCase(); return receiverDatabase.filter(r => !q || r.name.toLowerCase().includes(q)).slice(0, 15); },
         (r) => `<span>${r.name}</span><span class="receiver-meta">${[r.designation, r.phone].filter(Boolean).join(" • ")}</span>`,
-        (r) => { receiverInput.value = r.name; }
+        (r) => { receiverInput.value = r.name; entryIndent.focus(); },
+        { onBlurValidate: () => clearIfUnlisted(receiverInput, "receiver") }
     );
     attachDropdownKeyboard(
         editIssueIdInput, editIssueSuggestions,
         () => { const q = editIssueIdInput.value.trim().toLowerCase(); return issueHistoryList.filter(i => !q || i.issueNo.toLowerCase().includes(q) || i.receiver.toLowerCase().includes(q)).slice(0, 30); },
         (i) => `<span style="font-weight:600;">${i.issueNo}</span><span class="receiver-meta">${[i.date, i.receiver].filter(Boolean).join(" • ")}</span>`,
-        (i) => { editIssueIdInput.value = i.issueNo; }
+        (i) => { editIssueIdInput.value = i.issueNo; },
+        { uppercase: true }
     );
 
     function updateRowNumbers() { Array.from(tbody.rows).forEach((row, i) => { row.querySelector(".sl-cell").textContent = i + 1; }); }
@@ -327,22 +444,54 @@
         if (typeof insertAtIndex === "number" && insertAtIndex < tbody.rows.length) tbody.insertBefore(tr, tbody.rows[insertAtIndex]);
         else tbody.appendChild(tr);
 
-        const itemInput = tr.querySelector(".item-input"), unitInput = tr.querySelector(".unit-input"), eqpInput = tr.querySelector(".eqp-input");
+        const itemInput = tr.querySelector(".item-input");
+        const qtyInput = tr.querySelector(".qty-input");
+        const unitInput = tr.querySelector(".unit-input");
+        const eqpInput = tr.querySelector(".eqp-input");
+
         attachDropdownKeyboard(
             itemInput, itemInput.nextElementSibling,
             () => { const q = itemInput.value.trim().toLowerCase(); return productDatabase.filter(p => p.stock > 0 && (!q || p.name.toLowerCase().includes(q))).slice(0, 20); },
             (p) => `<span>${p.name}</span><span class="stock-tag">Stock: ${formatStockValue(p.stock)} ${p.unit}</span>`,
-            (p) => { itemInput.value = p.name; unitInput.value = p.unit; tr.querySelector(".qty-input").focus(); }
+            (p) => {
+                itemInput.value = p.name;
+                unitInput.value = p.unit;
+                qtyInput.focus();
+                qtyInput.select?.();
+            }
         );
+
         attachDropdownKeyboard(
             eqpInput, eqpInput.nextElementSibling,
             () => { const q = toUpperClean(eqpInput.value).trim().toLowerCase(); return equipmentDatabase.filter(eq => !q || formatEquipmentLabel(eq).toLowerCase().includes(q)).slice(0, 20); },
             (eq) => `<span>${formatEquipmentLabel(eq)}</span>`,
-            (eq) => { eqpInput.value = formatEquipmentLabel(eq); }
+            (eq) => {
+                const hadExistingEqp = Boolean(eqpInput.value.trim());
+                const label = formatEquipmentLabel(eq);
+                eqpInput.value = label;
+                if (hadExistingEqp) {
+                    const carry = readRowData(tr);
+                    const newTr = insertRowBelowWithCarry(tr, carry);
+                    newTr.querySelector(".item-input").focus();
+                } else {
+                    tr.querySelector(".hr-input").focus();
+                }
+            },
+            {
+                uppercase: true,
+                onBlurValidate: () => clearIfUnlisted(eqpInput, "equipment")
+            }
         );
-        eqpInput.addEventListener("blur", () => setTimeout(() => clearIfUnlisted(eqpInput, "equipment"), 160));
-        tr.querySelector(".add-row-btn").addEventListener("click", () => addNewRow(null, Array.from(tbody.rows).indexOf(tr) + 1).querySelector(".item-input").focus());
-        tr.querySelector(".delete-btn").addEventListener("click", () => { if (tbody.rows.length > 1) { tr.remove(); updateRowNumbers(); } else tr.querySelectorAll("input").forEach(i => i.value = ""); });
+
+        tr.querySelector(".add-row-btn").addEventListener("click", () => {
+            const carry = readRowData(tr);
+            const newTr = insertRowBelowWithCarry(tr, carry);
+            newTr.querySelector(".item-input").focus();
+        });
+        tr.querySelector(".delete-btn").addEventListener("click", () => {
+            if (tbody.rows.length > 1) { tr.remove(); updateRowNumbers(); }
+            else tr.querySelectorAll("input").forEach(i => i.value = "");
+        });
         updateRowNumbers();
         return tr;
     }
