@@ -181,7 +181,7 @@
 
 <script type="module">
     import { ref, onValue, get, set, push, remove, runTransaction } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
-    import { db, requireAuth, logoutUser } from "./auth_2.js";
+    import { db, requireAuth, logoutUser } from "./auth.js";
 
     let productDatabase = [], receiverDatabase = [], equipmentDatabase = [], issueHistoryList = [];
     let editingIssueId = null, originalIssueItems = [], moduleStarted = false;
