@@ -338,14 +338,20 @@
         };
     }
 
-    function writeRightColumns(tr, data) {
-        tr.querySelector(".hr-input").value = data.hrMeter || "";
-        tr.querySelector(".erp-input").value = data.erpIssue || "";
-        tr.querySelector(".old-ret-input").value = data.oldReturnQty || "";
-        tr.querySelector(".rem-input").value = data.remarks || "";
+    // শুধুমাত্র বর্তমান ফর্মের অন্যান্য রো থেকে ওই Equipment-এর HR meter খোঁজে
+    function findFormHrMeter(eqLabel, excludeTr = null) {
+        const key = toUpperClean(eqLabel).trim();
+        if (!key) return "";
+        for (const tr of Array.from(tbody.rows)) {
+            if (tr === excludeTr) continue;
+            const eq = toUpperClean(tr.querySelector(".eqp-input").value).trim();
+            const hr = tr.querySelector(".hr-input").value.trim();
+            if (eq === key && hr) return hr;
+        }
+        return "";
     }
 
-    // Condition 1: Equipment থাকলে ডানের কলাম (oldReturnQty বাদে) কপি/ক্যারি করে নতুন রো ইনসার্ট
+    // Equipment থাকলে নতুন রো ইনসার্ট/তৈরি করার সময় HR, ERP, Remarks নিচে ক্যারি (oldReturnQty বাদে)
     function insertNewRowBelow(currentTr, carryRightColumns = false) {
         const currentIdx = Array.from(tbody.rows).indexOf(currentTr);
         const nextIdx = currentIdx + 1;
@@ -366,18 +372,6 @@
             : { itemName: "", quantity: "", unit: "", equipment: "", hrMeter: "", erpIssue: "", oldReturnQty: "", remarks: "" };
 
         return addNewRow(nextPayload, nextIdx);
-    }
-
-    function findFormHrMeter(eqLabel, excludeTr = null) {
-        const key = toUpperClean(eqLabel).trim();
-        if (!key) return "";
-        for (const tr of Array.from(tbody.rows)) {
-            if (tr === excludeTr) continue;
-            const eq = toUpperClean(tr.querySelector(".eqp-input").value).trim();
-            const hr = tr.querySelector(".hr-input").value.trim();
-            if (eq === key && hr) return hr;
-        }
-        return "";
     }
 
     async function fetchAvailableStock() {
@@ -460,7 +454,7 @@
         const oldRetInput = tr.querySelector(".old-ret-input");
         const remInput = tr.querySelector(".rem-input");
 
-        let itemSelectedInRow = Boolean(itemData?.itemName);
+        let selectedEquipment = toUpperClean(itemData?.equipment || "").trim();
 
         attachDropdownKeyboard(
             itemInput, itemInput.nextElementSibling,
@@ -469,7 +463,6 @@
             (p) => {
                 itemInput.value = p.name;
                 unitInput.value = p.unit;
-                itemSelectedInRow = true;
                 qtyInput.focus();
                 qtyInput.select?.();
             },
@@ -497,20 +490,16 @@
             (eq) => `<span>${formatEquipmentLabel(eq)}</span>`,
             (eq) => {
                 const newLabel = formatEquipmentLabel(eq);
-                const prevLabel = toUpperClean(eqpInput.value).trim();
-                const isSameEquipment = Boolean(prevLabel) && prevLabel === newLabel;
+                const isSameEquipment = Boolean(selectedEquipment) && selectedEquipment === newLabel;
                 const formHr = findFormHrMeter(newLabel, tr);
 
                 eqpInput.value = newLabel;
+                selectedEquipment = newLabel;
 
-                // Condition 2: Item সিলেক্ট করার পর নতুন Equipment সিলেক্ট করলে ডানের ডেটা ব্ল্যাঙ্ক
-                if (itemSelectedInRow && !isSameEquipment) {
-                    writeRightColumns(tr, {
-                        hrMeter: formHr,
-                        erpIssue: "",
-                        oldReturnQty: "",
-                        remarks: ""
-                    });
+                if (!isSameEquipment) {
+                    // নতুন Equipment সিলেক্ট করলে HR ও Old Return Qty ব্ল্যাঙ্ক হবে; ফর্মে আগে থাকলে HR লোড হবে
+                    hrInput.value = formHr || "";
+                    oldRetInput.value = "";
                 } else if (formHr && !hrInput.value.trim()) {
                     hrInput.value = formHr;
                 }
@@ -523,10 +512,20 @@
                 onEnterWhenClosed: () => { hrInput.focus(); hrInput.select?.(); },
                 onBlurValidate: () => {
                     clearIfUnlisted(eqpInput, "equipment");
-                    const formHr = findFormHrMeter(eqpInput.value, tr);
-                    if (formHr && !hrInput.value.trim()) {
-                        hrInput.value = formHr;
+                    const cleanEqp = toUpperClean(eqpInput.value).trim();
+                    if (!cleanEqp) {
+                        selectedEquipment = "";
+                        return;
                     }
+                    if (selectedEquipment && selectedEquipment !== cleanEqp) {
+                        const formHr = findFormHrMeter(cleanEqp, tr);
+                        hrInput.value = formHr || "";
+                        oldRetInput.value = "";
+                    } else {
+                        const formHr = findFormHrMeter(cleanEqp, tr);
+                        if (formHr && !hrInput.value.trim()) hrInput.value = formHr;
+                    }
+                    selectedEquipment = cleanEqp;
                 }
             }
         );
