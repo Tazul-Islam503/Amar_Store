@@ -327,56 +327,54 @@
         };
     }
 
-    function writeRowCarryData(tr, data) {
-        tr.querySelector(".eqp-input").value = data.equipment || "";
+    function writeRowRightSideData(tr, data) {
         tr.querySelector(".hr-input").value = data.hrMeter || "";
         tr.querySelector(".erp-input").value = data.erpIssue || "";
         tr.querySelector(".old-ret-input").value = data.oldReturnQty || "";
         tr.querySelector(".rem-input").value = data.remarks || "";
     }
 
-    // Equipment already থাকলে নিচে নতুন রো ইনসার্ট করে বাকি রো-এর ডেটা নিচে কপি/শিফট করে
-    function insertRowBelowWithCarry(currentTr, carryData) {
+    function insertRowBelowWithData(currentTr, rowPayload) {
         const currentIdx = Array.from(tbody.rows).indexOf(currentTr);
         const nextIdx = currentIdx + 1;
 
-        // নিচের রো-গুলোতে যদি already ডেটা থাকে তবে একধাপ নিচে শিফট করুন
         if (nextIdx < tbody.rows.length) {
             const existingRowsData = Array.from(tbody.rows).slice(nextIdx).map(readRowData);
             const hasAnyInNext = existingRowsData.some(d =>
                 d.itemName || d.quantity || d.equipment || d.hrMeter || d.erpIssue || d.oldReturnQty || d.remarks
             );
             if (hasAnyInNext) {
-                const tailTr = addNewRow(null, tbody.rows.length);
+                addNewRow(null, tbody.rows.length);
                 for (let i = tbody.rows.length - 1; i > nextIdx; i--) {
                     const prevData = readRowData(tbody.rows[i - 1]);
                     const currTr = tbody.rows[i];
                     currTr.querySelector(".item-input").value = prevData.itemName;
                     currTr.querySelector(".qty-input").value = prevData.quantity;
                     currTr.querySelector(".unit-input").value = prevData.unit;
-                    writeRowCarryData(currTr, prevData);
+                    currTr.querySelector(".eqp-input").value = prevData.equipment;
+                    writeRowRightSideData(currTr, prevData);
                 }
                 const targetTr = tbody.rows[nextIdx];
                 targetTr.querySelector(".item-input").value = "";
                 targetTr.querySelector(".qty-input").value = "";
                 targetTr.querySelector(".unit-input").value = "";
-                writeRowCarryData(targetTr, carryData);
+                targetTr.querySelector(".eqp-input").value = rowPayload.equipment || "";
+                writeRowRightSideData(targetTr, rowPayload);
                 updateRowNumbers();
                 return targetTr;
             }
         }
 
-        const newTr = addNewRow({
+        return addNewRow({
             itemName: "",
             quantity: "",
             unit: "",
-            equipment: carryData.equipment || "",
-            hrMeter: carryData.hrMeter || "",
-            erpIssue: carryData.erpIssue || "",
-            oldReturnQty: carryData.oldReturnQty || "",
-            remarks: carryData.remarks || ""
+            equipment: rowPayload.equipment || "",
+            hrMeter: rowPayload.hrMeter || "",
+            erpIssue: rowPayload.erpIssue || "",
+            oldReturnQty: rowPayload.oldReturnQty || "",
+            remarks: rowPayload.remarks || ""
         }, nextIdx);
-        return newTr;
     }
 
     async function fetchAvailableStock() {
@@ -414,7 +412,11 @@
         receiverInput, receiverSuggestions,
         () => { const q = receiverInput.value.trim().toLowerCase(); return receiverDatabase.filter(r => !q || r.name.toLowerCase().includes(q)).slice(0, 15); },
         (r) => `<span>${r.name}</span><span class="receiver-meta">${[r.designation, r.phone].filter(Boolean).join(" • ")}</span>`,
-        (r) => { receiverInput.value = r.name; entryIndent.focus(); },
+        (r) => {
+            receiverInput.value = r.name;
+            const firstItem = tbody.querySelector(".item-input");
+            if (firstItem) { firstItem.focus(); firstItem.select?.(); }
+        },
         { onBlurValidate: () => clearIfUnlisted(receiverInput, "receiver") }
     );
     attachDropdownKeyboard(
@@ -461,19 +463,46 @@
             }
         );
 
+        qtyInput.addEventListener("keydown", (e) => {
+            if (e.key === "Enter") {
+                e.preventDefault();
+                const currentData = readRowData(tr);
+                if (currentData.equipment) {
+                    const nextTr = insertRowBelowWithData(tr, currentData);
+                    nextTr.querySelector(".item-input").focus();
+                } else {
+                    eqpInput.focus();
+                    eqpInput.select?.();
+                }
+            }
+        });
+
         attachDropdownKeyboard(
             eqpInput, eqpInput.nextElementSibling,
             () => { const q = toUpperClean(eqpInput.value).trim().toLowerCase(); return equipmentDatabase.filter(eq => !q || formatEquipmentLabel(eq).toLowerCase().includes(q)).slice(0, 20); },
             (eq) => `<span>${formatEquipmentLabel(eq)}</span>`,
             (eq) => {
-                const hadExistingEqp = Boolean(eqpInput.value.trim());
-                const label = formatEquipmentLabel(eq);
-                eqpInput.value = label;
-                if (hadExistingEqp) {
-                    const carry = readRowData(tr);
-                    const newTr = insertRowBelowWithCarry(tr, carry);
-                    newTr.querySelector(".item-input").focus();
+                const newLabel = formatEquipmentLabel(eq);
+                const prevLabel = eqpInput.value.trim();
+                const isSameEquipment = Boolean(prevLabel) && prevLabel.toUpperCase() === newLabel.toUpperCase();
+                const currentData = readRowData(tr);
+
+                eqpInput.value = newLabel;
+
+                if (isSameEquipment) {
+                    const nextTr = insertRowBelowWithData(tr, currentData);
+                    nextTr.querySelector(".item-input").focus();
+                } else if (prevLabel) {
+                    const nextTr = insertRowBelowWithData(tr, {
+                        equipment: newLabel,
+                        hrMeter: "",
+                        erpIssue: "",
+                        oldReturnQty: "",
+                        remarks: ""
+                    });
+                    nextTr.querySelector(".item-input").focus();
                 } else {
+                    writeRowRightSideData(tr, { hrMeter: "", erpIssue: "", oldReturnQty: "", remarks: "" });
                     tr.querySelector(".hr-input").focus();
                 }
             },
@@ -485,7 +514,7 @@
 
         tr.querySelector(".add-row-btn").addEventListener("click", () => {
             const carry = readRowData(tr);
-            const newTr = insertRowBelowWithCarry(tr, carry);
+            const newTr = insertRowBelowWithData(tr, carry);
             newTr.querySelector(".item-input").focus();
         });
         tr.querySelector(".delete-btn").addEventListener("click", () => {
