@@ -439,6 +439,13 @@
     .btn-reset:hover:not(:disabled) {
       background-color: #dc2626;
     }
+    .btn-logout {
+      background-color: #dc2626;
+      color: #ffffff;
+    }
+    .btn-logout:hover:not(:disabled) {
+      background-color: #b91c1c;
+    }
     .pagination-bar {
       display: flex;
       flex-wrap: wrap;
@@ -551,6 +558,10 @@
     .back-wrap {
       max-width: 1520px;
       margin: 16px auto 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
     }
     .back-btn {
       display: inline-flex;
@@ -575,7 +586,10 @@
 <div class="container">
   <div class="header-bar">
     <h2>Opening Stock Receive</h2>
-    <span id="pendingBadge" class="pending-badge">Pending: <strong id="pendingCount">0</strong></span>
+    <div class="controls">
+      <span class="badge" id="userBadge">Checking auth...</span>
+      <span id="pendingBadge" class="pending-badge">Pending: <strong id="pendingCount">0</strong></span>
+    </div>
   </div>
 
   <div class="top-fields">
@@ -631,7 +645,7 @@
     <table id="historyTable">
       <thead id="historyHead"></thead>
       <tbody id="historyBody">
-        <tr><td class="status-msg">Loading data from Firebase...</td></tr>
+        <tr><td class="status-msg">Checking authentication...</td></tr>
       </tbody>
     </table>
   </div>
@@ -658,25 +672,14 @@
   <a href="index.html" class="back-btn" id="back">
     <i class="fa-solid fa-chart-pie"></i> Back
   </a>
+  <button type="button" class="btn-logout" id="logoutBtn">
+    <i class="fa-solid fa-right-from-bracket"></i> Logout
+  </button>
 </div>
 
 <script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-  import { getDatabase, ref, onValue, get, set, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-
-  const firebaseConfig = {
-    apiKey: "AIzaSyCQV_4nv_ohzevtZRxLj3Aq4kVafVEiLKw",
-    authDomain: "tazul503.firebaseapp.com",
-    databaseURL: "https://tazul503-default-rtdb.asia-southeast1.firebasedatabase.app",
-    projectId: "tazul503",
-    storageBucket: "tazul503.firebasestorage.app",
-    messagingSenderId: "190926921011",
-    appId: "1:190926921011:web:77822854066e6a840f3246",
-    measurementId: "G-GNHSXE22TQ"
-  };
-
-  const app = initializeApp(firebaseConfig);
-  const db = getDatabase(app);
+  import { requireAuth, logoutUser } from "./auth.js";
+  import { ref, onValue, get, set, update } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
 
   const OPENING_NODE = "opening_stock";
   const STOCK_NODE = "stock_summary";
@@ -711,6 +714,8 @@
     "Remarks": "col-remarks"
   };
 
+  const userBadge = document.getElementById("userBadge");
+  const logoutBtn = document.getElementById("logoutBtn");
   const receiveDateInput = document.getElementById("receiveDate");
   const itemTableBody = document.getElementById("itemTableBody");
   const addRowBtn = document.getElementById("addRowBtn");
@@ -730,10 +735,13 @@
   const paginationControls = document.getElementById("paginationControls");
   const resetFiltersBtn = document.getElementById("resetFiltersBtn");
 
+  let currentDb = null;
+  let currentUser = null;
   let isFirebaseConnected = false;
-  onValue(ref(db, ".info/connected"), (snap) => {
-    isFirebaseConnected = Boolean(snap.val());
-  });
+  let listenersStarted = false;
+  let unsubConn = null;
+  let unsubStock = null;
+  let unsubOpening = null;
 
   function hasNetConnection() {
     return navigator.onLine && isFirebaseConnected;
@@ -749,9 +757,9 @@
   }
 
   // Maps & lists updated from `stock_summary`
-  let stockPairMap = new Map(); // "<itemLower>__<unitLower>" -> { key, name, unit, category, group, stock }
-  let stockFirstByItem = new Map(); // "<itemLower>" -> first matching record
-  let stockItemDropdownList = []; // Array of { value, unit, stock, category, group }
+  let stockPairMap = new Map();
+  let stockFirstByItem = new Map();
+  let stockItemDropdownList = [];
   let stockUnitNames = [];
   let stockCategoryNames = [];
   let stockGroupNames = [];
@@ -824,79 +832,6 @@
       || stockFirstByItem.get(cleanName)
       || null;
   }
-
-  // Listen to "stock_summary" node for Item (with Unit & Stock qty), Unit, Category, Group & Report Table updates
-  onValue(ref(db, STOCK_NODE), (snapshot) => {
-    const data = snapshot.val();
-    stockPairMap.clear();
-    stockFirstByItem.clear();
-
-    const unitSet = new Set();
-    const catMap = new Map();
-    const grpMap = new Map();
-
-    if (data && typeof data === "object") {
-      for (const [key, val] of Object.entries(data)) {
-        if (!val || typeof val !== "object") continue;
-
-        const name = String(val.name || "").trim().replace(/\s+/g, " ");
-        if (!name) continue;
-
-        const unit = String(val.unit || "").trim().replace(/\s+/g, " ");
-        const category = String(val.category || "").trim().replace(/\s+/g, " ");
-        const groupList = normalizeGroupList(val.group !== undefined ? val.group : val.groups);
-        const group = groupList.join(", ");
-        const stockVal = parseFloat(val.stock ?? 0) || 0;
-
-        if (unit) unitSet.add(unit);
-        if (category && !catMap.has(category.toLowerCase())) {
-          catMap.set(category.toLowerCase(), category);
-        }
-        groupList.forEach((g) => {
-          if (!grpMap.has(g.toLowerCase())) {
-            grpMap.set(g.toLowerCase(), g);
-          }
-        });
-
-        const pairKey = buildItemUnitKey(name, unit);
-        if (stockPairMap.has(pairKey)) {
-          const prev = stockPairMap.get(pairKey);
-          prev.stock = Number((prev.stock + stockVal).toFixed(4));
-          if (category) prev.category = category;
-          if (group) prev.group = group;
-        } else {
-          const rec = { key, name, unit, category, group, stock: stockVal };
-          stockPairMap.set(pairKey, rec);
-          const itemLower = name.toLowerCase();
-          if (!stockFirstByItem.has(itemLower)) {
-            stockFirstByItem.set(itemLower, rec);
-          }
-        }
-      }
-    }
-
-    stockItemDropdownList = Array.from(stockPairMap.values())
-      .map((rec) => ({
-        value: rec.name,
-        unit: rec.unit,
-        stock: rec.stock,
-        category: rec.category,
-        group: rec.group,
-        showMeta: true
-      }))
-      .sort((a, b) => a.value.localeCompare(b.value) || a.unit.localeCompare(b.unit));
-
-    stockUnitNames = Array.from(unitSet).sort((a, b) => a.localeCompare(b));
-    stockCategoryNames = Array.from(catMap.values()).sort((a, b) => a.localeCompare(b));
-    stockGroupNames = Array.from(grpMap.values()).sort((a, b) => a.localeCompare(b));
-
-    if (activeDropdown) {
-      renderDropdownOptions(activeDropdown.input.value);
-    }
-
-    // Refresh report table so Category & Group reflect latest stock_summary updates
-    rebuildHistoryFromRecords(rawOpeningRecords);
-  });
 
   // Horizontal Group Chip Helpers
   function getRowGroups(tr) {
@@ -1129,7 +1064,6 @@
     }
   });
 
-  // Closing dropdown immediately when focus moves to another input
   document.addEventListener("focusin", (e) => {
     const target = e.target;
     if (!activeDropdown) return;
@@ -1310,7 +1244,7 @@
     createRow(true);
   });
 
-  // Keyboard Navigation: Custom Dropdown + Category Row Insert + Horizontal Group Chips + Enter + Arrow Keys
+  // Keyboard Navigation
   document.addEventListener("keydown", (e) => {
     if (receivePopup.classList.contains("open")) {
       if (e.key === "Escape" || e.key === "Enter") {
@@ -1355,7 +1289,6 @@
         closeDropdown();
         if (onSelect) onSelect(chosenObj);
 
-        // If Category has data on Enter, insert a new row
         if (active.classList.contains("inp-category") && active.value.trim() !== "") {
           createRow(true);
           return;
@@ -1371,7 +1304,6 @@
       }
     }
 
-    // If Category has data when Enter is pressed, insert a new row
     if (active.classList.contains("inp-category") && e.key === "Enter") {
       e.preventDefault();
       closeDropdown();
@@ -1467,7 +1399,7 @@
     return cleanUnit ? `${cleanName}__${cleanUnit}` : cleanName;
   }
 
-  // Sequential submission queue: breaks immediately if offline, and waits for one submit to finish before next
+  // Sequential submission queue
   let isSubmittingActive = false;
   const submissionQueue = [];
 
@@ -1501,13 +1433,16 @@
     const job = submissionQueue[0];
 
     try {
+      if (!currentUser || !currentDb) {
+        throw new Error("Unauthorized session. Please sign in again.");
+      }
       if (!hasNetConnection()) {
         throw new Error("No internet connection. Submit broken.");
       }
 
       showStatus("Saving opening stock and updating category & group in stock_summary...", "info");
 
-      const openingSnap = await withTimeout(get(ref(db, OPENING_NODE)), 10000);
+      const openingSnap = await withTimeout(get(ref(currentDb, OPENING_NODE)), 10000);
       let maxId = START_NODE_ID - 1;
       if (openingSnap.exists()) {
         const existingData = openingSnap.val();
@@ -1520,11 +1455,11 @@
       }
       const saveId = String(maxId + 1);
 
-      // Category & Group are saved ONLY in stock_summary, not in opening_stock
       const flattenedPayload = {
         receiveNo: saveId,
         date: job.dateVal,
-        createdAt: Date.now()
+        createdAt: Date.now(),
+        createdBy: currentUser.uid
       };
 
       job.items.forEach((entry, idx) => {
@@ -1536,10 +1471,9 @@
         flattenedPayload[`remarks_${n}`] = entry.remarks;
       });
 
-      const stockSnap = await withTimeout(get(ref(db, STOCK_NODE)), 10000);
+      const stockSnap = await withTimeout(get(ref(currentDb, STOCK_NODE)), 10000);
       const currentStockData = stockSnap.exists() ? stockSnap.val() : {};
 
-      // Aggregate stock ONLY within (item + unit) pair
       const pairLookup = new Map();
       for (const [sKey, sVal] of Object.entries(currentStockData)) {
         if (!sVal || typeof sVal !== "object") continue;
@@ -1592,10 +1526,10 @@
         }
       }
 
-      await withTimeout(set(ref(db, `${OPENING_NODE}/${saveId}`), flattenedPayload), 10000);
+      await withTimeout(set(ref(currentDb, `${OPENING_NODE}/${saveId}`), flattenedPayload), 10000);
 
       if (Object.keys(stockUpdates).length > 0) {
-        await withTimeout(update(ref(db, STOCK_NODE), stockUpdates), 10000);
+        await withTimeout(update(ref(currentDb, STOCK_NODE), stockUpdates), 10000);
       }
 
       submissionQueue.shift();
@@ -1617,6 +1551,11 @@
   submitBtn.addEventListener("click", () => {
     clearStatus();
     closeDropdown();
+
+    if (!currentUser || !currentDb) {
+      showStatus("Unauthorized action. Please sign in again.", "error");
+      return;
+    }
 
     if (!hasNetConnection()) {
       showStatus("No internet connection! Submit broken.", "error");
@@ -1685,7 +1624,7 @@
   });
 
   // =========================================================================
-  // Opening Stock History Table (Date Descending, Filter Inputs, 100/Page)
+  // Opening Stock History Table
   // =========================================================================
   function parseDateValue(rawDate) {
     if (!rawDate && rawDate !== 0) return null;
@@ -1864,14 +1803,6 @@
     applyHistoryFilters();
   }
 
-  onValue(ref(db, OPENING_NODE), (snapshot) => {
-    rawOpeningRecords = snapshot.val();
-    rebuildHistoryFromRecords(rawOpeningRecords);
-  }, (error) => {
-    console.error("Firebase History Error:", error);
-    historyBody.innerHTML = `<tr><td colspan="${HISTORY_COLUMNS.length}" class="status-msg" style="color:#dc2626;">Error loading data: ${error.message}</td></tr>`;
-  });
-
   function applyHistoryFilters() {
     filteredHistoryRows = allHistoryRows.filter((row) => {
       return HISTORY_COLUMNS.every((col) => {
@@ -1999,6 +1930,119 @@
     document.querySelectorAll("#historyHead .col-filter").forEach((inp) => (inp.value = ""));
     currentPage = 1;
     applyHistoryFilters();
+  });
+
+  function startRealtimeListeners(db) {
+    if (listenersStarted) return;
+    listenersStarted = true;
+
+    historyBody.innerHTML = `<tr><td colspan="${HISTORY_COLUMNS.length}" class="status-msg">Loading data from Firebase...</td></tr>`;
+
+    unsubConn = onValue(ref(db, ".info/connected"), (snap) => {
+      isFirebaseConnected = Boolean(snap.val());
+    });
+
+    unsubStock = onValue(ref(db, STOCK_NODE), (snapshot) => {
+      const data = snapshot.val();
+      stockPairMap.clear();
+      stockFirstByItem.clear();
+
+      const unitSet = new Set();
+      const catMap = new Map();
+      const grpMap = new Map();
+
+      if (data && typeof data === "object") {
+        for (const [key, val] of Object.entries(data)) {
+          if (!val || typeof val !== "object") continue;
+
+          const name = String(val.name || "").trim().replace(/\s+/g, " ");
+          if (!name) continue;
+
+          const unit = String(val.unit || "").trim().replace(/\s+/g, " ");
+          const category = String(val.category || "").trim().replace(/\s+/g, " ");
+          const groupList = normalizeGroupList(val.group !== undefined ? val.group : val.groups);
+          const group = groupList.join(", ");
+          const stockVal = parseFloat(val.stock ?? 0) || 0;
+
+          if (unit) unitSet.add(unit);
+          if (category && !catMap.has(category.toLowerCase())) {
+            catMap.set(category.toLowerCase(), category);
+          }
+          groupList.forEach((g) => {
+            if (!grpMap.has(g.toLowerCase())) {
+              grpMap.set(g.toLowerCase(), g);
+            }
+          });
+
+          const pairKey = buildItemUnitKey(name, unit);
+          if (stockPairMap.has(pairKey)) {
+            const prev = stockPairMap.get(pairKey);
+            prev.stock = Number((prev.stock + stockVal).toFixed(4));
+            if (category) prev.category = category;
+            if (group) prev.group = group;
+          } else {
+            const rec = { key, name, unit, category, group, stock: stockVal };
+            stockPairMap.set(pairKey, rec);
+            const itemLower = name.toLowerCase();
+            if (!stockFirstByItem.has(itemLower)) {
+              stockFirstByItem.set(itemLower, rec);
+            }
+          }
+        }
+      }
+
+      stockItemDropdownList = Array.from(stockPairMap.values())
+        .map((rec) => ({
+          value: rec.name,
+          unit: rec.unit,
+          stock: rec.stock,
+          category: rec.category,
+          group: rec.group,
+          showMeta: true
+        }))
+        .sort((a, b) => a.value.localeCompare(b.value) || a.unit.localeCompare(b.unit));
+
+      stockUnitNames = Array.from(unitSet).sort((a, b) => a.localeCompare(b));
+      stockCategoryNames = Array.from(catMap.values()).sort((a, b) => a.localeCompare(b));
+      stockGroupNames = Array.from(grpMap.values()).sort((a, b) => a.localeCompare(b));
+
+      if (activeDropdown) {
+        renderDropdownOptions(activeDropdown.input.value);
+      }
+
+      rebuildHistoryFromRecords(rawOpeningRecords);
+    });
+
+    unsubOpening = onValue(ref(db, OPENING_NODE), (snapshot) => {
+      rawOpeningRecords = snapshot.val();
+      rebuildHistoryFromRecords(rawOpeningRecords);
+    }, (error) => {
+      console.error("Firebase History Error:", error);
+      historyBody.innerHTML = `<tr><td colspan="${HISTORY_COLUMNS.length}" class="status-msg" style="color:#dc2626;">Error loading data: ${error.message}</td></tr>`;
+    });
+  }
+
+  logoutBtn.addEventListener("click", async () => {
+    logoutBtn.disabled = true;
+    try {
+      if (typeof unsubConn === "function") unsubConn();
+      if (typeof unsubStock === "function") unsubStock();
+      if (typeof unsubOpening === "function") unsubOpening();
+      await logoutUser();
+    } catch (err) {
+      console.error("Logout failed:", err);
+      logoutBtn.disabled = false;
+    }
+  });
+
+  requireAuth({
+    onReady: (user, _auth, db, role) => {
+      currentUser = user;
+      currentDb = db;
+      const label = user.email || user.uid;
+      userBadge.textContent = role ? `${label} (${role})` : label;
+      startRealtimeListeners(db);
+    }
   });
 </script>
 
