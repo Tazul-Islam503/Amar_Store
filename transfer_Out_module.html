@@ -37,6 +37,28 @@
       font-size: 1.35rem;
       color: #0f172a;
     }
+    .auth-toolbar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .user-badge {
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: #e2e8f0;
+      color: #0f172a;
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+    .btn-logout {
+      background: #dc2626;
+      border-color: #dc2626;
+      color: #ffffff;
+    }
+    .btn-logout:hover:not(:disabled) {
+      background: #b91c1c;
+    }
     /* Centered Header Table */
     .header-wrapper {
       display: flex;
@@ -311,6 +333,11 @@
   <div class="container">
     <div class="top-bar">
       <h1>Transfer Out Module</h1>
+      <div class="auth-toolbar">
+        <!-- AUTHORIZATION UI: Logout button & User badge -->
+        <button type="button" class="btn btn-logout" id="logoutBtn">Logout</button>
+        <span class="user-badge" id="userBadge">Checking auth...</span>
+      </div>
     </div>
 
     <form id="transfer-out-form" autocomplete="off">
@@ -406,27 +433,41 @@
   </div>
 
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+    /* =========================================================================
+       AUTHORIZATION PORTION (START)
+       - ./auth.js থেকে requireAuth ও logoutUser ইমপোর্ট করা হয়েছে
+       - ইউজার লগইন না থাকলে index.html-এ রিডাইরেক্ট হয়
+       - লগইন verified হওয়ার পর DB listeners চালু হয় ও Logout-এ unsubscribe হয়
+       ========================================================================= */
+    import { requireAuth, logoutUser } from "./auth.js";
     import {
-      getDatabase,
       ref,
       set,
       update,
       onValue
     } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
 
-    const defaultFirebaseConfig = {
-      apiKey: "AIzaSyCQV_4nv_ohzevtZRxLj3Aq4kVafVEiLKw",
-      authDomain: "tazul503.firebaseapp.com",
-      databaseURL: "https://tazul503-default-rtdb.asia-southeast1.firebasedatabase.app",
-      projectId: "tazul503",
-      storageBucket: "tazul503.firebasestorage.app",
-      messagingSenderId: "190926921011",
-      appId: "1:190926921011:web:77822854066e6a840f3246"
-    };
+    const userBadge = document.getElementById("userBadge");
+    const logoutBtn = document.getElementById("logoutBtn");
 
-    const app = initializeApp(defaultFirebaseConfig);
-    const db = getDatabase(app);
+    let db = null;
+    let listenersStarted = false;
+    const unsubscribers = [];
+
+    logoutBtn.addEventListener("click", async () => {
+      logoutBtn.disabled = true;
+      try {
+        while (unsubscribers.length) {
+          const unsub = unsubscribers.pop();
+          if (typeof unsub === "function") unsub();
+        }
+        await logoutUser();
+      } catch (err) {
+        console.error("Logout failed:", err);
+        logoutBtn.disabled = false;
+      }
+    });
+    /* AUTHORIZATION PORTION (END) */
 
     const TRANSFER_OUT_NODE = "transfer_out";
     const TRANSFER_RECEIVE_NODE = "transfer_receive";
@@ -448,7 +489,7 @@
     let nextTrnOutId = "2600001";
     let pendingPayload = null;
     const projectSet = new Set();
-    const stockItemMap = new Map(); // normalizedName -> { key, name, unit, stock, stockField }
+    const stockItemMap = new Map();
 
     const STOCK_QTY_KEYS = [
       "stock_quantity",
@@ -464,6 +505,14 @@
       "balance",
       "stock"
     ];
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
 
     function toNum(v) {
       if (v === null || v === undefined || v === "") return 0;
@@ -523,83 +572,116 @@
       return `${yearPrefix}${nextSeq}`;
     }
 
-    onValue(ref(db, TRANSFER_OUT_NODE), (snapshot) => {
-      const val = snapshot.exists() ? snapshot.val() : null;
-      nextTrnOutId = computeNextId(val);
+    function startRealtimeListeners(databaseInstance) {
+      if (listenersStarted) return;
+      listenersStarted = true;
+      db = databaseInstance;
 
-      if (val && typeof val === "object") {
-        Object.values(val).forEach((rec) => {
-          if (rec && typeof rec === "object") {
-            const p = pickField(rec, ["to_project", "toProject", "project_name", "projectName"], "");
-            if (p) projectSet.add(String(p).trim());
+      unsubscribers.push(
+        onValue(
+          ref(db, TRANSFER_OUT_NODE),
+          (snapshot) => {
+            const val = snapshot.exists() ? snapshot.val() : null;
+            nextTrnOutId = computeNextId(val);
+
+            if (val && typeof val === "object") {
+              Object.values(val).forEach((rec) => {
+                if (rec && typeof rec === "object") {
+                  const p = pickField(rec, ["to_project", "toProject", "project_name", "projectName"], "");
+                  if (p) projectSet.add(String(p).trim());
+                }
+              });
+            }
+          },
+          (err) => console.error("Transfer out node read error:", err)
+        )
+      );
+
+      unsubscribers.push(
+        onValue(
+          ref(db, TRANSFER_RECEIVE_NODE),
+          (snapshot) => {
+            const val = snapshot.exists() ? snapshot.val() : null;
+            if (val && typeof val === "object") {
+              Object.values(val).forEach((rec) => {
+                if (rec && typeof rec === "object") {
+                  const p = pickField(rec, ["project_name", "projectName", "to_project"], "");
+                  if (p) projectSet.add(String(p).trim());
+                }
+              });
+            }
+          },
+          (err) => console.error("Transfer receive node read error:", err)
+        )
+      );
+
+      unsubscribers.push(
+        onValue(
+          ref(db, "projects"),
+          (snapshot) => {
+            const val = snapshot.exists() ? snapshot.val() : null;
+            if (val && typeof val === "object") {
+              Object.values(val).forEach((rec) => {
+                if (typeof rec === "string" && rec.trim()) {
+                  projectSet.add(rec.trim());
+                } else if (rec && typeof rec === "object") {
+                  const p = pickField(rec, ["project_name", "projectName", "name", "title"], "");
+                  if (p) projectSet.add(String(p).trim());
+                }
+              });
+            }
+          },
+          (err) => console.error("Projects node read error:", err)
+        )
+      );
+
+      unsubscribers.push(
+        onValue(
+          ref(db, STOCK_SUMMARY_NODE),
+          (snapshot) => {
+            stockItemMap.clear();
+            const rawVal = snapshot.exists() ? snapshot.val() : null;
+            if (!rawVal || typeof rawVal !== "object") {
+              tbody.querySelectorAll("tr").forEach((tr) => validateItemInput(tr));
+              return;
+            }
+
+            const entries = Array.isArray(rawVal)
+              ? rawVal.map((v, i) => [String(i + 1), v])
+              : Object.entries(rawVal);
+
+            for (const [key, item] of entries) {
+              if (!item || typeof item !== "object") continue;
+              const itemName = String(
+                pickField(item, ["itemName", "item_name", "name", "item", "title", "description"], key)
+              ).trim();
+              if (!itemName) continue;
+
+              const stock = toNum(pickField(item, STOCK_QTY_KEYS, 0));
+              if (!Number.isFinite(stock) || stock <= 0) continue;
+
+              const unit = String(pickField(item, ["unit", "uom", "Unit"], "")).trim();
+              const stockField = detectStockField(item);
+
+              stockItemMap.set(normalizeKey(itemName), {
+                key,
+                name: itemName,
+                unit,
+                stock,
+                stockField
+              });
+            }
+
+            tbody.querySelectorAll("tr").forEach((tr) => validateItemInput(tr));
+          },
+          (err) => {
+            console.error("Stock summary read error:", err);
+            saveStatus.style.color = "#dc2626";
+            saveStatus.textContent = `Stock read error: ${err.message}`;
           }
-        });
-      }
-    });
-
-    onValue(ref(db, TRANSFER_RECEIVE_NODE), (snapshot) => {
-      const val = snapshot.exists() ? snapshot.val() : null;
-      if (val && typeof val === "object") {
-        Object.values(val).forEach((rec) => {
-          if (rec && typeof rec === "object") {
-            const p = pickField(rec, ["project_name", "projectName", "to_project"], "");
-            if (p) projectSet.add(String(p).trim());
-          }
-        });
-      }
-    });
-
-    onValue(ref(db, "projects"), (snapshot) => {
-      const val = snapshot.exists() ? snapshot.val() : null;
-      if (val && typeof val === "object") {
-        Object.values(val).forEach((rec) => {
-          if (typeof rec === "string" && rec.trim()) {
-            projectSet.add(rec.trim());
-          } else if (rec && typeof rec === "object") {
-            const p = pickField(rec, ["project_name", "projectName", "name", "title"], "");
-            if (p) projectSet.add(String(p).trim());
-          }
-        });
-      }
-    });
-
-    // Listen to /stock_summary and build valid in-stock map
-    onValue(ref(db, STOCK_SUMMARY_NODE), (snapshot) => {
-      stockItemMap.clear();
-      const rawVal = snapshot.exists() ? snapshot.val() : null;
-      if (!rawVal || typeof rawVal !== "object") {
-        tbody.querySelectorAll("tr").forEach((tr) => validateItemInput(tr));
-        return;
-      }
-
-      const entries = Array.isArray(rawVal)
-        ? rawVal.map((v, i) => [String(i + 1), v])
-        : Object.entries(rawVal);
-
-      for (const [key, item] of entries) {
-        if (!item || typeof item !== "object") continue;
-        const itemName = String(
-          pickField(item, ["itemName", "item_name", "name", "item", "title", "description"], key)
-        ).trim();
-        if (!itemName) continue;
-
-        const stock = toNum(pickField(item, STOCK_QTY_KEYS, 0));
-        if (!Number.isFinite(stock) || stock <= 0) continue;
-
-        const unit = String(pickField(item, ["unit", "uom", "Unit"], "")).trim();
-        const stockField = detectStockField(item);
-
-        stockItemMap.set(normalizeKey(itemName), {
-          key,
-          name: itemName,
-          unit,
-          stock,
-          stockField
-        });
-      }
-
-      tbody.querySelectorAll("tr").forEach((tr) => validateItemInput(tr));
-    });
+        )
+      );
+    }
 
     function renderProjectDropdown(filterText = "") {
       const queryStr = filterText.trim().toLowerCase();
@@ -615,7 +697,7 @@
 
       projectDropdown.innerHTML = projects
         .map(
-          (p, i) => `<div class="dropdown-item" data-idx="${i}" data-val="${p.replace(/"/g, "&quot;")}">${p}</div>`
+          (p, i) => `<div class="dropdown-item" data-idx="${i}" data-val="${escapeHtml(p)}">${escapeHtml(p)}</div>`
         )
         .join("");
       projectDropdown.classList.add("open");
@@ -693,9 +775,9 @@
       dropdown.innerHTML = matches
         .map(
           (it, i) => `
-          <div class="dropdown-item ${i === 0 ? "active" : ""}" data-idx="${i}" data-key="${normalizeKey(it.name)}">
-            <span>${it.name}</span>
-            <span class="stock-tag">Stock: ${it.stock} ${it.unit}</span>
+          <div class="dropdown-item ${i === 0 ? "active" : ""}" data-idx="${i}" data-key="${escapeHtml(normalizeKey(it.name))}">
+            <span>${escapeHtml(it.name)}</span>
+            <span class="stock-tag">Stock: ${escapeHtml(it.stock)} ${escapeHtml(it.unit)}</span>
           </div>
         `
         )
@@ -784,7 +866,7 @@
         </td>
         <td><input type="text" name="unit_${num}" class="nav-input table-cell unit-input" data-col="1" required /></td>
         <td><input type="number" step="any" min="0.0001" name="quantity_${num}" class="nav-input table-cell qty-input" data-col="2" required /></td>
-        <td><input type="text" name="erp_num_${num}" value="${inheritedErp.replace(/"/g, "&quot;")}" class="nav-input table-cell erp-input last-col" data-col="3" /></td>
+        <td><input type="text" name="erp_num_${num}" value="${escapeHtml(inheritedErp)}" class="nav-input table-cell erp-input last-col" data-col="3" /></td>
         <td><button type="button" class="btn btn-danger" tabindex="-1" onclick="removeRow(this)">Delete</button></td>
       `;
       tbody.appendChild(tr);
@@ -1026,7 +1108,6 @@
         previewItems.push({ sl: lineNum, itemVal, unitVal, qtyVal, erpVal });
       });
 
-      // Prepare multi-path stock_summary updates
       const stockUpdates = {};
       for (const [norm, outQty] of deductedByItemKey.entries()) {
         const stockEntry = stockItemMap.get(norm);
@@ -1041,13 +1122,13 @@
 
       modalSummaryBody.innerHTML = `
         <div class="summary-grid">
-          <div><strong>TRN Out No:</strong> ${recordPayload.trn_out_no}</div>
-          <div><strong>Date:</strong> ${recordPayload.date}</div>
-          <div><strong>Gate Pass No:</strong> ${recordPayload.gate_pass_no}</div>
-          <div><strong>To Project:</strong> ${recordPayload.to_project}</div>
-          <div><strong>Indent No:</strong> ${recordPayload.indent_no}</div>
-          <div><strong>Receiver:</strong> ${recordPayload.receiver_name}</div>
-          <div style="grid-column: span 2;"><strong>Vehicle No:</strong> ${recordPayload.vehicle_no}</div>
+          <div><strong>TRN Out No:</strong> ${escapeHtml(recordPayload.trn_out_no)}</div>
+          <div><strong>Date:</strong> ${escapeHtml(recordPayload.date)}</div>
+          <div><strong>Gate Pass No:</strong> ${escapeHtml(recordPayload.gate_pass_no)}</div>
+          <div><strong>To Project:</strong> ${escapeHtml(recordPayload.to_project)}</div>
+          <div><strong>Indent No:</strong> ${escapeHtml(recordPayload.indent_no)}</div>
+          <div><strong>Receiver:</strong> ${escapeHtml(recordPayload.receiver_name)}</div>
+          <div style="grid-column: span 2;"><strong>Vehicle No:</strong> ${escapeHtml(recordPayload.vehicle_no)}</div>
         </div>
         <table class="modal-table">
           <thead>
@@ -1065,10 +1146,10 @@
                 (it) => `
                 <tr>
                   <td>${it.sl}</td>
-                  <td style="text-align:left;"><strong>${it.itemVal}</strong></td>
-                  <td>${it.unitVal}</td>
-                  <td>${it.qtyVal}</td>
-                  <td>${it.erpVal || "-"}</td>
+                  <td style="text-align:left;"><strong>${escapeHtml(it.itemVal)}</strong></td>
+                  <td>${escapeHtml(it.unitVal)}</td>
+                  <td>${escapeHtml(it.qtyVal)}</td>
+                  <td>${escapeHtml(it.erpVal || "-")}</td>
                 </tr>
               `
               )
@@ -1090,7 +1171,7 @@
     modalCloseX.addEventListener("click", closeConfirmModal);
 
     modalConfirmBtn.addEventListener("click", async () => {
-      if (!pendingPayload) return;
+      if (!pendingPayload || !db) return;
       modalConfirmBtn.disabled = true;
       modalConfirmBtn.textContent = "Saving...";
 
@@ -1116,9 +1197,16 @@
       }
     });
 
-    window.addEventListener("DOMContentLoaded", () => {
-      document.getElementById("gate-pass-no").focus();
+    // AUTHORIZATION GUARD: Verify user & start database listeners
+    requireAuth({
+      onReady: (user, _auth, databaseInstance, role) => {
+        const label = user.email || user.uid;
+        userBadge.textContent = role ? `${label} (${role})` : label;
+        startRealtimeListeners(databaseInstance);
+        document.getElementById("gate-pass-no").focus();
+      }
     });
   </script>
 </body>
 </html>
+
