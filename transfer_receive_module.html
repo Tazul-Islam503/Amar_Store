@@ -56,6 +56,7 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
       gap: 12px;
       margin-bottom: 18px;
       padding-bottom: 10px;
@@ -66,6 +67,43 @@
       font-size: 20px;
       font-weight: 700;
       color: #1f2937;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .user-badge {
+      font-size: 12px;
+      font-weight: 600;
+      background: #e2e8f0;
+      color: #0f172a;
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+
+    .logout-btn {
+      background-color: #dc2626;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 0.15s ease;
+    }
+
+    .logout-btn:hover:not(:disabled) {
+      background-color: #b91c1c;
+    }
+
+    .logout-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
     }
 
     .edit-trigger-btn {
@@ -674,7 +712,12 @@
     <div class="header-card">
       <div class="header-top">
         <div class="header-title">Transfer Receive</div>
-        <button type="button" id="editBtn" class="edit-trigger-btn">Edit</button>
+        <div class="header-actions">
+          <button type="button" id="editBtn" class="edit-trigger-btn">Edit</button>
+          <!-- AUTHORIZATION UI: Logout button & User badge -->
+          <button type="button" id="logoutBtn" class="logout-btn">Logout</button>
+          <span id="userBadge" class="user-badge">Checking auth...</span>
+        </div>
       </div>
       <div class="header-grid">
         <label class="header-label" for="receivedDate">Received Date</label>
@@ -779,30 +822,50 @@
     </div>
   </div>
 
-  <!-- Firebase Compat SDK -->
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+  <script type="module">
+    /* =========================================================================
+       AUTHORIZATION PORTION (START)
+       - ./auth.js থেকে requireAuth ও logoutUser ইমপোর্ট করা হয়েছে
+       - ইউজার লগইন না থাকলে index.html-এ রিডাইরেক্ট হয়
+       - লগইন verified হওয়ার পর DB listeners চালু হয় ও Logout-এ unsubscribe হয়
+       ========================================================================= */
+    import { requireAuth, logoutUser } from "./auth.js";
+    import {
+      ref,
+      child,
+      get,
+      set,
+      remove,
+      onValue,
+      runTransaction,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
 
-  <script>
-    const defaultFirebaseConfig = {
-      apiKey: "AIzaSyCQV_4nv_ohzevtZRxLj3Aq4kVafVEiLKw",
-      authDomain: "tazul503.firebaseapp.com",
-      databaseURL: "https://tazul503-default-rtdb.asia-southeast1.firebasedatabase.app",
-      projectId: "tazul503",
-      storageBucket: "tazul503.firebasestorage.app",
-      messagingSenderId: "190926921011",
-      appId: "1:190926921011:web:77822854066e6a840f3246"
-    };
+    const userBadge = document.getElementById("userBadge");
+    const logoutBtn = document.getElementById("logoutBtn");
 
-    firebase.initializeApp(defaultFirebaseConfig);
-    const db = firebase.database();
-    const stockSummaryRef = db.ref("stock_summary");
-    const transferReceiveRef = db.ref("transfer_receive");
+    let db = null;
+    let stockSummaryRef = null;
+    let transferReceiveRef = null;
+    let listenersStarted = false;
+    const unsubscribers = [];
 
     let isFirebaseConnected = false;
-    db.ref(".info/connected").on("value", (snap) => {
-      isFirebaseConnected = Boolean(snap.val());
+
+    logoutBtn.addEventListener("click", async () => {
+      logoutBtn.disabled = true;
+      try {
+        while (unsubscribers.length) {
+          const unsub = unsubscribers.pop();
+          if (typeof unsub === "function") unsub();
+        }
+        await logoutUser();
+      } catch (err) {
+        console.error("Logout failed:", err);
+        logoutBtn.disabled = false;
+      }
     });
+    /* AUTHORIZATION PORTION (END) */
 
     function hasNetConnection() {
       return navigator.onLine && isFirebaseConnected;
@@ -907,124 +970,134 @@
     }
 
     function initStockSummaryListener() {
-      stockSummaryRef.on("value", (snapshot) => {
-        const data = snapshot.val();
-        const pairMap = new Map();
-        const firstByItem = {};
-        const unitSet = new Set(["Nos", "DRUM", "PAIL", "LTR", "PCS", "SET", "KG", "MTR", "BOX", "ROLL", "GAL"]);
-        const categoryMap = new Map();
-        const groupMap = new Map();
+      const unsub = onValue(
+        stockSummaryRef,
+        (snapshot) => {
+          const data = snapshot.val();
+          const pairMap = new Map();
+          const firstByItem = {};
+          const unitSet = new Set(["Nos", "DRUM", "PAIL", "LTR", "PCS", "SET", "KG", "MTR", "BOX", "ROLL", "GAL"]);
+          const categoryMap = new Map();
+          const groupMap = new Map();
 
-        if (data && typeof data === "object") {
-          Object.entries(data).forEach(([nodeKey, entry]) => {
-            if (!entry || typeof entry !== "object") return;
-            const itemName = (entry.name || "").toString().trim().replace(/\s+/g, " ");
-            if (!itemName) return;
+          if (data && typeof data === "object") {
+            Object.entries(data).forEach(([nodeKey, entry]) => {
+              if (!entry || typeof entry !== "object") return;
+              const itemName = (entry.name || "").toString().trim().replace(/\s+/g, " ");
+              if (!itemName) return;
 
-            const itemUnit = (entry.unit || "Nos").toString().trim().replace(/\s+/g, " ");
-            const itemCategory = (entry.category || "").toString().trim().replace(/\s+/g, " ");
-            const groupList = normalizeGroupList(entry.group !== undefined ? entry.group : entry.groups);
-            const itemGroup = groupList.join(", ");
-            const itemStock = Number(entry.stock) || 0;
+              const itemUnit = (entry.unit || "Nos").toString().trim().replace(/\s+/g, " ");
+              const itemCategory = (entry.category || "").toString().trim().replace(/\s+/g, " ");
+              const groupList = normalizeGroupList(entry.group !== undefined ? entry.group : entry.groups);
+              const itemGroup = groupList.join(", ");
+              const itemStock = Number(entry.stock) || 0;
 
-            if (itemUnit) unitSet.add(itemUnit);
+              if (itemUnit) unitSet.add(itemUnit);
 
-            if (itemCategory && !categoryMap.has(itemCategory.toLowerCase())) {
-              categoryMap.set(itemCategory.toLowerCase(), itemCategory);
-            }
+              if (itemCategory && !categoryMap.has(itemCategory.toLowerCase())) {
+                categoryMap.set(itemCategory.toLowerCase(), itemCategory);
+              }
 
-            groupList.forEach((gName) => {
-              if (!groupMap.has(gName.toLowerCase())) {
-                groupMap.set(gName.toLowerCase(), gName);
+              groupList.forEach((gName) => {
+                if (!groupMap.has(gName.toLowerCase())) {
+                  groupMap.set(gName.toLowerCase(), gName);
+                }
+              });
+
+              const pairKey = buildItemUnitKey(itemName, itemUnit);
+              if (pairMap.has(pairKey)) {
+                const existing = pairMap.get(pairKey);
+                existing.stock += itemStock;
+                if (itemCategory) existing.category = itemCategory;
+                if (itemGroup) existing.group = itemGroup;
+              } else {
+                const rec = {
+                  key: nodeKey,
+                  name: itemName,
+                  unit: itemUnit,
+                  category: itemCategory,
+                  group: itemGroup,
+                  stock: itemStock
+                };
+                pairMap.set(pairKey, rec);
+                const itemLower = itemName.toLowerCase();
+                if (!firstByItem[itemLower]) {
+                  firstByItem[itemLower] = rec;
+                }
               }
             });
+          }
 
-            const pairKey = buildItemUnitKey(itemName, itemUnit);
-            if (pairMap.has(pairKey)) {
-              const existing = pairMap.get(pairKey);
-              existing.stock += itemStock;
-              if (itemCategory) existing.category = itemCategory;
-              if (itemGroup) existing.group = itemGroup;
-            } else {
-              const rec = {
-                key: nodeKey,
-                name: itemName,
-                unit: itemUnit,
-                category: itemCategory,
-                group: itemGroup,
-                stock: itemStock
-              };
-              pairMap.set(pairKey, rec);
-              const itemLower = itemName.toLowerCase();
-              if (!firstByItem[itemLower]) {
-                firstByItem[itemLower] = rec;
-              }
-            }
-          });
+          const items = Array.from(pairMap.values()).sort((a, b) => a.name.localeCompare(b.name));
+          STOCK_ITEMS_LIST = items;
+          STOCK_ITEM_UNIT_MAP = Object.fromEntries(pairMap.entries());
+          STOCK_ITEM_FIRST_MAP = firstByItem;
+          DYNAMIC_UNIT_OPTIONS = Array.from(unitSet);
+          DYNAMIC_CATEGORY_OPTIONS = Array.from(categoryMap.values()).sort((a, b) => a.localeCompare(b));
+          DYNAMIC_GROUP_OPTIONS = Array.from(groupMap.values()).sort((a, b) => a.localeCompare(b));
+
+          if (floatingDropdown.classList.contains("open") && activeDropdownState.inputEl) {
+            openDropdownForInput(activeDropdownState.inputEl, activeDropdownState.type);
+          }
+        },
+        (err) => {
+          console.error("Firebase stock_summary read error:", err);
+          showToast("Failed to load stock summary list.", "error");
         }
-
-        const items = Array.from(pairMap.values()).sort((a, b) => a.name.localeCompare(b.name));
-        STOCK_ITEMS_LIST = items;
-        STOCK_ITEM_UNIT_MAP = Object.fromEntries(pairMap.entries());
-        STOCK_ITEM_FIRST_MAP = firstByItem;
-        DYNAMIC_UNIT_OPTIONS = Array.from(unitSet);
-        DYNAMIC_CATEGORY_OPTIONS = Array.from(categoryMap.values()).sort((a, b) => a.localeCompare(b));
-        DYNAMIC_GROUP_OPTIONS = Array.from(groupMap.values()).sort((a, b) => a.localeCompare(b));
-
-        if (floatingDropdown.classList.contains("open") && activeDropdownState.inputEl) {
-          openDropdownForInput(activeDropdownState.inputEl, activeDropdownState.type);
-        }
-      }, (err) => {
-        console.error("Firebase stock_summary read error:", err);
-        showToast("Failed to load stock summary list.", "error");
-      });
+      );
+      unsubscribers.push(unsub);
     }
 
     function initTransferReceiveListener() {
-      transferReceiveRef.on("value", (snapshot) => {
-        const data = snapshot.val();
-        const projectMap = new Map();
-        const trnList = [];
+      const unsub = onValue(
+        transferReceiveRef,
+        (snapshot) => {
+          const data = snapshot.val();
+          const projectMap = new Map();
+          const trnList = [];
 
-        if (data && typeof data === "object") {
-          Object.entries(data).forEach(([nodeKey, entry]) => {
-            if (!entry || typeof entry !== "object") return;
-            const proj = (entry.project_name || "").toString().trim();
-            if (proj && !projectMap.has(proj.toLowerCase())) {
-              projectMap.set(proj.toLowerCase(), proj);
-            }
+          if (data && typeof data === "object") {
+            Object.entries(data).forEach(([nodeKey, entry]) => {
+              if (!entry || typeof entry !== "object") return;
+              const proj = (entry.project_name || "").toString().trim();
+              if (proj && !projectMap.has(proj.toLowerCase())) {
+                projectMap.set(proj.toLowerCase(), proj);
+              }
 
-            const trn = (entry.trn_rece_no || entry.posting_id || nodeKey || "").toString().trim();
-            if (trn) {
-              trnList.push({
-                trn,
-                date: (entry.received_date || "").toString().trim(),
-                project: proj,
-                gatePass: (entry.gate_pass_no || "").toString().trim()
-              });
-            }
-          });
+              const trn = (entry.trn_rece_no || entry.posting_id || nodeKey || "").toString().trim();
+              if (trn) {
+                trnList.push({
+                  trn,
+                  date: (entry.received_date || "").toString().trim(),
+                  project: proj,
+                  gatePass: (entry.gate_pass_no || "").toString().trim()
+                });
+              }
+            });
+          }
+
+          UNIQUE_PROJECT_NAMES = Array.from(projectMap.values()).sort((a, b) =>
+            a.localeCompare(b)
+          );
+          TRN_HISTORY_LIST = trnList.sort((a, b) => b.trn.localeCompare(a.trn));
+
+          if (
+            floatingDropdown.classList.contains("open") &&
+            activeDropdownState.inputEl === projectNameInput
+          ) {
+            openDropdownForInput(projectNameInput, "project");
+          } else if (
+            floatingDropdown.classList.contains("open") &&
+            activeDropdownState.inputEl === editTrnSearchInput
+          ) {
+            openDropdownForInput(editTrnSearchInput, "trn");
+          }
+        },
+        (err) => {
+          console.error("Firebase transfer_receive read error:", err);
         }
-
-        UNIQUE_PROJECT_NAMES = Array.from(projectMap.values()).sort((a, b) =>
-          a.localeCompare(b)
-        );
-        TRN_HISTORY_LIST = trnList.sort((a, b) => b.trn.localeCompare(a.trn));
-
-        if (
-          floatingDropdown.classList.contains("open") &&
-          activeDropdownState.inputEl === projectNameInput
-        ) {
-          openDropdownForInput(projectNameInput, "project");
-        } else if (
-          floatingDropdown.classList.contains("open") &&
-          activeDropdownState.inputEl === editTrnSearchInput
-        ) {
-          openDropdownForInput(editTrnSearchInput, "trn");
-        }
-      }, (err) => {
-        console.error("Firebase transfer_receive read error:", err);
-      });
+      );
+      unsubscribers.push(unsub);
     }
 
     function focusPassive(el) {
@@ -1245,7 +1318,6 @@
     projectNameInput.addEventListener("input", () => openDropdownForInput(projectNameInput, "project"));
     projectNameInput.addEventListener("click", () => openDropdownForInput(projectNameInput, "project"));
 
-    // Auto-load Unit, Category & Group from stock_summary (used for New Posting, or when user explicitly changes Item/Unit)
     function autoPopulateFromStockRecord(tr, itemName, unitOverride = "") {
       const inputs = getRowInputs(tr);
       const unitInput = inputs[1];
@@ -1258,13 +1330,11 @@
       const record = findStockRecordForItemAndUnit(cleanItem, unitOverride);
       if (!record) return;
 
-      // 1. Unit auto-load
       if (unitInput && !unitOverride && record.unit) {
         unitInput.value = record.unit;
         unitInput.classList.remove("invalid");
       }
 
-      // 2. Category auto-load (from stock_summary if exists)
       if (categoryInput) {
         categoryInput.value = record.category || "";
         if (record.category) {
@@ -1272,7 +1342,6 @@
         }
       }
 
-      // 3. Group auto-load as inline chips (from stock_summary if exists)
       if (grpInput) {
         if (record.group) {
           renderRowGroupChips(tr, normalizeGroupList(record.group));
@@ -1351,7 +1420,6 @@
           input.classList.remove("invalid");
           const colIndex = Number(input.dataset.col);
 
-          // New posting: auto-load category & group from stock_summary when typing item/unit
           if (colIndex === 0) {
             autoPopulateFromStockRecord(tr, input.value);
           } else if (colIndex === 1) {
@@ -2034,7 +2102,6 @@
       }
     });
 
-    // Edit Mode: load category & group directly from transfer_receive node
     async function loadTrnForEdit(trnNo) {
       if (!hasNetConnection()) {
         showToast("No internet connection.", "error");
@@ -2042,7 +2109,7 @@
       }
 
       try {
-        const snap = await withNetworkTimeout(transferReceiveRef.child(trnNo).once("value"), 10000);
+        const snap = await withNetworkTimeout(get(child(transferReceiveRef, trnNo)), 10000);
         if (!snap.exists()) {
           showToast("TRN not found: " + trnNo, "error");
           return;
@@ -2074,7 +2141,6 @@
             const itemName = (data[`item_name_${sl}`] || "").toString().trim();
             const unit = (data[`unit_${sl}`] || "").toString().trim();
             const quantity = Number(data[`quantity_${sl}`]) || 0;
-            // Directly from transfer_receive node (category_${sl}, group_${sl})
             const category = (data[`category_${sl}`] || "").toString().trim();
             const rawGrp = data[`group_${sl}`] !== undefined ? data[`group_${sl}`] : data[`groups_${sl}`];
             const group = normalizeGroupList(rawGrp).join(", ");
@@ -2150,7 +2216,7 @@
           await applyStockDelta(item.itemName, item.unit, -item.quantity, item.category, item.group);
         }
 
-        await withNetworkTimeout(transferReceiveRef.child(targetTrn).remove(), 10000);
+        await withNetworkTimeout(remove(child(transferReceiveRef, targetTrn)), 10000);
 
         deleteConfirmModal.classList.remove("open");
         exitEditMode();
@@ -2172,7 +2238,7 @@
       const minIdNum = Number(yearPrefix + "000001");
       const maxIdNum = Number(yearPrefix + "999999");
 
-      const snapshot = await withNetworkTimeout(transferReceiveRef.once("value"), 10000);
+      const snapshot = await withNetworkTimeout(get(transferReceiveRef), 10000);
       const existingData = snapshot.val() || {};
 
       let highestNum = minIdNum - 1;
@@ -2193,7 +2259,6 @@
       return String(highestNum + 1);
     }
 
-    // Update stock_summary strictly by (itemName + unit); also update category & group item-wise
     async function applyStockDelta(itemName, unit, deltaQty, category, group) {
       if (!hasNetConnection()) {
         throw new Error("Internet connection lost while updating stock.");
@@ -2203,12 +2268,12 @@
       const targetKey = existingRecord && existingRecord.key
         ? existingRecord.key
         : `${sanitizeFirebaseKey(itemName)}__${sanitizeFirebaseKey(unit)}`;
-      const itemRef = stockSummaryRef.child(targetKey);
+      const itemRef = child(stockSummaryRef, targetKey);
 
       const newGroups = normalizeGroupList(group);
 
       await withNetworkTimeout(
-        itemRef.transaction((current) => {
+        runTransaction(itemRef, (current) => {
           if (!current || typeof current !== "object") {
             return {
               name: itemName,
@@ -2290,7 +2355,6 @@
 
         const postingId = isUpdate ? currentJob.editTrnNo : await generateSinglePostingId();
 
-        // 1. Update transfer_receive node (saves category_${sl} and group_${sl})
         const flattenedPayload = {
           trn_rece_no: postingId,
           posting_id: postingId,
@@ -2301,11 +2365,11 @@
           ref_indent: currentJob.header.ref_indent,
           remarks: currentJob.header.remarks,
           total_rows: currentJob.rowsData.length,
-          updated_at: firebase.database.ServerValue.TIMESTAMP
+          updated_at: serverTimestamp()
         };
 
         if (!isUpdate) {
-          flattenedPayload.created_at = firebase.database.ServerValue.TIMESTAMP;
+          flattenedPayload.created_at = serverTimestamp();
         }
 
         currentJob.rowsData.forEach((item, idx) => {
@@ -2321,11 +2385,10 @@
         });
 
         await withNetworkTimeout(
-          transferReceiveRef.child(postingId).set(flattenedPayload),
+          set(child(transferReceiveRef, postingId), flattenedPayload),
           10000
         );
 
-        // 2. Update stock_summary node (stock strictly by item+unit, category & group updated item-wise)
         const deltaMap = new Map();
         if (isUpdate && Array.isArray(currentJob.originalItems)) {
           currentJob.originalItems.forEach((oldItem) => {
@@ -2453,11 +2516,33 @@
       }
     });
 
-    // Initialize
-    document.getElementById("receivedDate").value = new Date().toISOString().split("T")[0];
-    initStockSummaryListener();
-    initTransferReceiveListener();
-    createRow();
+    function startRealtimeListeners(databaseInstance) {
+      if (listenersStarted) return;
+      listenersStarted = true;
+
+      db = databaseInstance;
+      stockSummaryRef = ref(db, "stock_summary");
+      transferReceiveRef = ref(db, "transfer_receive");
+
+      const unsubConn = onValue(ref(db, ".info/connected"), (snap) => {
+        isFirebaseConnected = Boolean(snap.val());
+      });
+      unsubscribers.push(unsubConn);
+
+      document.getElementById("receivedDate").value = new Date().toISOString().split("T")[0];
+      initStockSummaryListener();
+      initTransferReceiveListener();
+      createRow();
+    }
+
+    // AUTHORIZATION GUARD: Verify user & start database listeners
+    requireAuth({
+      onReady: (user, _auth, databaseInstance, role) => {
+        const label = user.email || user.uid;
+        userBadge.textContent = role ? `${label} (${role})` : label;
+        startRealtimeListeners(databaseInstance);
+      }
+    });
   </script>
 </body>
 </html>
