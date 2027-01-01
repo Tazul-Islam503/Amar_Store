@@ -47,6 +47,14 @@
       color: #dc2626;
       border: 1px solid #fca5a5;
     }
+    .user-badge {
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: #e2e8f0;
+      color: #0f172a;
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
     .toolbar {
       display: flex;
       gap: 8px;
@@ -85,6 +93,14 @@
     }
     .danger-btn:hover:not(:disabled) {
       background: #fecaca;
+    }
+    .btn-logout {
+      background: #dc2626;
+      color: #ffffff;
+      border-color: #dc2626;
+    }
+    .btn-logout:hover:not(:disabled) {
+      background: #b91c1c;
     }
     .table-container {
       width: 100%;
@@ -392,8 +408,11 @@
       <span class="count-pill neg-pill" id="neg-count">Negative: 0</span>
     </div>
     <div class="toolbar">
+      <!-- AUTHORIZATION UI: User badge & Logout button -->
+      <span class="user-badge" id="userBadge">Checking auth...</span>
       <button type="button" class="primary-btn" id="open-location-modal-btn">+ Add Location</button>
       <button type="button" id="reset-filters-btn">Clear All Filters</button>
+      <button type="button" class="btn-logout" id="logoutBtn">Logout</button>
     </div>
   </div>
 
@@ -442,7 +461,7 @@
       </thead>
       <tbody id="stock-tbody">
         <tr>
-          <td colspan="5" class="empty-row">Loading stock data...</td>
+          <td colspan="5" class="empty-row">Checking authentication...</td>
         </tr>
       </tbody>
     </table>
@@ -504,9 +523,15 @@
   <div class="custom-dropdown-list" id="shared-location-dropdown"></div>
 
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+    /* =========================================================================
+       AUTHORIZATION PORTION (START)
+       - ./auth.js থেকে requireAuth ও logoutUser ইমপোর্ট করা হয়েছে
+         (ফাইলের নাম auth_9.js হলে পাথ "./auth_9.js" করে নেবেন)
+       - ইউজার লগইন না থাকলে index.html-এ রিডাইরেক্ট হয়
+       - লগইন verified হওয়ার পর DB listeners চালু হয় ও Logout-এ unsubscribe হয়
+       ========================================================================= */
+    import { requireAuth, logoutUser } from "./auth.js";
     import {
-      getDatabase,
       ref,
       query,
       limitToLast,
@@ -514,18 +539,28 @@
       set
     } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
 
-    const firebaseConfig = {
-      apiKey: "AIzaSyCQV_4nv_ohzevtZRxLj3Aq4kVafVEiLKw",
-      authDomain: "tazul503.firebaseapp.com",
-      databaseURL: "https://tazul503-default-rtdb.asia-southeast1.firebasedatabase.app",
-      projectId: "tazul503",
-      storageBucket: "tazul503.firebasestorage.app",
-      messagingSenderId: "190926921011",
-      appId: "1:190926921011:web:77822854066e6a840f3246"
-    };
+    const userBadge = document.getElementById("userBadge");
+    const logoutBtn = document.getElementById("logoutBtn");
 
-    const app = initializeApp(firebaseConfig);
-    const db = getDatabase(app);
+    let currentDb = null;
+    let currentUser = null;
+    let listenersStarted = false;
+    const unsubscribers = [];
+
+    logoutBtn.addEventListener("click", async () => {
+      logoutBtn.disabled = true;
+      try {
+        while (unsubscribers.length) {
+          const unsub = unsubscribers.pop();
+          if (typeof unsub === "function") unsub();
+        }
+        await logoutUser();
+      } catch (err) {
+        console.error("Logout failed:", err);
+        logoutBtn.disabled = false;
+      }
+    });
+    /* AUTHORIZATION PORTION (END) */
 
     const CANDIDATE_NODES = ["stock_summary", "stock", "inventory"];
     const PURCHASE_NODE = "material_purchase";
@@ -1239,6 +1274,10 @@
     });
 
     function openLocationModal() {
+      if (!currentUser || !currentDb) {
+        alert("Unauthorized action. Please sign in again.");
+        return;
+      }
       locationFormTbody.innerHTML = "";
       formRowsState.clear();
       addLocationFormRow();
@@ -1266,6 +1305,11 @@
     locationForm.addEventListener("submit", async (e) => {
       e.preventDefault();
 
+      if (!currentUser || !currentDb) {
+        alert("Unauthorized action. Please sign in again.");
+        return;
+      }
+
       locationFormTbody.querySelectorAll("tr").forEach((tr) => {
         const rowId = tr.dataset.rowId;
         const chipInput = tr.querySelector(".chip-text-input");
@@ -1281,14 +1325,17 @@
       });
 
       const writes = [];
+      const now = new Date().toISOString();
       for (const state of formRowsState.values()) {
         if (!state.item) continue;
         const flatId = makeFlatId(state.item, state.unit);
         writes.push(
-          set(ref(db, `${LOCATIONS_NODE}/${flatId}`), {
+          set(ref(currentDb, `${LOCATIONS_NODE}/${flatId}`), {
             item: state.item,
             unit: state.unit,
-            location: state.chips.join(", ")
+            location: state.chips.join(", "),
+            updatedAt: now,
+            updatedBy: currentUser.uid
           })
         );
       }
@@ -1340,55 +1387,82 @@
     });
 
     /* Firebase Listeners */
-    CANDIDATE_NODES.forEach((nodeName) => {
-      onValue(
-        query(ref(db, nodeName), limitToLast(FIREBASE_READ_LIMIT)),
-        (snapshot) => {
-          nodeCache[nodeName] = snapshot.exists() ? snapshot.val() : null;
-          refreshAllData();
-        },
-        (error) => {
-          console.error(`${nodeName} read error:`, error);
-          tbody.innerHTML = `<tr><td colspan="5" class="empty-row">Firebase read error: ${error.message}</td></tr>`;
-        }
+    function startRealtimeListeners(db) {
+      if (listenersStarted) return;
+      listenersStarted = true;
+
+      tbody.innerHTML = `<tr><td colspan="5" class="empty-row">Loading stock data...</td></tr>`;
+
+      CANDIDATE_NODES.forEach((nodeName) => {
+        const unsub = onValue(
+          query(ref(db, nodeName), limitToLast(FIREBASE_READ_LIMIT)),
+          (snapshot) => {
+            nodeCache[nodeName] = snapshot.exists() ? snapshot.val() : null;
+            refreshAllData();
+          },
+          (error) => {
+            console.error(`${nodeName} read error:`, error);
+            tbody.innerHTML = `<tr><td colspan="5" class="empty-row">Firebase read error: ${error.message}</td></tr>`;
+          }
+        );
+        unsubscribers.push(unsub);
+      });
+
+      unsubscribers.push(
+        onValue(
+          query(ref(db, PURCHASE_NODE), limitToLast(FIREBASE_READ_LIMIT)),
+          (snapshot) => {
+            purchaseRawData = snapshot.exists() ? snapshot.val() : null;
+            refreshAllData();
+          },
+          (error) => console.error("Purchase node read error:", error)
+        )
       );
+
+      unsubscribers.push(
+        onValue(
+          query(ref(db, TRANSFER_RECEIVE_NODE), limitToLast(FIREBASE_READ_LIMIT)),
+          (snapshot) => {
+            transferReceiveRawData = snapshot.exists() ? snapshot.val() : null;
+            refreshAllData();
+          },
+          (error) => console.error("Transfer receive node read error:", error)
+        )
+      );
+
+      unsubscribers.push(
+        onValue(
+          query(ref(db, ISSUE_NODE), limitToLast(FIREBASE_READ_LIMIT)),
+          (snapshot) => {
+            issueRawData = snapshot.exists() ? snapshot.val() : null;
+            refreshAllData();
+          },
+          (error) => console.error("Issue node read error:", error)
+        )
+      );
+
+      unsubscribers.push(
+        onValue(
+          ref(db, LOCATIONS_NODE),
+          (snapshot) => {
+            savedLocationsMap = parseSavedLocations(snapshot.exists() ? snapshot.val() : null);
+            refreshAllData();
+          },
+          (error) => console.error("Locations node read error:", error)
+        )
+      );
+    }
+
+    // AUTHORIZATION GUARD: Verify user & start database listeners
+    requireAuth({
+      onReady: (user, _auth, db, role) => {
+        currentUser = user;
+        currentDb = db;
+        const label = user.email || user.uid;
+        userBadge.textContent = role ? `${label} (${role})` : label;
+        startRealtimeListeners(db);
+      }
     });
-
-    onValue(
-      query(ref(db, PURCHASE_NODE), limitToLast(FIREBASE_READ_LIMIT)),
-      (snapshot) => {
-        purchaseRawData = snapshot.exists() ? snapshot.val() : null;
-        refreshAllData();
-      },
-      (error) => console.error("Purchase node read error:", error)
-    );
-
-    onValue(
-      query(ref(db, TRANSFER_RECEIVE_NODE), limitToLast(FIREBASE_READ_LIMIT)),
-      (snapshot) => {
-        transferReceiveRawData = snapshot.exists() ? snapshot.val() : null;
-        refreshAllData();
-      },
-      (error) => console.error("Transfer receive node read error:", error)
-    );
-
-    onValue(
-      query(ref(db, ISSUE_NODE), limitToLast(FIREBASE_READ_LIMIT)),
-      (snapshot) => {
-        issueRawData = snapshot.exists() ? snapshot.val() : null;
-        refreshAllData();
-      },
-      (error) => console.error("Issue node read error:", error)
-    );
-
-    onValue(
-      ref(db, LOCATIONS_NODE),
-      (snapshot) => {
-        savedLocationsMap = parseSavedLocations(snapshot.exists() ? snapshot.val() : null);
-        refreshAllData();
-      },
-      (error) => console.error("Locations node read error:", error)
-    );
   </script>
 </body>
 </html>
