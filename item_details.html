@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Item Details</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      margin: 0;
+      padding: 20px;
+      background: #f4f6f9;
+      color: #1e293b;
+    }
+    .container {
+      max-width: 1480px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 16px 18px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+    .header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      color: #0f172a;
+    }
+    .header-right {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .user-badge {
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: #e2e8f0;
+      color: #0f172a;
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+    .search-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .search-input {
+      flex: 1 1 320px;
+      padding: 9px 12px;
+      border: 1px solid #94a3b8;
+      border-radius: 6px;
+      font-size: 0.92rem;
+    }
+    .search-input:focus {
+      outline: none;
+      border-color: #2563eb;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+    }
+    select, button {
+      padding: 8px 13px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 0.86rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover:not(:disabled) { background: #f1f5f9; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary {
+      background: #2563eb;
+      border-color: #2563eb;
+      color: #ffffff;
+    }
+    .btn-primary:hover:not(:disabled) { background: #1d4ed8; }
+    .btn-logout {
+      background: #dc2626;
+      border-color: #dc2626;
+      color: #ffffff;
+    }
+    .btn-logout:hover:not(:disabled) { background: #b91c1c; }
+    .summary-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+    .pill {
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: #f1f5f9;
+      border: 1px solid #cbd5e1;
+    }
+    .pill-recv { background: #dcfce7; border-color: #86efac; color: #166534; }
+    .pill-cons { background: #fee2e2; border-color: #fca5a5; color: #991b1b; }
+    .pill-bal  { background: #dbeafe; border-color: #93c5fd; color: #1e40af; }
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    h2 {
+      margin: 0;
+      font-size: 1.05rem;
+      color: #0f172a;
+    }
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 980px;
+      font-size: 0.85rem;
+    }
+    th, td {
+      border: 1px solid #e2e8f0;
+      padding: 7px 9px;
+      vertical-align: middle;
+    }
+    thead th {
+      background: #f8fafc;
+      color: #0f172a;
+      font-weight: 700;
+      text-align: left;
+      white-space: nowrap;
+    }
+    tfoot td {
+      background: #f1f5f9;
+      font-weight: 700;
+      color: #0f172a;
+      border-top: 2px solid #94a3b8;
+    }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .center { text-align: center; }
+    .empty-msg { text-align: center; padding: 20px; color: #64748b; }
+    .footer-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 10px;
+      font-size: 0.84rem;
+    }
+    .pager { display: flex; align-items: center; gap: 6px; }
+    .status-line {
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: #334155;
+      margin-top: 8px;
+    }
+    .status-err { color: #dc2626; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <div class="header-bar">
+        <h1>Item Details</h1>
+        <div class="header-right">
+          <button type="button" class="btn-logout" id="logoutBtn">Logout</button>
+          <span class="user-badge" id="userBadge">Checking auth...</span>
+        </div>
+      </div>
+
+      <div class="search-row">
+        <input
+          type="text"
+          id="itemSearchInput"
+          class="search-input"
+          list="itemOptions"
+          placeholder="Search or select an item (e.g. Air Filter A-1317)..."
+          autocomplete="off"
+        />
+        <datalist id="itemOptions"></datalist>
+
+        <button type="button" class="btn-primary" id="loadItemBtn">Load Data</button>
+        <button type="button" id="clearItemBtn">Clear</button>
+
+        <label for="pageSizeSelect" style="font-size:0.84rem;font-weight:600;">Rows:</label>
+        <select id="pageSizeSelect">
+          <option value="50" selected>50</option>
+          <option value="20">20</option>
+          <option value="100">100</option>
+          <option value="200">200</option>
+          <option value="500">500</option>
+          <option value="all">All</option>
+        </select>
+      </div>
+
+      <div class="summary-strip">
+        <span class="pill pill-recv" id="sumRecvPill">Total Receive Qty: 0</span>
+        <span class="pill pill-cons" id="sumConsPill">Total Consumption Qty: 0</span>
+        <span class="pill pill-bal" id="sumBalPill">Net Balance: 0</span>
+      </div>
+      <div class="status-line" id="statusLine">Select an item and click Load Data.</div>
+    </div>
+
+    <!-- 1. Receiving Record Table (Top) -->
+    <div class="card">
+      <div class="section-head">
+        <h2>Receiving Records (Opening / Purchase / TRN IN)</h2>
+        <div class="pager">
+          <button type="button" id="recvPrevBtn">Prev</button>
+          <span id="recvPageInfo">Page 1 of 1</span>
+          <button type="button" id="recvNextBtn">Next</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="center" style="width:60px;">SL</th>
+              <th style="width:155px;">Receiving ID</th>
+              <th style="width:115px;">Date</th>
+              <th style="width:110px;">Ref</th>
+              <th>Supplier / Project / Opening</th>
+              <th>Item</th>
+              <th class="center" style="width:80px;">Unit</th>
+              <th class="num" style="width:105px;">Qty</th>
+              <th>Remarks</th>
+            </tr>
+          </thead>
+          <tbody id="recvTbody">
+            <tr><td colspan="9" class="empty-msg">No item loaded yet.</td></tr>
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="7" class="num">Total Receive Qty</td>
+              <td class="num" id="recvTotalFooter">0</td>
+              <td id="recvCountFooter">0 rows</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <div class="footer-bar">
+        <span id="recvRangeInfo">Showing 0 of 0</span>
+      </div>
+    </div>
+
+    <!-- 2. Consumption / Issue Record Table (Bottom) -->
+    <div class="card">
+      <div class="section-head">
+        <h2>Consumption Records (Issue / TRN Out)</h2>
+        <div class="pager">
+          <button type="button" id="consPrevBtn">Prev</button>
+          <span id="consPageInfo">Page 1 of 1</span>
+          <button type="button" id="consNextBtn">Next</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th class="center" style="width:60px;">SL</th>
+              <th style="width:115px;">Date</th>
+              <th style="width:175px;">Ref (TRN Out / Issue)</th>
+              <th>Use Location</th>
+              <th>Item</th>
+              <th class="center" style="width:80px;">Unit</th>
+              <th class="num" style="width:105px;">Qty</th>
+            </tr>
+          </thead>
+          <tbody id="consTbody">
+            <tr><td colspan="7" class="empty-msg">No item loaded yet.</td></tr>
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="6" class="num">Total Consumption Qty</td>
+              <td class="num" id="consTotalFooter">0</td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+      <div class="footer-bar">
+        <span id="consRangeInfo">Showing 0 of 0</span>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { requireAuth, logoutUser } from "./auth.js";
+    import { ref, get } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
+
+    const userBadge = document.getElementById("userBadge");
+    const logoutBtn = document.getElementById("logoutBtn");
+    const itemSearchInput = document.getElementById("itemSearchInput");
+    const itemOptions = document.getElementById("itemOptions");
+    const loadItemBtn = document.getElementById("loadItemBtn");
+    const clearItemBtn = document.getElementById("clearItemBtn");
+    const pageSizeSelect = document.getElementById("pageSizeSelect");
+    const statusLine = document.getElementById("statusLine");
+
+    const sumRecvPill = document.getElementById("sumRecvPill");
+    const sumConsPill = document.getElementById("sumConsPill");
+    const sumBalPill = document.getElementById("sumBalPill");
+
+    const recvTbody = document.getElementById("recvTbody");
+    const recvTotalFooter = document.getElementById("recvTotalFooter");
+    const recvCountFooter = document.getElementById("recvCountFooter");
+    const recvPageInfo = document.getElementById("recvPageInfo");
+    const recvRangeInfo = document.getElementById("recvRangeInfo");
+    const recvPrevBtn = document.getElementById("recvPrevBtn");
+    const recvNextBtn = document.getElementById("recvNextBtn");
+
+    const consTbody = document.getElementById("consTbody");
+    const consTotalFooter = document.getElementById("consTotalFooter");
+    const consPageInfo = document.getElementById("consPageInfo");
+    const consRangeInfo = document.getElementById("consRangeInfo");
+    const consPrevBtn = document.getElementById("consPrevBtn");
+    const consNextBtn = document.getElementById("consNextBtn");
+
+    let dbInstance = null;
+    let cache = {
+      opening_stock: null,
+      material_purchase: null,
+      transfer_receive: null,
+      stock_issue: null,
+      transfer_out: null,
+      stock_summary: null
+    };
+
+    let activeItemQuery = "";
+    let recvRows = [];
+    let consRows = [];
+    let recvPage = 1;
+    let consPage = 1;
+
+    function esc(v) {
+      return String(v ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function toNum(v) {
+      if (v === null || v === undefined || v === "") return 0;
+      const n = Number(String(v).replace(/,/g, "").trim());
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    function fmtQty(n) {
+      return Number(n).toLocaleString(undefined, { maximumFractionDigits: 4 });
+    }
+
+    function normItem(s) {
+      return String(s ?? "").trim().toLowerCase();
+    }
+
+    function collectIndices(obj, prefixes) {
+      const set = new Set();
+      Object.keys(obj || {}).forEach((k) => {
+        for (const p of prefixes) {
+          const m = k.match(new RegExp(`^${p}_(\\d+)$`, "i"));
+          if (m) set.add(Number(m[1]));
+        }
+      });
+      return Array.from(set).sort((a, b) => a - b);
+    }
+
+    function extractReceivingRows(data) {
+      const out = [];
+
+      // 1. opening_stock
+      Object.entries(data.opening_stock || {}).forEach(([key, rec]) => {
+        if (!rec || typeof rec !== "object") return;
+        const id = rec.receiveNo || key;
+        const date = rec.date || "";
+        const source = rec.user || "Opening Stock";
+        const idxs = collectIndices(rec, ["itemName"]);
+        idxs.forEach((i) => {
+          const item = rec[`itemName_${i}`] ?? "";
+          if (!item) return;
+          out.push({
+            recId: id,
+            date,
+            ref: "Opening",
+            source: rec[`user_${i}`] || source,
+            item,
+            unit: rec[`unit_${i}`] ?? "",
+            qty: toNum(rec[`quantity_${i}`]),
+            remarks: rec[`remarks_${i}`] ?? ""
+          });
+        });
+      });
+
+      // 2. material_purchase
+      Object.entries(data.material_purchase || {}).forEach(([key, rec]) => {
+        if (!rec || typeof rec !== "object") return;
+        const id = rec.lmrNo || rec.firebaseId || key;
+        const date = rec.receivedDate || rec.challanDate || "";
+        const source = rec.supplierName || "";
+        const headerRemarks = rec.remarks || "";
+        const idxs = collectIndices(rec, ["itemName"]);
+        idxs.forEach((i) => {
+          const item = rec[`itemName_${i}`] ?? "";
+          if (!item) return;
+          out.push({
+            recId: id,
+            date,
+            ref: "Purchase",
+            source,
+            item,
+            unit: rec[`unit_${i}`] ?? "",
+            qty: toNum(rec[`quantity_${i}`]),
+            remarks: rec[`itemRemarks_${i}`] ?? headerRemarks
+          });
+        });
+      });
+
+      // 3. transfer_receive
+      Object.entries(data.transfer_receive || {}).forEach(([key, rec]) => {
+        if (!rec || typeof rec !== "object") return;
+        const id = rec.trn_rece_no || rec.posting_id || key;
+        const date = rec.received_date || rec.gate_pass_date || "";
+        const source = rec.project_name || "";
+        const headerRemarks = rec.remarks || rec.header_remarks || "";
+        const idxs = collectIndices(rec, ["item_name"]);
+        if (idxs.length > 0) {
+          idxs.forEach((i) => {
+            const item = rec[`item_name_${i}`] ?? "";
+            if (!item) return;
+            out.push({
+              recId: id,
+              date,
+              ref: "TRN IN",
+              source,
+              item,
+              unit: rec[`unit_${i}`] ?? "",
+              qty: toNum(rec[`quantity_${i}`]),
+              remarks: rec[`remarks_${i}`] ?? headerRemarks
+            });
+          });
+        } else if (rec.item_name) {
+          out.push({
+            recId: id,
+            date,
+            ref: "TRN IN",
+            source,
+            item: rec.item_name,
+            unit: rec.unit ?? "",
+            qty: toNum(rec.quantity),
+            remarks: headerRemarks
+          });
+        }
+      });
+
+      return out.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+    }
+
+    function extractConsumptionRows(data) {
+      const out = [];
+
+      // 1. stock_issue
+      Object.entries(data.stock_issue || {}).forEach(([key, rec]) => {
+        if (!rec || typeof rec !== "object") return;
+        const issueNo = rec.issueNo || rec.firebaseId || key;
+        const date = rec.date || "";
+        const receiver = rec.receiver || "";
+        const idxs = collectIndices(rec, ["itemName"]);
+        idxs.forEach((i) => {
+          const item = rec[`itemName_${i}`] ?? "";
+          if (!item) return;
+          const equip = rec[`equipment_${i}`] || receiver || "-";
+          out.push({
+            date,
+            ref: `Issue: ${issueNo}`,
+            location: equip,
+            item,
+            unit: rec[`unit_${i}`] ?? "",
+            qty: toNum(rec[`quantity_${i}`])
+          });
+        });
+      });
+
+      // 2. transfer_out
+      Object.entries(data.transfer_out || {}).forEach(([key, rec]) => {
+        if (!rec || typeof rec !== "object") return;
+        const trnNo = rec.trn_out_no || rec.firebase_id || key;
+        const date = rec.date || "";
+        const loc = rec.to_project || rec.receiver_name || "-";
+        const idxs = collectIndices(rec, ["item_name"]);
+        idxs.forEach((i) => {
+          const item = rec[`item_name_${i}`] ?? "";
+          if (!item) return;
+          out.push({
+            date,
+            ref: `TRN Out: ${trnNo}`,
+            location: loc,
+            item,
+            unit: rec[`unit_${i}`] ?? "",
+            qty: toNum(rec[`quantity_${i}`])
+          });
+        });
+      });
+
+      return out.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+    }
+
+    async function ensureAllNodesLoaded() {
+      if (!dbInstance) return;
+      const nodes = [
+        "opening_stock",
+        "material_purchase",
+        "transfer_receive",
+        "stock_issue",
+        "transfer_out",
+        "stock_summary"
+      ];
+      const missing = nodes.filter((n) => cache[n] === null);
+      if (!missing.length) return;
+
+      statusLine.className = "status-line";
+      statusLine.textContent = "Loading nodes from Firebase...";
+
+      await Promise.all(
+        missing.map(async (node) => {
+          const snap = await get(ref(dbInstance, node));
+          cache[node] = snap.exists() ? snap.val() : {};
+        })
+      );
+
+      // Populate item datalist
+      const itemSet = new Set();
+      Object.values(cache.stock_summary || {}).forEach((v) => {
+        const name = v?.itemName || v?.name;
+        if (name) itemSet.add(String(name).trim());
+      });
+      const allRecv = extractReceivingRows(cache);
+      const allCons = extractConsumptionRows(cache);
+      allRecv.forEach((r) => r.item && itemSet.add(r.item));
+      allCons.forEach((r) => r.item && itemSet.add(r.item));
+
+      itemOptions.innerHTML = Array.from(itemSet)
+        .sort((a, b) => a.localeCompare(b))
+        .map((name) => `<option value="${esc(name)}"></option>`)
+        .join("");
+    }
+
+    function getPageSlice(rows, page) {
+      const sizeVal = pageSizeSelect.value;
+      const total = rows.length;
+      if (sizeVal === "all") {
+        return { pageRows: rows, totalPages: 1, start: 0, end: total, page: 1 };
+      }
+      const size = Number(sizeVal) || 50;
+      const totalPages = Math.max(1, Math.ceil(total / size));
+      const safePage = Math.min(Math.max(1, page), totalPages);
+      const start = (safePage - 1) * size;
+      const end = Math.min(start + size, total);
+      return { pageRows: rows.slice(start, end), totalPages, start, end, page: safePage };
+    }
+
+    function renderAllTables() {
+      const recvSlice = getPageSlice(recvRows, recvPage);
+      recvPage = recvSlice.page;
+
+      if (!recvSlice.pageRows.length) {
+        recvTbody.innerHTML = `<tr><td colspan="9" class="empty-msg">No receiving records for this item.</td></tr>`;
+      } else {
+        recvTbody.innerHTML = recvSlice.pageRows
+          .map((r, i) => `
+            <tr>
+              <td class="center">${recvSlice.start + i + 1}</td>
+              <td>${esc(r.recId)}</td>
+              <td>${esc(r.date || "-")}</td>
+              <td>${esc(r.ref)}</td>
+              <td>${esc(r.source || "-")}</td>
+              <td>${esc(r.item)}</td>
+              <td class="center">${esc(r.unit || "-")}</td>
+              <td class="num">${fmtQty(r.qty)}</td>
+              <td>${esc(r.remarks || "-")}</td>
+            </tr>
+          `)
+          .join("");
+      }
+
+      const recvSum = recvRows.reduce((acc, r) => acc + r.qty, 0);
+      recvTotalFooter.textContent = fmtQty(recvSum);
+      recvCountFooter.textContent = `${recvRows.length} rows`;
+      recvPageInfo.textContent = `Page ${recvPage} of ${recvSlice.totalPages}`;
+      recvRangeInfo.textContent =
+        recvRows.length === 0
+          ? "Showing 0 of 0"
+          : `Showing ${recvSlice.start + 1}-${recvSlice.end} of ${recvRows.length}`;
+      recvPrevBtn.disabled = recvPage <= 1 || pageSizeSelect.value === "all";
+      recvNextBtn.disabled = recvPage >= recvSlice.totalPages || pageSizeSelect.value === "all";
+
+      const consSlice = getPageSlice(consRows, consPage);
+      consPage = consSlice.page;
+
+      if (!consSlice.pageRows.length) {
+        consTbody.innerHTML = `<tr><td colspan="7" class="empty-msg">No consumption records for this item.</td></tr>`;
+      } else {
+        consTbody.innerHTML = consSlice.pageRows
+          .map((r, i) => `
+            <tr>
+              <td class="center">${consSlice.start + i + 1}</td>
+              <td>${esc(r.date || "-")}</td>
+              <td>${esc(r.ref)}</td>
+              <td>${esc(r.location)}</td>
+              <td>${esc(r.item)}</td>
+              <td class="center">${esc(r.unit || "-")}</td>
+              <td class="num">${fmtQty(r.qty)}</td>
+            </tr>
+          `)
+          .join("");
+      }
+
+      const consSum = consRows.reduce((acc, r) => acc + r.qty, 0);
+      consTotalFooter.textContent = fmtQty(consSum);
+      consPageInfo.textContent = `Page ${consPage} of ${consSlice.totalPages}`;
+      consRangeInfo.textContent =
+        consRows.length === 0
+          ? "Showing 0 of 0"
+          : `Showing ${consSlice.start + 1}-${consSlice.end} of ${consRows.length}`;
+      consPrevBtn.disabled = consPage <= 1 || pageSizeSelect.value === "all";
+      consNextBtn.disabled = consPage >= consSlice.totalPages || pageSizeSelect.value === "all";
+
+      sumRecvPill.textContent = `Total Receive Qty: ${fmtQty(recvSum)}`;
+      sumConsPill.textContent = `Total Consumption Qty: ${fmtQty(consSum)}`;
+      sumBalPill.textContent = `Net Balance: ${fmtQty(recvSum - consSum)}`;
+    }
+
+    async function loadItemDetails() {
+      const q = normItem(itemSearchInput.value);
+      if (!q) {
+        statusLine.className = "status-line status-err";
+        statusLine.textContent = "Please enter or select an item name first.";
+        return;
+      }
+
+      try {
+        await ensureAllNodesLoaded();
+        activeItemQuery = q;
+        const allRecv = extractReceivingRows(cache);
+        const allCons = extractConsumptionRows(cache);
+
+        recvRows = allRecv.filter((r) => normItem(r.item).includes(activeItemQuery));
+        consRows = allCons.filter((r) => normItem(r.item).includes(activeItemQuery));
+        recvPage = 1;
+        consPage = 1;
+
+        renderAllTables();
+        statusLine.className = "status-line";
+        statusLine.textContent = `Loaded "${itemSearchInput.value.trim()}" — ${recvRows.length} receiving row(s), ${consRows.length} consumption row(s).`;
+      } catch (err) {
+        console.error(err);
+        statusLine.className = "status-line status-err";
+        statusLine.textContent = `Error loading item details: ${err.message}`;
+      }
+    }
+
+    loadItemBtn.addEventListener("click", loadItemDetails);
+    itemSearchInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") loadItemDetails();
+    });
+
+    clearItemBtn.addEventListener("click", () => {
+      itemSearchInput.value = "";
+      activeItemQuery = "";
+      recvRows = [];
+      consRows = [];
+      recvPage = 1;
+      consPage = 1;
+      renderAllTables();
+      statusLine.className = "status-line";
+      statusLine.textContent = "Select an item and click Load Data.";
+    });
+
+    pageSizeSelect.addEventListener("change", () => {
+      recvPage = 1;
+      consPage = 1;
+      renderAllTables();
+    });
+
+    recvPrevBtn.addEventListener("click", () => { recvPage--; renderAllTables(); });
+    recvNextBtn.addEventListener("click", () => { recvPage++; renderAllTables(); });
+    consPrevBtn.addEventListener("click", () => { consPage--; renderAllTables(); });
+    consNextBtn.addEventListener("click", () => { consPage++; renderAllTables(); });
+
+    logoutBtn.addEventListener("click", async () => {
+      logoutBtn.disabled = true;
+      await logoutUser();
+    });
+
+    requireAuth({
+      onReady: async (user, _auth, db, role) => {
+        dbInstance = db;
+        const label = user.email || user.uid;
+        userBadge.textContent = role ? `${label} (${role})` : label;
+        try {
+          await ensureAllNodesLoaded();
+          statusLine.textContent = "Ready. Search/select an item and click Load Data.";
+        } catch (err) {
+          statusLine.className = "status-line status-err";
+          statusLine.textContent = `Failed to load item list: ${err.message}`;
+        }
+      }
+    });
+  </script>
+</body>
+</html>
+```[cite: 10, 11, 12]
