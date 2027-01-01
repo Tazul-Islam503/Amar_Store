@@ -102,7 +102,7 @@
     table {
       width: 100%;
       border-collapse: collapse;
-      min-width: 1060px;
+      min-width: 1180px;
       font-size: 13px;
     }
     thead {
@@ -193,8 +193,8 @@
       text-align: center;
     }
     th.col-qty, td.col-qty {
-      width: 112px;
-      max-width: 112px;
+      width: 118px;
+      max-width: 118px;
       text-align: center;
     }
     th.col-indent, td.col-indent {
@@ -325,9 +325,6 @@
 <script type="module">
   /* =========================================================================
      AUTHORIZATION PORTION (START)
-     - ./auth.js থেকে requireAuth ও logoutUser ইমপোর্ট করা হয়েছে
-     - ইউজার লগইন না থাকলে index.html-এ রিডাইরেক্ট হয়
-     - লগইন verified হওয়ার পর DB listener চালু হয় ও Logout-এ unsubscribe হয়
      ========================================================================= */
   import { requireAuth, logoutUser } from "./auth.js";
   import { ref, onValue } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
@@ -363,6 +360,7 @@
     "Item",
     "Unit",
     "Quantity",
+    "Old receive qty",
     "Equipment",
     "Receiver",
     "Indent No.",
@@ -375,6 +373,7 @@
     "Date": "col-date",
     "Unit": "col-unit",
     "Quantity": "col-qty",
+    "Old receive qty": "col-qty",
     "Indent No.": "col-indent",
     "ERP Issue Num": "col-erp",
     "Remarks": "col-remarks"
@@ -386,6 +385,7 @@
     "Item": ["itemName", "itemname", "item", "item_name", "material", "product", "description", "partname", "part_name"],
     "Unit": ["unit", "uom", "units"],
     "Quantity": ["quantity", "qty", "issueqty", "issue_qty", "issuedqty", "issued_qty"],
+    "Old receive qty": ["oldReturnQty", "oldreturnqty", "old_return_qty", "oldReceiveQty", "oldreceiveqty", "old_receive_qty", "returnQty", "return_qty"],
     "Equipment": ["equipment", "equipmentNo", "equipmentno", "equipmentName", "equipment_name", "machine", "vehicle", "asset"],
     "Receiver": ["receiver", "receivedby", "received_by", "issuedto", "issued_to", "person", "recipient"],
     "Indent No.": ["indent", "indentNo", "indentno", "indent_no", "indentnum", "indent_num", "requisitionno", "requisition_no"],
@@ -393,12 +393,16 @@
     "Remarks": ["remarks", "remark", "note", "notes", "comment", "comments"]
   };
 
+  const NUMERIC_FILTER_COLS = new Set(["Quantity", "Old receive qty"]);
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
   let allRows = [];
   let filteredRows = [];
   let columnFilters = {};
-  let qtyOperator = ">";
+  let numericOperators = {
+    "Quantity": ">",
+    "Old receive qty": ">"
+  };
   let dateSortDesc = true;
   let currentPage = 1;
 
@@ -526,7 +530,8 @@
     const inputStr = String(rawInputVal || "").trim();
     if (!inputStr) return true;
 
-    const cellNum = parseFloat(String(rawCellVal ?? "").replace(/,/g, "").trim());
+    const normalizedCell = rawCellVal === "" || rawCellVal === null || rawCellVal === undefined ? "0" : String(rawCellVal);
+    const cellNum = parseFloat(normalizedCell.replace(/,/g, "").trim());
     if (isNaN(cellNum)) return false;
 
     const inlineOpMatch = inputStr.match(/^(>=|<=|!=|<>|>|<|=+)\s*(-?\d+(?:\.\d+)?)$/);
@@ -572,13 +577,14 @@
       }
       th.appendChild(titleSpan);
 
-      if (col === "Quantity") {
+      if (NUMERIC_FILTER_COLS.has(col)) {
         const box = document.createElement("div");
         box.className = "qty-filter-box";
 
         const select = document.createElement("select");
         select.className = "qty-op-select";
-        select.setAttribute("aria-label", "Quantity comparison operator");
+        select.dataset.col = col;
+        select.setAttribute("aria-label", `${col} comparison operator`);
 
         const optGt = document.createElement("option");
         optGt.value = ">";
@@ -590,16 +596,16 @@
 
         select.appendChild(optGt);
         select.appendChild(optLt);
-        select.value = qtyOperator;
+        select.value = numericOperators[col] || ">";
 
         const input = document.createElement("input");
         input.type = "text";
         input.className = "col-filter";
-        input.setAttribute("aria-label", "Filter Quantity");
+        input.setAttribute("aria-label", `Filter ${col}`);
         input.value = columnFilters[col] || "";
 
         select.addEventListener("change", (e) => {
-          qtyOperator = e.target.value;
+          numericOperators[col] = e.target.value;
           currentPage = 1;
           applyFilters();
         });
@@ -643,8 +649,8 @@
         const filterVal = String(columnFilters[col] ?? "").trim();
         if (!filterVal) return true;
 
-        if (col === "Quantity") {
-          return matchesQuantityFilter(row[col], filterVal, qtyOperator);
+        if (NUMERIC_FILTER_COLS.has(col)) {
+          return matchesQuantityFilter(row[col], filterVal, numericOperators[col] || ">");
         }
 
         const cellVal = row[col] !== undefined && row[col] !== null ? String(row[col]).toLowerCase() : "";
@@ -763,7 +769,10 @@
 
   document.getElementById("resetFiltersBtn").addEventListener("click", () => {
     columnFilters = {};
-    qtyOperator = ">";
+    numericOperators = {
+      "Quantity": ">",
+      "Old receive qty": ">"
+    };
     document.querySelectorAll(".col-filter").forEach(input => input.value = "");
     document.querySelectorAll(".qty-op-select").forEach(sel => sel.value = ">");
     currentPage = 1;
@@ -840,6 +849,7 @@
             const itemName = extractField(recordValue, "Item", idx, false);
             const unit = extractField(recordValue, "Unit", idx, true);
             const quantity = extractField(recordValue, "Quantity", idx, false);
+            const oldReceiveQty = extractField(recordValue, "Old receive qty", idx, false);
             const rowEquipment = extractField(recordValue, "Equipment", idx, false) || baseEquipment;
             const rowErpIssueNum = extractField(recordValue, "ERP Issue Num", idx, false) || baseErpIssueNum;
             const rowRemarks = extractField(recordValue, "Remarks", idx, false) || baseRemarks;
@@ -852,6 +862,7 @@
               "Item": itemName,
               "Unit": unit,
               "Quantity": quantity,
+              "Old receive qty": oldReceiveQty,
               "Equipment": rowEquipment,
               "Receiver": receiver,
               "Indent No.": indentNo,
@@ -868,6 +879,7 @@
             "Item": extractField(recordValue, "Item"),
             "Unit": extractField(recordValue, "Unit"),
             "Quantity": extractField(recordValue, "Quantity"),
+            "Old receive qty": extractField(recordValue, "Old receive qty"),
             "Equipment": baseEquipment,
             "Receiver": receiver,
             "Indent No.": indentNo,
@@ -889,7 +901,6 @@
 
   renderTableHeader();
 
-  // AUTHORIZATION GUARD: Verify user & start database listener
   requireAuth({
     onReady: (user, _auth, db, role) => {
       const label = user.email || user.uid;
