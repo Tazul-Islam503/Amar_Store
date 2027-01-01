@@ -40,6 +40,14 @@
       color: #b91c1c;
       border: 1px solid #fca5a5;
     }
+    .user-badge {
+      font-size: 0.82rem;
+      background: #e2e8f0;
+      color: #0f172a;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-weight: 600;
+    }
     .toolbar {
       display: flex;
       gap: 8px;
@@ -70,6 +78,14 @@
     }
     .primary-btn:hover:not(:disabled) {
       background: #1d4ed8;
+    }
+    .danger-btn {
+      background: #fee2e2;
+      color: #b91c1c;
+      border-color: #fca5a5;
+    }
+    .danger-btn:hover:not(:disabled) {
+      background: #fecaca;
     }
     .table-container {
       width: 100%;
@@ -145,9 +161,15 @@
       font-weight: 600;
       color: #334155;
     }
+    .footer-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
     .back-btn {
       display: inline-block;
-      margin-top: 14px;
       padding: 8px 16px;
       border-radius: 6px;
       background: #2563eb;
@@ -168,6 +190,7 @@
       <span class="count-pill" id="alert-count">Alert Items: 0</span>
     </div>
     <div class="toolbar">
+      <span class="user-badge" id="user-email">Checking auth...</span>
       <button type="button" class="primary-btn" id="export-csv-btn">Export CSV</button>
       <button type="button" id="reset-filters-btn">Clear All Filters</button>
     </div>
@@ -226,7 +249,7 @@
       </thead>
       <tbody id="report-tbody">
         <tr>
-          <td colspan="7" class="empty-row">Loading safety stock report...</td>
+          <td colspan="7" class="empty-row">Checking authentication...</td>
         </tr>
       </tbody>
     </table>
@@ -249,58 +272,22 @@
     </div>
   </div>
 
-  <a href="index.html" class="back-btn">← Back</a>
- <button type="button" id="logout-btn" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white text-sm font-medium rounded flex items-center gap-2">
-   <i class="fa-solid fa-right-from-bracket"></i> Logout</button>
-    
+  <div class="footer-actions">
+    <a href="index.html" class="back-btn">← Back</a>
+    <button type="button" id="logout-btn" class="danger-btn">Logout</button>
+  </div>
+
   <script type="module">
-    //----------------------------------------------- User authentication start---------------------------
-    import { requireAuth, logoutUser, db } from "./auth.js";
+    import { requireAuth, logoutUser } from "./auth.js";
     import { ref, onValue } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
-
-    const logoutBtn = document.getElementById("logout-btn");
-    if (logoutBtn) {
-      logoutBtn.addEventListener("click", async () => {
-        logoutBtn.disabled = true;
-        try {
-          await logoutUser();
-        } catch (err) {
-          console.error("লগআউট ব্যর্থ:", err);
-          logoutBtn.disabled = false;
-        }
-      });
-    }
-
-    requireAuth({
-      onReady: (user) => {
-        const emailEl = document.getElementById("user-email");
-        if (emailEl) {
-          emailEl.textContent = user.email || "";
-        }
-      }
-    }); //-----User authentication close-----------------------------------------------------------
- 
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
-    import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyCQV_4nv_ohzevtZRxLj3Aq4kVafVEiLKw",
-      authDomain: "tazul503.firebaseapp.com",
-      databaseURL: "https://tazul503-default-rtdb.asia-southeast1.firebasedatabase.app",
-      projectId: "tazul503",
-      storageBucket: "tazul503.firebasestorage.app",
-      messagingSenderId: "190926921011",
-      appId: "1:190926921011:web:77822854066e6a840f3246"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    const db = getDatabase(app);
 
     const STOCK_SUMMARY_NODE = "stock_summary";
     const SAFETY_STOCK_NODE = "safety_stock_qty";
 
     const tbody = document.getElementById("report-tbody");
     const alertCountEl = document.getElementById("alert-count");
+    const userEmailEl = document.getElementById("user-email");
+    const logoutBtn = document.getElementById("logout-btn");
     const pageSizeSelect = document.getElementById("page-size");
     const prevPageBtn = document.getElementById("prev-page-btn");
     const nextPageBtn = document.getElementById("next-page-btn");
@@ -321,6 +308,9 @@
     let safetyStockRaw = null;
     let reportRows = [];
     let currentPage = 1;
+    let listenersStarted = false;
+    let unsubStock = null;
+    let unsubSafety = null;
 
     function toNum(v) {
       if (v === null || v === undefined || v === "") return 0;
@@ -524,6 +514,36 @@
       URL.revokeObjectURL(url);
     }
 
+    function startRealtimeListeners(db) {
+      if (listenersStarted) return;
+      listenersStarted = true;
+
+      tbody.innerHTML = `<tr><td colspan="7" class="empty-row">Loading safety stock report...</td></tr>`;
+
+      unsubStock = onValue(
+        ref(db, STOCK_SUMMARY_NODE),
+        (snapshot) => {
+          stockSummaryRaw = snapshot.exists() ? snapshot.val() : null;
+          rebuildReport();
+        },
+        (error) => {
+          console.error("stock_summary read error:", error);
+          tbody.innerHTML = `<tr><td colspan="7" class="empty-row">Firebase read error: ${error.message}</td></tr>`;
+        }
+      );
+
+      unsubSafety = onValue(
+        ref(db, SAFETY_STOCK_NODE),
+        (snapshot) => {
+          safetyStockRaw = snapshot.exists() ? snapshot.val() : null;
+          rebuildReport();
+        },
+        (error) => {
+          console.error("safety_stock_qty read error:", error);
+        }
+      );
+    }
+
     filters.item.addEventListener("input", () => renderTable(true));
     filters.unit.addEventListener("input", () => renderTable(true));
     filters.category.addEventListener("change", () => renderTable(true));
@@ -552,28 +572,29 @@
       renderTable(true);
     });
 
-    onValue(
-      ref(db, STOCK_SUMMARY_NODE),
-      (snapshot) => {
-        stockSummaryRaw = snapshot.exists() ? snapshot.val() : null;
-        rebuildReport();
-      },
-      (error) => {
-        console.error("stock_summary read error:", error);
-        tbody.innerHTML = `<tr><td colspan="7" class="empty-row">Firebase read error: ${error.message}</td></tr>`;
-      }
-    );
+    if (logoutBtn) {
+      logoutBtn.addEventListener("click", async () => {
+        logoutBtn.disabled = true;
+        try {
+          if (typeof unsubStock === "function") unsubStock();
+          if (typeof unsubSafety === "function") unsubSafety();
+          await logoutUser();
+        } catch (err) {
+          console.error("লগআউট ব্যর্থ:", err);
+          logoutBtn.disabled = false;
+        }
+      });
+    }
 
-    onValue(
-      ref(db, SAFETY_STOCK_NODE),
-      (snapshot) => {
-        safetyStockRaw = snapshot.exists() ? snapshot.val() : null;
-        rebuildReport();
-      },
-      (error) => {
-        console.error("safety_stock_qty read error:", error);
+    requireAuth({
+      onReady: (user, _auth, db, role) => {
+        if (userEmailEl) {
+          const label = user.email || user.uid;
+          userEmailEl.textContent = role ? `${label} (${role})` : label;
+        }
+        startRealtimeListeners(db);
       }
-    );
+    });
   </script>
 </body>
 </html>
