@@ -113,7 +113,7 @@
     table {
       width: 100%;
       border-collapse: collapse;
-      min-width: 820px;
+      min-width: 1080px;
     }
     th, td {
       border: 1px solid #e2e8f0;
@@ -251,7 +251,7 @@
     }
     .modal-card {
       width: 100%;
-      max-width: 960px;
+      max-width: 1120px;
       max-height: 90vh;
       display: flex;
       flex-direction: column;
@@ -279,7 +279,7 @@
     }
     .form-table {
       width: 100%;
-      min-width: 760px;
+      min-width: 960px;
       border-collapse: collapse;
     }
     .form-table th,
@@ -295,12 +295,12 @@
       text-align: center;
     }
     .form-table td.unit-col {
-      width: 110px;
+      width: 96px;
       text-align: center;
       vertical-align: middle;
     }
     .form-table td.action-col {
-      width: 76px;
+      width: 70px;
       text-align: center;
       vertical-align: middle;
     }
@@ -313,6 +313,19 @@
       color: #0f172a;
       font-weight: 600;
       text-align: center;
+    }
+    .meta-input {
+      width: 100%;
+      padding: 7px 9px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 0.86rem;
+      background: #ffffff;
+      color: #0f172a;
+    }
+    .meta-input:focus {
+      outline: none;
+      border-color: #2563eb;
     }
 
     /* Custom Searchable Popups */
@@ -420,22 +433,22 @@
     <table>
       <thead>
         <tr>
-          <th style="width: 75px;">
+          <th style="width: 65px;">
             <div class="col-title">SL</div>
           </th>
-          <th style="min-width: 220px;">
+          <th style="min-width: 210px;">
             <div class="col-title">Item</div>
             <div class="filter-box">
               <input type="text" id="f-name" />
             </div>
           </th>
-          <th style="width: 110px;">
+          <th style="width: 95px;">
             <div class="col-title">Unit</div>
             <div class="filter-box">
               <input type="text" id="f-unit" />
             </div>
           </th>
-          <th class="num" style="width: 175px;">
+          <th class="num" style="width: 155px;">
             <div class="col-title">Stock Quantity</div>
             <div class="filter-box">
               <select id="f-stock-op">
@@ -447,7 +460,19 @@
               <input type="number" step="any" id="f-stock-val" disabled />
             </div>
           </th>
-          <th style="min-width: 240px;">
+          <th style="min-width: 150px;">
+            <div class="col-title">Category</div>
+            <div class="filter-box">
+              <input type="text" id="f-category" />
+            </div>
+          </th>
+          <th style="min-width: 150px;">
+            <div class="col-title">Group</div>
+            <div class="filter-box">
+              <input type="text" id="f-group" />
+            </div>
+          </th>
+          <th style="min-width: 220px;">
             <div class="col-title">Location</div>
             <div class="filter-box">
               <input type="text" id="f-location-search" />
@@ -461,7 +486,7 @@
       </thead>
       <tbody id="stock-tbody">
         <tr>
-          <td colspan="5" class="empty-row">Checking authentication...</td>
+          <td colspan="7" class="empty-row">Checking authentication...</td>
         </tr>
       </tbody>
     </table>
@@ -486,11 +511,11 @@
 
   <a href="index.html" class="back-btn" id="back">← Back</a>
 
-  <!-- Multi-Row Add / Update Location Modal -->
+  <!-- Multi-Row Add / Update Category, Group & Location Modal -->
   <div class="modal-backdrop" id="location-modal" aria-hidden="true">
     <div class="modal-card">
       <div class="modal-header">
-        <h2>Add / Update Item Locations</h2>
+        <h2>Add / Update Category, Group &amp; Locations</h2>
         <button type="button" id="close-location-modal-btn">✕</button>
       </div>
       <form id="location-form">
@@ -498,10 +523,12 @@
           <table class="form-table">
             <thead>
               <tr>
-                <th style="width: 34%;">Item</th>
-                <th style="width: 14%;">Unit</th>
-                <th style="width: 42%;">Location</th>
-                <th style="width: 10%;">Action</th>
+                <th style="width: 27%;">Item</th>
+                <th style="width: 9%;">Unit</th>
+                <th style="width: 16%;">Category</th>
+                <th style="width: 16%;">Group</th>
+                <th style="width: 24%;">Location</th>
+                <th style="width: 8%;">Action</th>
               </tr>
             </thead>
             <tbody id="location-form-tbody"></tbody>
@@ -512,7 +539,7 @@
           <button type="button" id="add-form-row-btn">+ Add Row</button>
           <div class="modal-footer-actions">
             <button type="button" id="cancel-location-btn">Cancel</button>
-            <button type="submit" class="primary-btn" id="save-location-btn">Save All Locations</button>
+            <button type="submit" class="primary-btn" id="save-location-btn">Save All to Stock Summary</button>
           </div>
         </div>
       </form>
@@ -536,7 +563,7 @@
       query,
       limitToLast,
       onValue,
-      set
+      update
     } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
 
     const userBadge = document.getElementById("userBadge");
@@ -562,11 +589,11 @@
     });
     /* AUTHORIZATION PORTION (END) */
 
+    const STOCK_SUMMARY_NODE = "stock_summary";
     const CANDIDATE_NODES = ["stock_summary", "stock", "inventory"];
     const PURCHASE_NODE = "material_purchase";
     const ISSUE_NODE = "stock_issue";
     const TRANSFER_RECEIVE_NODE = "transfer_receive";
-    const LOCATIONS_NODE = "item_locations";
     const FIREBASE_READ_LIMIT = 500;
 
     const availCountEl = document.getElementById("avail-count");
@@ -593,6 +620,8 @@
       unit: document.getElementById("f-unit"),
       stockOp: document.getElementById("f-stock-op"),
       stockVal: document.getElementById("f-stock-val"),
+      category: document.getElementById("f-category"),
+      group: document.getElementById("f-group"),
       locationSearch: document.getElementById("f-location-search"),
       locationSelect: document.getElementById("f-location-select")
     };
@@ -603,7 +632,6 @@
     let purchaseRawData = null;
     let issueRawData = null;
     let transferReceiveRawData = null;
-    let savedLocationsMap = new Map();
     let allUniqueLocations = [];
 
     let formRowCounter = 0;
@@ -624,11 +652,6 @@
       return String(name || "").trim().toLowerCase().replace(/\s+/g, " ");
     }
 
-    function makeFlatId(itemName, unit) {
-      const rawId = `${String(itemName || "").trim()}__${String(unit || "").trim()}`;
-      return rawId.toLowerCase().replace(/[.#$/\[\]]/g, "_").replace(/\s+/g, "_");
-    }
-
     function pickField(obj, keys, fallback = "") {
       for (const k of keys) {
         if (obj && obj[k] !== undefined && obj[k] !== null && obj[k] !== "") {
@@ -636,6 +659,16 @@
         }
       }
       return fallback;
+    }
+
+    function parseLocationList(rawLoc) {
+      const arr = Array.isArray(rawLoc)
+        ? rawLoc.map((x) => String(x || "").trim()).filter(Boolean)
+        : String(rawLoc || "")
+            .split(",")
+            .map((x) => x.trim())
+            .filter(Boolean);
+      return [...new Set(arr)];
     }
 
     function isBlankOrNa(val) {
@@ -731,47 +764,13 @@
       return lookupMap;
     }
 
-    function parseSavedLocations(rawVal) {
-      const map = new Map();
+    function syncLocationFilterDropdown(rows) {
       const uniqueLocSet = new Set();
-
-      if (!rawVal || typeof rawVal !== "object") {
-        allUniqueLocations = [];
-        return map;
+      for (const r of rows) {
+        for (const loc of r.locations) uniqueLocSet.add(loc);
       }
-
-      for (const [key, entry] of Object.entries(rawVal)) {
-        if (!entry || typeof entry !== "object") continue;
-
-        const itemName = String(pickField(entry, ["item", "itemName", "item_name", "name"], key)).trim();
-        const unit = String(pickField(entry, ["unit", "Unit", "uom"], "")).trim();
-        const rawLoc = pickField(entry, ["location", "Location", "locations"], "");
-
-        const locs = Array.isArray(rawLoc)
-          ? rawLoc.map((x) => String(x || "").trim()).filter(Boolean)
-          : String(rawLoc || "")
-              .split(",")
-              .map((x) => x.trim())
-              .filter(Boolean);
-
-        const cleanLocs = [...new Set(locs)];
-        cleanLocs.forEach((loc) => uniqueLocSet.add(loc));
-
-        const normKey = normalizeKey(itemName);
-        if (map.has(normKey)) {
-          const existing = map.get(normKey);
-          existing.locations = [...new Set([...existing.locations, ...cleanLocs])];
-          if (!existing.unit && unit) existing.unit = unit;
-        } else {
-          map.set(normKey, { id: key, itemName, unit, locations: cleanLocs });
-        }
-      }
-
       allUniqueLocations = [...uniqueLocSet].sort((a, b) => a.localeCompare(b));
-      return map;
-    }
 
-    function syncLocationFilterDropdown() {
       const currentFilter = filters.locationSelect.value;
       filters.locationSelect.innerHTML =
         `<option value="">All</option>` +
@@ -784,7 +783,7 @@
       }
     }
 
-    function normalizeRows(rawVal, pendingMrrLookup, pendingTrnInLookup, pendingIssueLookup) {
+    function normalizeRows(rawVal, nodePath, pendingMrrLookup, pendingTrnInLookup, pendingIssueLookup) {
       const entries = !rawVal
         ? []
         : Array.isArray(rawVal)
@@ -808,7 +807,6 @@
         const mrrEntry = pendingMrrLookup.get(normKey);
         const trnInEntry = pendingTrnInLookup.get(normKey);
         const issueEntry = pendingIssueLookup.get(normKey);
-        const locEntry = savedLocationsMap.get(normKey);
 
         const unit = String(
           pickField(
@@ -817,10 +815,21 @@
             (mrrEntry && mrrEntry.unit) ||
               (trnInEntry && trnInEntry.unit) ||
               (issueEntry && issueEntry.unit) ||
-              (locEntry && locEntry.unit) ||
               ""
           )
         ).trim();
+
+        const category = String(
+          pickField(item, ["category", "Category", "itemCategory", "item_category"], "")
+        ).trim();
+
+        const group = String(
+          pickField(item, ["group", "Group", "itemGroup", "item_group"], "")
+        ).trim();
+
+        const locations = parseLocationList(
+          pickField(item, ["location", "Location", "locations", "itemLocation", "item_location"], "")
+        );
 
         const rawStockQty = pickField(
           item,
@@ -850,19 +859,22 @@
             : pendingMrrQty + pendingTrnInQty - pendingIssueQty;
 
         rows.push({
+          dbKey: key,
+          nodePath,
           normKey,
           itemName,
           unit,
           stockQuantity,
-          locations: locEntry ? locEntry.locations : []
+          category,
+          group,
+          locations
         });
       }
 
       const allExtraKeys = new Set([
         ...pendingMrrLookup.keys(),
         ...pendingTrnInLookup.keys(),
-        ...pendingIssueLookup.keys(),
-        ...savedLocationsMap.keys()
+        ...pendingIssueLookup.keys()
       ]);
 
       for (const normKey of allExtraKeys) {
@@ -870,7 +882,6 @@
         const mrrEntry = pendingMrrLookup.get(normKey);
         const trnInEntry = pendingTrnInLookup.get(normKey);
         const issueEntry = pendingIssueLookup.get(normKey);
-        const locEntry = savedLocationsMap.get(normKey);
 
         const stockQuantity =
           (mrrEntry ? mrrEntry.totalQty : 0) +
@@ -878,21 +889,23 @@
           (issueEntry ? issueEntry.totalQty : 0);
 
         rows.push({
+          dbKey: null,
+          nodePath: STOCK_SUMMARY_NODE,
           normKey,
           itemName:
-            (locEntry && locEntry.itemName) ||
             (mrrEntry && mrrEntry.displayName) ||
             (trnInEntry && trnInEntry.displayName) ||
             (issueEntry && issueEntry.displayName) ||
             normKey,
           unit:
-            (locEntry && locEntry.unit) ||
             (mrrEntry && mrrEntry.unit) ||
             (trnInEntry && trnInEntry.unit) ||
             (issueEntry && issueEntry.unit) ||
             "",
           stockQuantity,
-          locations: locEntry ? locEntry.locations : []
+          category: "",
+          group: "",
+          locations: []
         });
       }
 
@@ -916,12 +929,13 @@
 
       masterRows = normalizeRows(
         activeStockNode ? nodeCache[activeStockNode] : null,
+        activeStockNode || STOCK_SUMMARY_NODE,
         pendingMrrLookup,
         pendingTrnInLookup,
         pendingIssueLookup
       );
 
-      syncLocationFilterDropdown();
+      syncLocationFilterDropdown(masterRows);
       renderTable(true);
     }
 
@@ -943,12 +957,16 @@
     function getFilteredRows() {
       const nameQuery = filters.name.value.trim().toLowerCase();
       const unitQuery = filters.unit.value.trim().toLowerCase();
+      const categoryQuery = filters.category.value.trim().toLowerCase();
+      const groupQuery = filters.group.value.trim().toLowerCase();
       const locSearchQuery = filters.locationSearch.value.trim().toLowerCase();
       const selectedLoc = filters.locationSelect.value;
 
       return masterRows.filter((row) => {
         if (nameQuery && !row.itemName.toLowerCase().includes(nameQuery)) return false;
         if (unitQuery && !row.unit.toLowerCase().includes(unitQuery)) return false;
+        if (categoryQuery && !row.category.toLowerCase().includes(categoryQuery)) return false;
+        if (groupQuery && !row.group.toLowerCase().includes(groupQuery)) return false;
         if (locSearchQuery && !row.locations.join(", ").toLowerCase().includes(locSearchQuery)) return false;
         if (selectedLoc === "__BLANK__" && row.locations.length > 0) return false;
         if (selectedLoc && selectedLoc !== "__BLANK__" && !row.locations.includes(selectedLoc)) return false;
@@ -986,7 +1004,7 @@
       const pageRows = filteredRows.slice(startIdx, endIdx);
 
       if (!pageRows.length) {
-        tbody.innerHTML = `<tr><td colspan="5" class="empty-row">No matching stock records found.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="empty-row">No matching stock records found.</td></tr>`;
       } else {
         tbody.innerHTML = pageRows
           .map((r, i) => {
@@ -999,6 +1017,8 @@
                 <td><strong>${r.itemName}</strong></td>
                 <td>${r.unit}</td>
                 <td class="num">${formatQty(r.stockQuantity)}</td>
+                <td>${r.category || `<span class="zero">—</span>`}</td>
+                <td>${r.group || `<span class="zero">—</span>`}</td>
                 <td>${chipsHtml}</td>
               </tr>
             `;
@@ -1013,7 +1033,7 @@
       nextPageBtn.disabled = currentPage >= totalPages;
     }
 
-    /* Multi-Row Location Form Logic */
+    /* Multi-Row Category, Group & Location Form Logic */
     function addChipsToRow(rowId, rawText) {
       const state = formRowsState.get(rowId);
       if (!state) return;
@@ -1065,20 +1085,33 @@
       const cleanName = String(itemName || "").trim();
       const norm = normalizeKey(cleanName);
       const stockMatch = masterRows.find((r) => r.normKey === norm);
-      const savedLoc = savedLocationsMap.get(norm);
 
       state.item = cleanName;
-      state.unit = (stockMatch && stockMatch.unit) || (savedLoc && savedLoc.unit) || "";
-      state.chips = savedLoc ? [...savedLoc.locations] : [];
+      state.dbKey = stockMatch ? stockMatch.dbKey : null;
+      state.nodePath = stockMatch ? stockMatch.nodePath : STOCK_SUMMARY_NODE;
+      state.unit = stockMatch ? stockMatch.unit : "";
+      state.category = stockMatch ? stockMatch.category : "";
+      state.group = stockMatch ? stockMatch.group : "";
+      state.chips = stockMatch ? [...stockMatch.locations] : [];
 
       tr.querySelector(".item-search-input").value = cleanName;
       tr.querySelector(".unit-input").value = state.unit;
+      tr.querySelector(".category-input").value = state.category;
+      tr.querySelector(".group-input").value = state.group;
       renderRowChips(rowId);
     }
 
     function addLocationFormRow(prefillItem = "") {
       const rowId = `row-${++formRowCounter}`;
-      formRowsState.set(rowId, { item: "", unit: "", chips: [] });
+      formRowsState.set(rowId, {
+        item: "",
+        dbKey: null,
+        nodePath: STOCK_SUMMARY_NODE,
+        unit: "",
+        category: "",
+        group: "",
+        chips: []
+      });
 
       const tr = document.createElement("tr");
       tr.dataset.rowId = rowId;
@@ -1088,6 +1121,12 @@
         </td>
         <td class="unit-col">
           <input type="text" class="unit-input" readonly />
+        </td>
+        <td>
+          <input type="text" class="meta-input category-input" autocomplete="off" />
+        </td>
+        <td>
+          <input type="text" class="meta-input group-input" autocomplete="off" />
         </td>
         <td>
           <div class="chip-input-box">
@@ -1100,6 +1139,8 @@
       `;
 
       const itemInput = tr.querySelector(".item-search-input");
+      const categoryInput = tr.querySelector(".category-input");
+      const groupInput = tr.querySelector(".group-input");
       const chipInput = tr.querySelector(".chip-text-input");
       const removeBtn = tr.querySelector(".remove-row-btn");
 
@@ -1110,11 +1151,30 @@
           state.item = itemInput.value;
           const norm = normalizeKey(itemInput.value);
           const stockMatch = masterRows.find((r) => r.normKey === norm);
-          const savedLoc = savedLocationsMap.get(norm);
-          state.unit = (stockMatch && stockMatch.unit) || (savedLoc && savedLoc.unit) || "";
+          state.dbKey = stockMatch ? stockMatch.dbKey : null;
+          state.nodePath = stockMatch ? stockMatch.nodePath : STOCK_SUMMARY_NODE;
+          state.unit = stockMatch ? stockMatch.unit : "";
           tr.querySelector(".unit-input").value = state.unit;
+          if (stockMatch) {
+            state.category = stockMatch.category;
+            state.group = stockMatch.group;
+            state.chips = [...stockMatch.locations];
+            categoryInput.value = state.category;
+            groupInput.value = state.group;
+            renderRowChips(rowId);
+          }
         }
         openSharedItemDropdown(rowId, itemInput);
+      });
+
+      categoryInput.addEventListener("input", () => {
+        const state = formRowsState.get(rowId);
+        if (state) state.category = categoryInput.value;
+      });
+
+      groupInput.addEventListener("input", () => {
+        const state = formRowsState.get(rowId);
+        if (state) state.group = groupInput.value;
       });
 
       chipInput.addEventListener("focus", () => openSharedLocationDropdown(rowId, chipInput));
@@ -1302,6 +1362,11 @@
       if (e.target === modal) closeLocationModal();
     });
 
+    function makeSafeKey(itemName, unit) {
+      const raw = `${String(itemName || "").trim()}__${String(unit || "").trim()}`;
+      return raw.toLowerCase().replace(/[.#$/\[\]]/g, "_").replace(/\s+/g, "_");
+    }
+
     locationForm.addEventListener("submit", async (e) => {
       e.preventDefault();
 
@@ -1314,6 +1379,8 @@
         const rowId = tr.dataset.rowId;
         const chipInput = tr.querySelector(".chip-text-input");
         const itemInput = tr.querySelector(".item-search-input");
+        const categoryInput = tr.querySelector(".category-input");
+        const groupInput = tr.querySelector(".group-input");
         const state = formRowsState.get(rowId);
         if (!state) return;
 
@@ -1322,26 +1389,32 @@
           chipInput.value = "";
         }
         state.item = itemInput.value.trim();
+        state.category = categoryInput.value.trim();
+        state.group = groupInput.value.trim();
       });
 
-      const writes = [];
+      const multiPathUpdates = {};
       const now = new Date().toISOString();
+
       for (const state of formRowsState.values()) {
         if (!state.item) continue;
-        const flatId = makeFlatId(state.item, state.unit);
-        writes.push(
-          set(ref(currentDb, `${LOCATIONS_NODE}/${flatId}`), {
-            item: state.item,
-            unit: state.unit,
-            location: state.chips.join(", "),
-            updatedAt: now,
-            updatedBy: currentUser.uid
-          })
-        );
+        const norm = normalizeKey(state.item);
+        const match = masterRows.find((r) => r.normKey === norm);
+        const targetNode = (match && match.nodePath) || STOCK_SUMMARY_NODE;
+        const targetKey = (match && match.dbKey) || makeSafeKey(state.item, state.unit);
+        const basePath = `${targetNode}/${targetKey}`;
+
+        multiPathUpdates[`${basePath}/itemName`] = state.item;
+        if (state.unit) multiPathUpdates[`${basePath}/unit`] = state.unit;
+        multiPathUpdates[`${basePath}/category`] = state.category;
+        multiPathUpdates[`${basePath}/group`] = state.group;
+        multiPathUpdates[`${basePath}/location`] = state.chips.join(", ");
+        multiPathUpdates[`${basePath}/updatedAt`] = now;
+        multiPathUpdates[`${basePath}/updatedBy`] = currentUser.uid;
       }
 
-      if (!writes.length) return;
-      await Promise.all(writes);
+      if (!Object.keys(multiPathUpdates).length) return;
+      await update(ref(currentDb), multiPathUpdates);
       closeLocationModal();
     });
 
@@ -1359,7 +1432,7 @@
     filters.stockVal.addEventListener("input", () => renderTable(true));
     filters.locationSelect.addEventListener("change", () => renderTable(true));
 
-    for (const inp of [filters.name, filters.unit, filters.locationSearch]) {
+    for (const inp of [filters.name, filters.unit, filters.category, filters.group, filters.locationSearch]) {
       inp.addEventListener("input", () => renderTable(true));
     }
 
@@ -1378,6 +1451,8 @@
     document.getElementById("reset-filters-btn").addEventListener("click", () => {
       filters.name.value = "";
       filters.unit.value = "";
+      filters.category.value = "";
+      filters.group.value = "";
       filters.locationSearch.value = "";
       filters.locationSelect.value = "";
       filters.stockOp.value = "";
@@ -1391,7 +1466,7 @@
       if (listenersStarted) return;
       listenersStarted = true;
 
-      tbody.innerHTML = `<tr><td colspan="5" class="empty-row">Loading stock data...</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="7" class="empty-row">Loading stock data...</td></tr>`;
 
       CANDIDATE_NODES.forEach((nodeName) => {
         const unsub = onValue(
@@ -1402,7 +1477,7 @@
           },
           (error) => {
             console.error(`${nodeName} read error:`, error);
-            tbody.innerHTML = `<tr><td colspan="5" class="empty-row">Firebase read error: ${error.message}</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="7" class="empty-row">Firebase read error: ${error.message}</td></tr>`;
           }
         );
         unsubscribers.push(unsub);
@@ -1438,17 +1513,6 @@
             refreshAllData();
           },
           (error) => console.error("Issue node read error:", error)
-        )
-      );
-
-      unsubscribers.push(
-        onValue(
-          ref(db, LOCATIONS_NODE),
-          (snapshot) => {
-            savedLocationsMap = parseSavedLocations(snapshot.exists() ? snapshot.val() : null);
-            refreshAllData();
-          },
-          (error) => console.error("Locations node read error:", error)
         )
       );
     }
