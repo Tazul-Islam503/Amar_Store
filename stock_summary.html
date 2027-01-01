@@ -339,7 +339,7 @@
   <script type="module">
     /* =========================================================================
        AUTHORIZATION PORTION (START)
-       - ./auth_8.js থেকে requireAuth ও logoutUser ইমপোর্ট করা হয়েছে
+       - ./auth.js থেকে requireAuth ও logoutUser ইমপোর্ট করা হয়েছে
        - ইউজার লগইন না থাকলে index.html-এ রিডাইরেক্ট হয়
        - লগইন verified হওয়ার পর DB listeners চালু হয় ও Logout-এ unsubscribe হয়
        ========================================================================= */
@@ -797,8 +797,7 @@
         pendingTrnOutLookup
       );
 
-      const stockLabel = activeStockNode ? `/${activeStockNode}` : "No stock node";
-      statusBadge.textContent = `Connected: ${stockLabel} + /${PURCHASE_NODE} + /${TRANSFER_RECEIVE_NODE} + /${ISSUE_NODE} + /${TRANSFER_OUT_NODE}`;
+      statusBadge.textContent = "Live";
       renderTable(true);
     }
 
