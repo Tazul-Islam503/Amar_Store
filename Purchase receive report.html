@@ -41,6 +41,14 @@
       flex-wrap: wrap;
       gap: 10px;
     }
+    .user-badge {
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: #e2e8f0;
+      color: #0f172a;
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
     .date-range-box {
       display: flex;
       align-items: center;
@@ -77,6 +85,14 @@
     button:disabled {
       opacity: 0.45;
       cursor: not-allowed;
+    }
+    .btn-logout {
+      background: #dc2626;
+      color: #ffffff;
+      border-color: #dc2626;
+    }
+    .btn-logout:hover:not(:disabled) {
+      background: #b91c1c;
     }
     .table-wrap {
       width: 100%;
@@ -190,6 +206,9 @@
           <input type="date" id="date-to" />
         </div>
         <button type="button" id="clear-filters-btn">Clear Filters</button>
+        <!-- AUTHORIZATION UI: Logout button & User badge -->
+        <button type="button" class="btn-logout" id="logoutBtn">Logout</button>
+        <span class="user-badge" id="userBadge">Checking auth...</span>
       </div>
     </div>
 
@@ -276,7 +295,7 @@
         </thead>
         <tbody id="purchase-receive-tbody">
           <tr>
-            <td colspan="17" class="empty-row">Loading purchase receive records...</td>
+            <td colspan="17" class="empty-row">Checking authentication...</td>
           </tr>
         </tbody>
       </table>
@@ -302,27 +321,37 @@
   </div>
 
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+    /* =========================================================================
+       AUTHORIZATION PORTION (START)
+       - ./auth_10.js থেকে requireAuth ও logoutUser ইমপোর্ট করা হয়েছে
+       - ইউজার লগইন না থাকলে index.html-এ রিডাইরেক্ট হয়
+       - লগইন verified হওয়ার পর DB listener চালু হয় ও Logout-এ unsubscribe হয়
+       ========================================================================= */
+    import { requireAuth, logoutUser } from "./auth_10.js";
     import {
-      getDatabase,
       ref,
       query,
       limitToLast,
       onValue
     } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
 
-    const defaultFirebaseConfig = {
-      apiKey: "AIzaSyCQV_4nv_ohzevtZRxLj3Aq4kVafVEiLKw",
-      authDomain: "tazul503.firebaseapp.com",
-      databaseURL: "https://tazul503-default-rtdb.asia-southeast1.firebasedatabase.app",
-      projectId: "tazul503",
-      storageBucket: "tazul503.firebasestorage.app",
-      messagingSenderId: "190926921011",
-      appId: "1:190926921011:web:77822854066e6a840f3246"
-    };
+    const userBadge = document.getElementById("userBadge");
+    const logoutBtn = document.getElementById("logoutBtn");
 
-    const app = initializeApp(defaultFirebaseConfig);
-    const db = getDatabase(app);
+    let listenersStarted = false;
+    let unsubPurchase = null;
+
+    logoutBtn.addEventListener("click", async () => {
+      logoutBtn.disabled = true;
+      try {
+        if (typeof unsubPurchase === "function") unsubPurchase();
+        await logoutUser();
+      } catch (err) {
+        console.error("Logout failed:", err);
+        logoutBtn.disabled = false;
+      }
+    });
+    /* AUTHORIZATION PORTION (END) */
 
     const PURCHASE_NODE = "material_purchase";
     const FIREBASE_READ_LIMIT = 1000;
@@ -362,6 +391,14 @@
     let masterLineRows = [];
     let currentPage = 1;
 
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
     function isBlankOrNa(val) {
       if (val === undefined || val === null) return true;
       const s = String(val).trim().toLowerCase();
@@ -389,7 +426,7 @@
         ? (String(erpVal ?? "").trim() || "Blank")
         : String(erpVal).trim();
       const cls = blank ? "status-pending" : "status-posted";
-      return `<span class="${cls}">${display}</span>`;
+      return `<span class="${cls}">${escapeHtml(display)}</span>`;
     }
 
     function extractLineRows(recordKey, rec) {
@@ -543,23 +580,23 @@
           .map(
             (r) => `
           <tr>
-            <td>${r.sl}</td>
-            <td>${r.lmrNo}</td>
-            <td>${r.receivedDate}</td>
-            <td>${r.supplierName}</td>
-            <td>${r.requisitionNo}</td>
-            <td>${r.challanNo}</td>
-            <td>${r.challanDate}</td>
-            <td><strong>${r.itemName}</strong></td>
-            <td>${r.unit}</td>
-            <td>${r.quantity}</td>
-            <td>${r.rate}</td>
-            <td>${r.total}</td>
-            <td>${r.requestFor}</td>
-            <td>${r.physicalIdentity}</td>
+            <td>${escapeHtml(r.sl)}</td>
+            <td>${escapeHtml(r.lmrNo)}</td>
+            <td>${escapeHtml(r.receivedDate)}</td>
+            <td>${escapeHtml(r.supplierName)}</td>
+            <td>${escapeHtml(r.requisitionNo)}</td>
+            <td>${escapeHtml(r.challanNo)}</td>
+            <td>${escapeHtml(r.challanDate)}</td>
+            <td><strong>${escapeHtml(r.itemName)}</strong></td>
+            <td>${escapeHtml(r.unit)}</td>
+            <td>${escapeHtml(r.quantity)}</td>
+            <td>${escapeHtml(r.rate)}</td>
+            <td>${escapeHtml(r.total)}</td>
+            <td>${escapeHtml(r.requestFor)}</td>
+            <td>${escapeHtml(r.physicalIdentity)}</td>
             <td>${formatErpBadge(r.rawErp)}</td>
-            <td>${r.itemRemarks}</td>
-            <td>${r.remarks}</td>
+            <td>${escapeHtml(r.itemRemarks)}</td>
+            <td>${escapeHtml(r.remarks)}</td>
           </tr>
         `
           )
@@ -605,29 +642,45 @@
       applyFiltersAndRender(true);
     });
 
-    const purchaseRef = query(ref(db, PURCHASE_NODE), limitToLast(FIREBASE_READ_LIMIT));
-    onValue(
-      purchaseRef,
-      (snapshot) => {
-        const rawVal = snapshot.exists() ? snapshot.val() : null;
-        if (!rawVal || typeof rawVal !== "object") {
-          masterLineRows = [];
-        } else {
-          const entries = Array.isArray(rawVal)
-            ? rawVal.map((v, i) => [String(i + 1), v])
-            : Object.entries(rawVal);
-          const rows = [];
-          for (const [key, rec] of entries) {
-            rows.push(...extractLineRows(key, rec));
+    function startRealtimeListeners(db) {
+      if (listenersStarted) return;
+      listenersStarted = true;
+
+      tbody.innerHTML = `<tr><td colspan="17" class="empty-row">Loading purchase receive records...</td></tr>`;
+
+      const purchaseRef = query(ref(db, PURCHASE_NODE), limitToLast(FIREBASE_READ_LIMIT));
+      unsubPurchase = onValue(
+        purchaseRef,
+        (snapshot) => {
+          const rawVal = snapshot.exists() ? snapshot.val() : null;
+          if (!rawVal || typeof rawVal !== "object") {
+            masterLineRows = [];
+          } else {
+            const entries = Array.isArray(rawVal)
+              ? rawVal.map((v, i) => [String(i + 1), v])
+              : Object.entries(rawVal);
+            const rows = [];
+            for (const [key, rec] of entries) {
+              rows.push(...extractLineRows(key, rec));
+            }
+            masterLineRows = sortByReceivedDateDesc(rows);
           }
-          masterLineRows = sortByReceivedDateDesc(rows);
+          applyFiltersAndRender(true);
+        },
+        (error) => {
+          tbody.innerHTML = `<tr><td colspan="17" class="empty-row">Firebase read error: ${escapeHtml(error.message)}</td></tr>`;
         }
-        applyFiltersAndRender(true);
-      },
-      (error) => {
-        tbody.innerHTML = `<tr><td colspan="17" class="empty-row">Firebase read error: ${error.message}</td></tr>`;
+      );
+    }
+
+    // AUTHORIZATION GUARD: Verify user & start database listener
+    requireAuth({
+      onReady: (user, _auth, db, role) => {
+        const label = user.email || user.uid;
+        userBadge.textContent = role ? `${label} (${role})` : label;
+        startRealtimeListeners(db);
       }
-    );
+    });
   </script>
 </body>
 </html>
