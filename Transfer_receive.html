@@ -35,6 +35,20 @@
       font-size: 1.35rem;
       color: #0f172a;
     }
+    .toolbar {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .user-badge {
+      font-size: 0.82rem;
+      font-weight: 600;
+      background: #e2e8f0;
+      color: #0f172a;
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
     button, .page-size-select {
       padding: 7px 12px;
       border: 1px solid #cbd5e1;
@@ -51,6 +65,14 @@
     button:disabled {
       opacity: 0.45;
       cursor: not-allowed;
+    }
+    .btn-logout {
+      background: #dc2626;
+      color: #ffffff;
+      border-color: #dc2626;
+    }
+    .btn-logout:hover:not(:disabled) {
+      background: #b91c1c;
     }
     .table-wrap {
       width: 100%;
@@ -156,7 +178,12 @@
   <div class="container">
     <div class="header">
       <h1>Transfer Receive Records</h1>
-      <button type="button" id="clear-filters-btn">Clear Filters</button>
+      <div class="toolbar">
+        <button type="button" id="clear-filters-btn">Clear Filters</button>
+        <!-- AUTHORIZATION UI: Logout button & User badge -->
+        <button type="button" class="btn-logout" id="logoutBtn">Logout</button>
+        <span class="user-badge" id="userBadge">Checking auth...</span>
+      </div>
     </div>
 
     <div class="table-wrap">
@@ -230,7 +257,7 @@
         </thead>
         <tbody id="transfer-receive-tbody">
           <tr>
-            <td colspan="14" class="empty-row">Loading transfer receive records...</td>
+            <td colspan="14" class="empty-row">Checking authentication...</td>
           </tr>
         </tbody>
       </table>
@@ -256,27 +283,40 @@
   </div>
 
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+    /* =========================================================================
+       AUTHORIZATION PORTION (START)
+       - ./auth.js থেকে requireAuth ও logoutUser ইমপোর্ট করা হয়েছে
+       - ইউজার লগইন না থাকলে index.html-এ রিডাইরেক্ট হয়
+       - লগইন verified হওয়ার পর DB listener চালু হয় ও Logout-এ unsubscribe হয়
+       ========================================================================= */
+    import { requireAuth, logoutUser } from "./auth.js";
     import {
-      getDatabase,
       ref,
       query,
       limitToLast,
       onValue
     } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
 
-    const defaultFirebaseConfig = {
-      apiKey: "AIzaSyCQV_4nv_ohzevtZRxLj3Aq4kVafVEiLKw",
-      authDomain: "tazul503.firebaseapp.com",
-      databaseURL: "https://tazul503-default-rtdb.asia-southeast1.firebasedatabase.app",
-      projectId: "tazul503",
-      storageBucket: "tazul503.firebasestorage.app",
-      messagingSenderId: "190926921011",
-      appId: "1:190926921011:web:77822854066e6a840f3246"
-    };
+    const userBadge = document.getElementById("userBadge");
+    const logoutBtn = document.getElementById("logoutBtn");
 
-    const app = initializeApp(defaultFirebaseConfig);
-    const db = getDatabase(app);
+    let listenersStarted = false;
+    const unsubscribers = [];
+
+    logoutBtn.addEventListener("click", async () => {
+      logoutBtn.disabled = true;
+      try {
+        while (unsubscribers.length) {
+          const unsub = unsubscribers.pop();
+          if (typeof unsub === "function") unsub();
+        }
+        await logoutUser();
+      } catch (err) {
+        console.error("Logout failed:", err);
+        logoutBtn.disabled = false;
+      }
+    });
+    /* AUTHORIZATION PORTION (END) */
 
     const TRANSFER_RECEIVE_NODE = "transfer_receive";
     const FIREBASE_READ_LIMIT = 1000;
@@ -311,6 +351,14 @@
     let masterLineRows = [];
     let currentPage = 1;
 
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
     function isBlankOrNa(val) {
       if (val === undefined || val === null) return true;
       const s = String(val).trim().toLowerCase();
@@ -338,7 +386,7 @@
         ? (String(erpVal ?? "").trim() || "Blank")
         : String(erpVal).trim();
       const cls = blank ? "status-pending" : "status-posted";
-      return `<span class="${cls}">${display}</span>`;
+      return `<span class="${cls}">${escapeHtml(display)}</span>`;
     }
 
     function extractLineRows(recordKey, rec) {
@@ -507,20 +555,20 @@
           .map(
             (r) => `
           <tr>
-            <td>${r.sl}</td>
-            <td>${r.trnRecNo}</td>
-            <td>${r.receivedDate}</td>
-            <td>${r.projectName}</td>
-            <td>${r.gatePassNo}</td>
-            <td>${r.gatePassDate}</td>
-            <td>${r.refIndent}</td>
-            <td><strong>${r.itemName}</strong></td>
-            <td>${r.unit}</td>
-            <td>${r.quantity}</td>
-            <td>${r.forUser}</td>
-            <td>${r.physicalStatus}</td>
+            <td>${escapeHtml(r.sl)}</td>
+            <td>${escapeHtml(r.trnRecNo)}</td>
+            <td>${escapeHtml(r.receivedDate)}</td>
+            <td>${escapeHtml(r.projectName)}</td>
+            <td>${escapeHtml(r.gatePassNo)}</td>
+            <td>${escapeHtml(r.gatePassDate)}</td>
+            <td>${escapeHtml(r.refIndent)}</td>
+            <td><strong>${escapeHtml(r.itemName)}</strong></td>
+            <td>${escapeHtml(r.unit)}</td>
+            <td>${escapeHtml(r.quantity)}</td>
+            <td>${escapeHtml(r.forUser)}</td>
+            <td>${escapeHtml(r.physicalStatus)}</td>
             <td>${formatErpBadge(r.rawErp)}</td>
-            <td>${r.remarks}</td>
+            <td>${escapeHtml(r.remarks)}</td>
           </tr>
         `
           )
@@ -561,29 +609,46 @@
       applyFiltersAndRender(true);
     });
 
-    const transferRef = query(ref(db, TRANSFER_RECEIVE_NODE), limitToLast(FIREBASE_READ_LIMIT));
-    onValue(
-      transferRef,
-      (snapshot) => {
-        const rawVal = snapshot.exists() ? snapshot.val() : null;
-        if (!rawVal || typeof rawVal !== "object") {
-          masterLineRows = [];
-        } else {
-          const entries = Array.isArray(rawVal)
-            ? rawVal.map((v, i) => [String(i + 1), v])
-            : Object.entries(rawVal);
-          const rows = [];
-          for (const [key, rec] of entries) {
-            rows.push(...extractLineRows(key, rec));
+    function startRealtimeListener(db) {
+      if (listenersStarted) return;
+      listenersStarted = true;
+
+      tbody.innerHTML = `<tr><td colspan="14" class="empty-row">Loading transfer receive records...</td></tr>`;
+
+      const transferRef = query(ref(db, TRANSFER_RECEIVE_NODE), limitToLast(FIREBASE_READ_LIMIT));
+      const unsub = onValue(
+        transferRef,
+        (snapshot) => {
+          const rawVal = snapshot.exists() ? snapshot.val() : null;
+          if (!rawVal || typeof rawVal !== "object") {
+            masterLineRows = [];
+          } else {
+            const entries = Array.isArray(rawVal)
+              ? rawVal.map((v, i) => [String(i + 1), v])
+              : Object.entries(rawVal);
+            const rows = [];
+            for (const [key, rec] of entries) {
+              rows.push(...extractLineRows(key, rec));
+            }
+            masterLineRows = sortByReceivedDateDesc(rows);
           }
-          masterLineRows = sortByReceivedDateDesc(rows);
+          applyFiltersAndRender(true);
+        },
+        (error) => {
+          tbody.innerHTML = `<tr><td colspan="14" class="empty-row">Firebase read error: ${escapeHtml(error.message)}</td></tr>`;
         }
-        applyFiltersAndRender(true);
-      },
-      (error) => {
-        tbody.innerHTML = `<tr><td colspan="14" class="empty-row">Firebase read error: ${error.message}</td></tr>`;
+      );
+      unsubscribers.push(unsub);
+    }
+
+    // AUTHORIZATION GUARD: Verify user & start database listener
+    requireAuth({
+      onReady: (user, _auth, db, role) => {
+        const label = user.email || user.uid;
+        userBadge.textContent = role ? `${label} (${role})` : label;
+        startRealtimeListener(db);
       }
-    );
+    });
   </script>
 </body>
 </html>
