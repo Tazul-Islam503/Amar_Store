@@ -21,9 +21,29 @@
       gap: 12px;
       margin-bottom: 16px;
     }
+    .header-left {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .header-right {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
     h1 {
       margin: 0;
       font-size: 1.35rem;
+    }
+    .user-badge {
+      font-size: 0.82rem;
+      background: #e2e8f0;
+      color: #0f172a;
+      padding: 5px 10px;
+      border-radius: 999px;
+      font-weight: 600;
     }
     .card {
       background: #ffffff;
@@ -218,8 +238,14 @@
 </head>
 <body>
   <div class="header">
-    <h1>Safety Stock Quantity</h1>
-    <span class="status-msg" id="stock-load-status">Loading items from stock_summary...</span>
+    <div class="header-left">
+      <h1>Safety Stock Quantity</h1>
+      <span class="status-msg" id="stock-load-status">Checking authentication...</span>
+    </div>
+    <div class="header-right">
+      <span class="user-badge" id="user-info">Verifying user...</span>
+      <button type="button" class="danger-btn" id="logout-btn">Logout</button>
+    </div>
   </div>
 
   <!-- Input Form Card -->
@@ -284,9 +310,8 @@
   <div class="custom-dropdown-list" id="shared-item-dropdown"></div>
 
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+    import { requireAuth, logoutUser } from "./auth.js";
     import {
-      getDatabase,
       ref,
       onValue,
       set,
@@ -294,36 +319,32 @@
       remove
     } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
 
-    const firebaseConfig = {
-      apiKey: "AIzaSyCQV_4nv_ohzevtZRxLj3Aq4kVafVEiLKw",
-      authDomain: "tazul503.firebaseapp.com",
-      databaseURL: "https://tazul503-default-rtdb.asia-southeast1.firebasedatabase.app",
-      projectId: "tazul503",
-      storageBucket: "tazul503.firebasestorage.app",
-      messagingSenderId: "190926921011",
-      appId: "1:190926921011:web:77822854066e6a840f3246"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    const db = getDatabase(app);
-
     const STOCK_SUMMARY_NODE = "stock_summary";
     const SAFETY_STOCK_NODE = "safety_stock_qty";
 
     const stockLoadStatus = document.getElementById("stock-load-status");
+    const userInfo = document.getElementById("user-info");
+    const logoutBtn = document.getElementById("logout-btn");
     const formStatus = document.getElementById("form-status");
     const safetyForm = document.getElementById("safety-stock-form");
     const formTbody = document.getElementById("form-tbody");
     const addRowBtn = document.getElementById("add-row-btn");
+    const saveBtn = document.getElementById("save-btn");
     const savedTbody = document.getElementById("saved-tbody");
     const tableSearch = document.getElementById("table-search");
     const sharedItemDropdown = document.getElementById("shared-item-dropdown");
 
+    let currentDb = null;
+    let currentUser = null;
+    let currentRole = null;
     let stockItems = [];
     let savedRecords = [];
     let rowCounter = 0;
     let activeItemInput = null;
     let activeRowTr = null;
+    let listenersStarted = false;
+    let unsubStock = null;
+    let unsubSafety = null;
 
     function normalizeKey(str) {
       return String(str || "").trim().toLowerCase().replace(/\s+/g, " ");
@@ -353,69 +374,89 @@
       }
     }
 
-    /* Load Items & Units from stock_summary */
-    onValue(
-      ref(db, STOCK_SUMMARY_NODE),
-      (snapshot) => {
-        const map = new Map();
-        if (snapshot.exists()) {
-          const rawVal = snapshot.val();
-          const entries = Array.isArray(rawVal)
-            ? rawVal.map((v, i) => [String(i + 1), v])
-            : Object.entries(rawVal);
+    logoutBtn.addEventListener("click", async () => {
+      logoutBtn.disabled = true;
+      try {
+        if (typeof unsubStock === "function") unsubStock();
+        if (typeof unsubSafety === "function") unsubSafety();
+        await logoutUser();
+      } catch (err) {
+        console.error("Logout failed:", err);
+        logoutBtn.disabled = false;
+      }
+    });
 
-          for (const [key, item] of entries) {
-            if (!item || typeof item !== "object") continue;
-            const itemName = String(
-              pickField(item, ["itemName", "item_name", "name", "item", "title", "description"], key)
-            ).trim();
-            if (!itemName) continue;
+    function startRealtimeListeners(db) {
+      if (listenersStarted) return;
+      listenersStarted = true;
 
-            const unit = String(pickField(item, ["unit", "uom", "Unit"], "")).trim();
-            const normKey = normalizeKey(itemName);
-            if (!map.has(normKey)) {
-              map.set(normKey, { normKey, itemName, unit });
-            } else if (!map.get(normKey).unit && unit) {
-              map.get(normKey).unit = unit;
+      stockLoadStatus.textContent = "Loading items from stock_summary...";
+
+      /* Load Items & Units from stock_summary */
+      unsubStock = onValue(
+        ref(db, STOCK_SUMMARY_NODE),
+        (snapshot) => {
+          const map = new Map();
+          if (snapshot.exists()) {
+            const rawVal = snapshot.val();
+            const entries = Array.isArray(rawVal)
+              ? rawVal.map((v, i) => [String(i + 1), v])
+              : Object.entries(rawVal);
+
+            for (const [key, item] of entries) {
+              if (!item || typeof item !== "object") continue;
+              const itemName = String(
+                pickField(item, ["itemName", "item_name", "name", "item", "title", "description"], key)
+              ).trim();
+              if (!itemName) continue;
+
+              const unit = String(pickField(item, ["unit", "uom", "Unit"], "")).trim();
+              const normKey = normalizeKey(itemName);
+              if (!map.has(normKey)) {
+                map.set(normKey, { normKey, itemName, unit });
+              } else if (!map.get(normKey).unit && unit) {
+                map.get(normKey).unit = unit;
+              }
             }
           }
+
+          stockItems = [...map.values()].sort((a, b) => a.itemName.localeCompare(b.itemName));
+          stockLoadStatus.textContent = `${stockItems.length} items loaded from stock_summary`;
+          stockLoadStatus.className = "status-msg";
+        },
+        (error) => {
+          console.error("stock_summary read error:", error);
+          stockLoadStatus.textContent = `Error loading stock_summary: ${error.message}`;
+          stockLoadStatus.className = "status-msg error";
         }
+      );
 
-        stockItems = [...map.values()].sort((a, b) => a.itemName.localeCompare(b.itemName));
-        stockLoadStatus.textContent = `${stockItems.length} items loaded from stock_summary`;
-      },
-      (error) => {
-        console.error("stock_summary read error:", error);
-        stockLoadStatus.textContent = `Error loading stock_summary: ${error.message}`;
-        stockLoadStatus.className = "status-msg error";
-      }
-    );
-
-    /* Load Saved safety_stock_qty */
-    onValue(
-      ref(db, SAFETY_STOCK_NODE),
-      (snapshot) => {
-        savedRecords = [];
-        if (snapshot.exists()) {
-          const rawVal = snapshot.val();
-          for (const [id, entry] of Object.entries(rawVal)) {
-            if (!entry || typeof entry !== "object") continue;
-            savedRecords.push({
-              id,
-              item: String(pickField(entry, ["item", "itemName", "item_name"], id)).trim(),
-              unit: String(pickField(entry, ["unit", "Unit", "uom"], "")).trim(),
-              safety_qty: Number(pickField(entry, ["safety_qty", "safetyQty"], 0))
-            });
+      /* Load Saved safety_stock_qty */
+      unsubSafety = onValue(
+        ref(db, SAFETY_STOCK_NODE),
+        (snapshot) => {
+          savedRecords = [];
+          if (snapshot.exists()) {
+            const rawVal = snapshot.val();
+            for (const [id, entry] of Object.entries(rawVal)) {
+              if (!entry || typeof entry !== "object") continue;
+              savedRecords.push({
+                id,
+                item: String(pickField(entry, ["item", "itemName", "item_name"], id)).trim(),
+                unit: String(pickField(entry, ["unit", "Unit", "uom"], "")).trim(),
+                safety_qty: Number(pickField(entry, ["safety_qty", "safetyQty"], 0))
+              });
+            }
+            savedRecords.sort((a, b) => a.item.localeCompare(b.item));
           }
-          savedRecords.sort((a, b) => a.item.localeCompare(b.item));
+          renderSavedTable();
+        },
+        (error) => {
+          console.error("safety_stock_qty read error:", error);
+          savedTbody.innerHTML = `<tr><td colspan="5" class="empty-row">Firebase read error: ${error.message}</td></tr>`;
         }
-        renderSavedTable();
-      },
-      (error) => {
-        console.error("safety_stock_qty read error:", error);
-        savedTbody.innerHTML = `<tr><td colspan="5" class="empty-row">Firebase read error: ${error.message}</td></tr>`;
-      }
-    );
+      );
+    }
 
     function renderSavedTable() {
       const q = tableSearch.value.trim().toLowerCase();
@@ -446,10 +487,20 @@
 
       savedTbody.querySelectorAll(".delete-saved-btn").forEach((btn) => {
         btn.addEventListener("click", async () => {
+          if (!currentUser || !currentDb) {
+            setFormMessage("Unauthorized action. Please sign in again.", true);
+            return;
+          }
           const id = btn.dataset.id;
           if (!id) return;
           if (!confirm("Delete this safety stock record?")) return;
-          await remove(ref(db, `${SAFETY_STOCK_NODE}/${id}`));
+          try {
+            await remove(ref(currentDb, `${SAFETY_STOCK_NODE}/${id}`));
+            setFormMessage("Record deleted successfully.");
+          } catch (error) {
+            console.error("Delete error:", error);
+            setFormMessage(`Delete failed: ${error.message}`, true);
+          }
         });
       });
     }
@@ -610,6 +661,11 @@
     safetyForm.addEventListener("submit", async (e) => {
       e.preventDefault();
 
+      if (!currentUser || !currentDb) {
+        setFormMessage("Unauthorized action. Please sign in again.", true);
+        return;
+      }
+
       const rows = [...formTbody.querySelectorAll("tr")];
       const writes = [];
 
@@ -626,19 +682,21 @@
 
         if (existing) {
           writes.push(
-            update(ref(db, `${SAFETY_STOCK_NODE}/${existing.id}`), {
+            update(ref(currentDb, `${SAFETY_STOCK_NODE}/${existing.id}`), {
               item,
               unit,
-              safety_qty: safetyQty
+              safety_qty: safetyQty,
+              updatedBy: currentUser.uid
             })
           );
         } else {
           const flatId = makeFlatId(item, unit);
           writes.push(
-            set(ref(db, `${SAFETY_STOCK_NODE}/${flatId}`), {
+            set(ref(currentDb, `${SAFETY_STOCK_NODE}/${flatId}`), {
               item,
               unit,
-              safety_qty: safetyQty
+              safety_qty: safetyQty,
+              updatedBy: currentUser.uid
             })
           );
         }
@@ -649,6 +707,7 @@
         return;
       }
 
+      saveBtn.disabled = true;
       try {
         await Promise.all(writes);
         setFormMessage(`Saved/Updated ${writes.length} item(s) successfully!`);
@@ -657,11 +716,27 @@
       } catch (error) {
         console.error("Save error:", error);
         setFormMessage(`Save failed: ${error.message}`, true);
+      } finally {
+        saveBtn.disabled = false;
       }
     });
 
     // Initial empty row
     addFormRow();
+
+    // Enforce authentication before starting database operations
+    requireAuth({
+      onReady: (user, _auth, db, role) => {
+        currentUser = user;
+        currentDb = db;
+        currentRole = role;
+
+        const label = user.email || user.uid;
+        userInfo.textContent = currentRole ? `${label} (${currentRole})` : label;
+
+        startRealtimeListeners(db);
+      }
+    });
   </script>
 </body>
 </html>
