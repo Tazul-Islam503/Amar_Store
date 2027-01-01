@@ -87,12 +87,6 @@
     }
     button:hover:not(:disabled) { background: #f1f5f9; }
     button:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-primary {
-      background: #2563eb;
-      border-color: #2563eb;
-      color: #ffffff;
-    }
-    .btn-primary:hover:not(:disabled) { background: #1d4ed8; }
     .btn-success {
       background: #16a34a;
       border-color: #16a34a;
@@ -114,7 +108,7 @@
     table {
       width: 100%;
       border-collapse: collapse;
-      min-width: 1080px;
+      min-width: 1120px;
     }
     th, td {
       border: 1px solid #e2e8f0;
@@ -151,14 +145,8 @@
       align-items: center;
       gap: 4px;
     }
-    .return-input-group {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-    }
     .return-input {
-      width: 82px;
+      width: 105px;
       padding: 5px 7px;
       border: 1px solid #94a3b8;
       border-radius: 5px;
@@ -213,7 +201,7 @@
         <span class="count-pill" id="pendingCount">Pending: 0</span>
       </div>
       <div class="toolbar">
-        <button type="button" class="btn-success" id="receiveAllBtn">Receive Entered</button>
+        <button type="button" class="btn-success" id="receiveAllBtn">Old Received</button>
         <button type="button" id="clearFiltersBtn">Clear Filters</button>
         <button type="button" class="btn-logout" id="logoutBtn">Logout</button>
         <span class="user-badge" id="userBadge">Checking auth...</span>
@@ -228,39 +216,43 @@
           <tr>
             <th style="width: 65px;">
               <div class="col-title">SL</div>
-              <input type="text" class="filter-input" id="f-sl" placeholder="SL..." />
+              <input type="text" class="filter-input" id="f-sl"  />
             </th>
             <th style="width: 155px;">
               <div class="col-title">Issue ID</div>
-              <input type="text" class="filter-input" id="f-issue-id" placeholder="Issue ID..." />
+              <input type="text" class="filter-input" id="f-issue-id"/>
+            </th>
+            <th style="width: 120px;">
+              <div class="col-title">Issue Date</div>
+              <input type="text" class="filter-input" id="f-issue-date"  />
             </th>
             <th style="width: 110px;">
               <div class="col-title">Indent</div>
-              <input type="text" class="filter-input" id="f-indent" placeholder="Indent..." />
+              <input type="text" class="filter-input" id="f-indent"  />
             </th>
             <th style="min-width: 190px;">
               <div class="col-title">Equipment</div>
-              <input type="text" class="filter-input" id="f-equipment" placeholder="Equipment..." />
+              <input type="text" class="filter-input" id="f-equipment"  />
             </th>
             <th style="min-width: 210px;">
               <div class="col-title">Item</div>
-              <input type="text" class="filter-input" id="f-item" placeholder="Item name..." />
+              <input type="text" class="filter-input" id="f-item" />
             </th>
             <th style="width: 85px;">
               <div class="col-title">Unit</div>
-              <input type="text" class="filter-input" id="f-unit" placeholder="Unit..." />
+              <input type="text" class="filter-input" id="f-unit"  />
             </th>
             <th style="width: 95px;">
               <div class="col-title">Issue Qty</div>
             </th>
-            <th style="width: 210px;">
+            <th style="width: 175px;">
               <div class="col-title">Return Qty</div>
             </th>
           </tr>
         </thead>
         <tbody id="pendingTbody">
           <tr>
-            <td colspan="8" class="empty-row">Checking authentication...</td>
+            <td colspan="9" class="empty-row">Checking authentication...</td>
           </tr>
         </tbody>
       </table>
@@ -296,6 +288,7 @@
     } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
 
     const STOCK_ISSUE_NODE = "stock_issue";
+    const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
     const userBadge = document.getElementById("userBadge");
     const logoutBtn = document.getElementById("logoutBtn");
@@ -313,6 +306,7 @@
     const filterInputs = {
       sl: document.getElementById("f-sl"),
       issueId: document.getElementById("f-issue-id"),
+      issueDate: document.getElementById("f-issue-date"),
       indent: document.getElementById("f-indent"),
       equipment: document.getElementById("f-equipment"),
       item: document.getElementById("f-item"),
@@ -343,6 +337,33 @@
       return Number.isFinite(n) ? n : 0;
     }
 
+    function formatIssueDate(rawDate, fallbackCreatedAt) {
+      const source = rawDate || fallbackCreatedAt;
+      if (!source) return "-";
+
+      if (typeof source === "number") {
+        const d = new Date(source < 1e12 ? source * 1000 : source);
+        if (!Number.isNaN(d.getTime())) {
+          return `${String(d.getDate()).padStart(2, "0")}-${MONTHS[d.getMonth()]}-${d.getFullYear()}`;
+        }
+      }
+
+      const str = String(source).trim();
+      const ymd = str.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})(?:$|T)/);
+      if (ymd) {
+        const d = new Date(Number(ymd[1]), Number(ymd[2]) - 1, Number(ymd[3]));
+        if (!Number.isNaN(d.getTime())) {
+          return `${String(d.getDate()).padStart(2, "0")}-${MONTHS[d.getMonth()]}-${d.getFullYear()}`;
+        }
+      }
+
+      const d = new Date(str);
+      if (!Number.isNaN(d.getTime())) {
+        return `${String(d.getDate()).padStart(2, "0")}-${MONTHS[d.getMonth()]}-${d.getFullYear()}`;
+      }
+      return str;
+    }
+
     function setStatus(text, type = "info") {
       statusMsg.className = `status-bar status-${type}`;
       statusMsg.textContent = text;
@@ -356,8 +377,8 @@
         if (!rec || typeof rec !== "object") return;
 
         const issueId = String(rec.issueNo || rec.firebaseId || nodeKey).trim();
+        const issueDate = formatIssueDate(rec.date, rec.createdAt);
         const indent = String(rec.indent ?? "").trim();
-        const createdAt = rec.createdAt || "";
 
         const indices = new Set();
         Object.keys(rec).forEach((k) => {
@@ -375,7 +396,6 @@
             const oldReturnQty = toNum(rec[`oldReturnQty_${idx}`]);
             const remainingQty = Math.max(0, issueQty - oldReturnQty);
 
-            // Only show rows with pending old item return quantity
             if (remainingQty <= 0) return;
 
             rows.push({
@@ -383,14 +403,14 @@
               nodeKey,
               idx,
               issueId,
+              issueDate,
               indent: indent || "-",
               equipment: String(rec[`equipment_${idx}`] ?? "").trim() || "-",
               item,
               unit: String(rec[`unit_${idx}`] ?? "").trim() || "-",
               issueQty,
               oldReturnQty,
-              remainingQty,
-              createdAt
+              remainingQty
             });
           });
       });
@@ -407,6 +427,7 @@
     function getFilteredRows() {
       const qSl = filterInputs.sl.value.trim().toLowerCase();
       const qIssue = filterInputs.issueId.value.trim().toLowerCase();
+      const qDate = filterInputs.issueDate.value.trim().toLowerCase();
       const qIndent = filterInputs.indent.value.trim().toLowerCase();
       const qEquip = filterInputs.equipment.value.trim().toLowerCase();
       const qItem = filterInputs.item.value.trim().toLowerCase();
@@ -414,6 +435,7 @@
 
       const matched = masterRows.filter((r) => {
         if (qIssue && !r.issueId.toLowerCase().includes(qIssue)) return false;
+        if (qDate && !r.issueDate.toLowerCase().includes(qDate)) return false;
         if (qIndent && !r.indent.toLowerCase().includes(qIndent)) return false;
         if (qEquip && !r.equipment.toLowerCase().includes(qEquip)) return false;
         if (qItem && !r.item.toLowerCase().includes(qItem)) return false;
@@ -444,7 +466,7 @@
       const pageRows = filtered.slice(startIdx, endIdx);
 
       if (!pageRows.length) {
-        tbody.innerHTML = `<tr><td colspan="8" class="empty-row">No pending old items found.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="9" class="empty-row">No pending old items found.</td></tr>`;
       } else {
         tbody.innerHTML = pageRows
           .map((r) => {
@@ -453,6 +475,7 @@
               <tr data-row-key="${escapeHtml(r.rowKey)}">
                 <td>${escapeHtml(r.sl)}</td>
                 <td><strong>${escapeHtml(r.issueId)}</strong></td>
+                <td>${escapeHtml(r.issueDate)}</td>
                 <td>${escapeHtml(r.indent)}</td>
                 <td class="text-left">${escapeHtml(r.equipment)}</td>
                 <td class="text-left"><strong>${escapeHtml(r.item)}</strong></td>
@@ -460,23 +483,16 @@
                 <td>${escapeHtml(r.issueQty)}</td>
                 <td>
                   <div class="return-wrap">
-                    <div class="return-input-group">
-                      <input
-                        type="number"
-                        step="any"
-                        min="0"
-                        max="${escapeHtml(r.remainingQty)}"
-                        class="return-input"
-                        data-row-key="${escapeHtml(r.rowKey)}"
-                        placeholder="0"
-                        value="${escapeHtml(draftVal)}"
-                      />
-                      <button
-                        type="button"
-                        class="btn-primary btn-receive-one"
-                        data-row-key="${escapeHtml(r.rowKey)}"
-                      >Receive</button>
-                    </div>
+                    <input
+                      type="number"
+                      step="any"
+                      min="0"
+                      max="${escapeHtml(r.remainingQty)}"
+                      class="return-input"
+                      data-row-key="${escapeHtml(r.rowKey)}"
+                      placeholder="0"
+                      value="${escapeHtml(draftVal)}"
+                    />
                     <span class="return-meta">Returned: ${escapeHtml(r.oldReturnQty)} | Pending: ${escapeHtml(r.remainingQty)}</span>
                   </div>
                 </td>
@@ -544,26 +560,6 @@
       else draftReturnQty.set(key, val);
     });
 
-    tbody.addEventListener("click", async (e) => {
-      const btn = e.target.closest(".btn-receive-one");
-      if (!btn) return;
-      const rowKey = btn.dataset.rowKey;
-      const row = masterRows.find((r) => r.rowKey === rowKey);
-      if (!row) return;
-
-      const inp = tbody.querySelector(`.return-input[data-row-key="${CSS.escape(rowKey)}"]`);
-      const qtyToAdd = toNum(inp ? inp.value : draftReturnQty.get(rowKey));
-      if (qtyToAdd <= 0) {
-        setStatus(`Enter a Return Qty > 0 for ${row.issueId} (${row.item}).`, "err");
-        if (inp) inp.focus();
-        return;
-      }
-
-      btn.disabled = true;
-      await receiveRows([{ row, qtyToAdd }]);
-      btn.disabled = false;
-    });
-
     receiveAllBtn.addEventListener("click", async () => {
       const batch = [];
       for (const [rowKey, rawVal] of draftReturnQty.entries()) {
@@ -621,7 +617,7 @@
       listenerStarted = true;
       dbRefInstance = db;
 
-      tbody.innerHTML = `<tr><td colspan="8" class="empty-row">Loading pending old items...</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="9" class="empty-row">Loading pending old items...</td></tr>`;
 
       unsubscribeIssue = onValue(
         ref(db, STOCK_ISSUE_NODE),
@@ -632,7 +628,7 @@
         },
         (error) => {
           setStatus(`Firebase read error: ${error.message}`, "err");
-          tbody.innerHTML = `<tr><td colspan="8" class="empty-row">Error: ${escapeHtml(error.message)}</td></tr>`;
+          tbody.innerHTML = `<tr><td colspan="9" class="empty-row">Error: ${escapeHtml(error.message)}</td></tr>`;
         }
       );
     }
@@ -648,4 +644,3 @@
   </script>
 </body>
 </html>
-
