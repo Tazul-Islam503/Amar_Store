@@ -48,6 +48,14 @@
             border-radius: 6px;
             border: 1px solid #cfe2ff;
         }
+        .user-badge {
+            font-size: 12.5px;
+            font-weight: 600;
+            background: #e2e8f0;
+            color: #0f172a;
+            padding: 6px 12px;
+            border-radius: 999px;
+        }
         .btn {
             padding: 7px 13px;
             border: 1px solid #cbd5e1;
@@ -72,6 +80,14 @@
         }
         .btn-primary:hover:not(:disabled) {
             background: #0b5ed7;
+        }
+        .btn-logout {
+            background: #dc2626;
+            color: #fff;
+            border-color: #dc2626;
+        }
+        .btn-logout:hover:not(:disabled) {
+            background: #b91c1c;
         }
         table {
             width: 100%;
@@ -151,6 +167,9 @@
         <div class="controls">
             <div class="info-note" id="summaryNote">Total rows: 0</div>
             <button type="button" class="btn btn-primary" id="sortToggleBtn">Sort: Trn out id (ASC)</button>
+            <!-- AUTHORIZATION UI: Logout button & User badge -->
+            <button type="button" class="btn btn-logout" id="logoutBtn">Logout</button>
+            <span class="user-badge" id="userBadge">Checking auth...</span>
         </div>
     </div>
 
@@ -183,7 +202,7 @@
         </thead>
         <tbody id="tableBody">
             <tr>
-                <td colspan="10" class="loading">Loading data from Firebase...</td>
+                <td colspan="10" class="loading">Checking authentication...</td>
             </tr>
         </tbody>
     </table>
@@ -194,23 +213,36 @@
     </div>
 </div>
 
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script type="module">
+    /* =========================================================================
+       AUTHORIZATION PORTION (START)
+       - ./auth.js থেকে requireAuth ও logoutUser ইমপোর্ট করা হয়েছে
+       - ইউজার লগইন না থাকলে index.html-এ রিডাইরেক্ট হয়
+       - লগইন verified হওয়ার পর DB listener চালু হয় ও Logout-এ unsubscribe হয়
+       ========================================================================= */
+    import { requireAuth, logoutUser } from "./auth.js";
+    import { ref, onValue } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
 
-<script>
-    const firebaseConfig = {
-        apiKey: "AIzaSyCQV_4nv_ohzevtZRxLj3Aq4kVafVEiLKw",
-        authDomain: "tazul503.firebaseapp.com",
-        databaseURL: "https://tazul503-default-rtdb.asia-southeast1.firebasedatabase.app",
-        projectId: "tazul503",
-        storageBucket: "tazul503.firebasestorage.app",
-        messagingSenderId: "190926921011",
-        appId: "1:190926921011:web:77822854066e6a840f3246",
-        measurementId: "G-GNHSXE22TQ"
-    };
+    const userBadge = document.getElementById("userBadge");
+    const logoutBtn = document.getElementById("logoutBtn");
 
-    firebase.initializeApp(firebaseConfig);
-    const database = firebase.database();
+    let listenerStarted = false;
+    let unsubscribeTransferOut = null;
+
+    logoutBtn.addEventListener("click", async () => {
+        logoutBtn.disabled = true;
+        try {
+            if (typeof unsubscribeTransferOut === "function") {
+                unsubscribeTransferOut();
+                unsubscribeTransferOut = null;
+            }
+            await logoutUser();
+        } catch (err) {
+            console.error("Logout failed:", err);
+            logoutBtn.disabled = false;
+        }
+    });
+    /* AUTHORIZATION PORTION (END) */
 
     const PAGE_SIZE = 100;
     const tableBody = document.getElementById('tableBody');
@@ -441,21 +473,41 @@
         });
     });
 
-    database.ref('transfer_out').on('value', (snapshot) => {
-        const data = snapshot.val();
-        const rows = [];
+    function startRealtimeListener(db) {
+        if (listenerStarted) return;
+        listenerStarted = true;
 
-        if (data) {
-            Object.keys(data).forEach((key) => {
-                rows.push(...extractAllRows(key, data[key] || {}));
-            });
+        tableBody.innerHTML = '<tr><td colspan="10" class="loading">Loading data from Firebase...</td></tr>';
+
+        unsubscribeTransferOut = onValue(
+            ref(db, 'transfer_out'),
+            (snapshot) => {
+                const data = snapshot.val();
+                const rows = [];
+
+                if (data && typeof data === 'object') {
+                    Object.keys(data).forEach((key) => {
+                        rows.push(...extractAllRows(key, data[key] || {}));
+                    });
+                }
+
+                allRows = rows;
+                applyFilterAndSort();
+            },
+            (error) => {
+                console.error(error);
+                tableBody.innerHTML = `<tr><td colspan="10" class="loading" style="color:red;">Error: ${escapeHtml(error.message)}</td></tr>`;
+            }
+        );
+    }
+
+    // AUTHORIZATION GUARD: Verify user & start database listener
+    requireAuth({
+        onReady: (user, _auth, db, role) => {
+            const label = user.email || user.uid;
+            userBadge.textContent = role ? `${label} (${role})` : label;
+            startRealtimeListener(db);
         }
-
-        allRows = rows;
-        applyFilterAndSort();
-    }, (error) => {
-        console.error(error);
-        tableBody.innerHTML = `<tr><td colspan="10" class="loading" style="color:red;">Error: ${escapeHtml(error.message)}</td></tr>`;
     });
 </script>
 
