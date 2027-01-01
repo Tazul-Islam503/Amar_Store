@@ -50,6 +50,14 @@
       font-weight: 600;
       color: #334155;
     }
+    .user-badge {
+      background: #e2e8f0;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #0f172a;
+    }
     button {
       padding: 8px 14px;
       border: none;
@@ -59,19 +67,30 @@
       font-weight: 600;
       transition: background 0.2s;
     }
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
     .btn-reset {
       background-color: #ef4444;
       color: white;
     }
-    .btn-reset:hover {
+    .btn-reset:hover:not(:disabled) {
       background-color: #dc2626;
     }
     .btn-export {
       background-color: #10b981;
       color: white;
     }
-    .btn-export:hover {
+    .btn-export:hover:not(:disabled) {
       background-color: #059669;
+    }
+    .btn-logout {
+      background-color: #dc2626;
+      color: white;
+    }
+    .btn-logout:hover:not(:disabled) {
+      background-color: #b91c1c;
     }
     .table-wrapper {
       width: 100%;
@@ -277,6 +296,8 @@
       <span class="badge" id="filteredCount">Filtered: 0</span>
       <button class="btn-reset" id="resetFiltersBtn">Reset Filters</button>
       <button class="btn-export" id="exportCsvBtn">Export CSV</button>
+      <button class="btn-logout" id="logoutBtn">Logout</button>
+      <span class="user-badge" id="userBadge">Checking auth...</span>
     </div>
   </div>
 
@@ -284,7 +305,7 @@
     <table id="reportTable">
       <thead id="tableHead"></thead>
       <tbody id="tableBody">
-        <tr><td class="status-msg">Loading data from Firebase...</td></tr>
+        <tr><td class="status-msg">Checking authentication...</td></tr>
       </tbody>
     </table>
   </div>
@@ -302,22 +323,35 @@
 </div>
 
 <script type="module">
-  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-  import { getDatabase, ref, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+  /* =========================================================================
+     AUTHORIZATION PORTION (START)
+     - ./auth.js থেকে requireAuth ও logoutUser ইমপোর্ট করা হয়েছে
+     - ইউজার লগইন না থাকলে index.html-এ রিডাইরেক্ট হয়
+     - লগইন verified হওয়ার পর DB listener চালু হয় ও Logout-এ unsubscribe হয়
+     ========================================================================= */
+  import { requireAuth, logoutUser } from "./auth.js";
+  import { ref, onValue } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
 
-  const firebaseConfig = {
-    apiKey: "AIzaSyCQV_4nv_ohzevtZRxLj3Aq4kVafVEiLKw",
-    authDomain: "tazul503.firebaseapp.com",
-    databaseURL: "https://tazul503-default-rtdb.asia-southeast1.firebasedatabase.app",
-    projectId: "tazul503",
-    storageBucket: "tazul503.firebasestorage.app",
-    messagingSenderId: "190926921011",
-    appId: "1:190926921011:web:77822854066e6a840f3246",
-    measurementId: "G-GNHSXE22TQ"
-  };
+  const userBadge = document.getElementById("userBadge");
+  const logoutBtn = document.getElementById("logoutBtn");
 
-  const app = initializeApp(firebaseConfig);
-  const db = getDatabase(app);
+  let listenerStarted = false;
+  let unsubscribeIssue = null;
+
+  logoutBtn.addEventListener("click", async () => {
+    logoutBtn.disabled = true;
+    try {
+      if (typeof unsubscribeIssue === "function") {
+        unsubscribeIssue();
+        unsubscribeIssue = null;
+      }
+      await logoutUser();
+    } catch (err) {
+      console.error("Logout failed:", err);
+      logoutBtn.disabled = false;
+    }
+  });
+  /* AUTHORIZATION PORTION (END) */
 
   const NODE_NAME = "stock_issue";
   const ROWS_PER_PAGE = 100;
@@ -469,7 +503,6 @@
     return `${day}-${month}-${year}`;
   }
 
-  // Primary sort: Date descending; Secondary sort (tie-breaker): Issu Num descending
   function sortRowsByDateAndIssueNum(rows) {
     rows.sort((a, b) => {
       const tsA = Number.isFinite(a._timestamp) ? a._timestamp : (dateSortDesc ? -Infinity : Infinity);
@@ -602,92 +635,6 @@
     tableHead.innerHTML = "";
     tableHead.appendChild(tr);
   }
-
-  renderTableHeader();
-  const stockIssueRef = ref(db, NODE_NAME);
-
-  onValue(stockIssueRef, (snapshot) => {
-    const data = snapshot.val();
-
-    if (!data) {
-      allRows = [];
-      filteredRows = [];
-      tableBody.innerHTML = `<tr><td colspan="${COLUMNS.length}" class="status-msg">No records found in "${NODE_NAME}".</td></tr>`;
-      updateCounters();
-      renderPagination();
-      return;
-    }
-
-    const parsedRows = [];
-
-    for (const [recordId, recordValue] of Object.entries(data)) {
-      if (typeof recordValue !== "object" || recordValue === null) continue;
-
-      const rawDate = extractField(recordValue, "Date");
-      const parsedDate = parseDateValue(rawDate);
-      const formattedDate = formatDateDDMMMYYYY(parsedDate, rawDate);
-
-      let issuNum = extractField(recordValue, "Issu Num");
-      if (issuNum === "") issuNum = recordId;
-
-      const baseEquipment = extractField(recordValue, "Equipment");
-      const receiver = extractField(recordValue, "Receiver");
-      const indentNo = extractField(recordValue, "Indent No.");
-      const baseErpIssueNum = extractField(recordValue, "ERP Issue Num");
-      const baseRemarks = extractField(recordValue, "Remarks");
-
-      const itemIndices = getItemIndices(recordValue);
-
-      if (itemIndices.length > 0) {
-        for (const idx of itemIndices) {
-          const itemName = extractField(recordValue, "Item", idx, false);
-          const unit = extractField(recordValue, "Unit", idx, true);
-          const quantity = extractField(recordValue, "Quantity", idx, false);
-          const rowEquipment = extractField(recordValue, "Equipment", idx, false) || baseEquipment;
-          const rowErpIssueNum = extractField(recordValue, "ERP Issue Num", idx, false) || baseErpIssueNum;
-          const rowRemarks = extractField(recordValue, "Remarks", idx, false) || baseRemarks;
-
-          parsedRows.push({
-            _timestamp: parsedDate ? parsedDate.getTime() : NaN,
-            "SL": 0,
-            "Date": formattedDate,
-            "Issu Num": issuNum,
-            "Item": itemName,
-            "Unit": unit,
-            "Quantity": quantity,
-            "Equipment": rowEquipment,
-            "Receiver": receiver,
-            "Indent No.": indentNo,
-            "ERP Issue Num": rowErpIssueNum,
-            "Remarks": rowRemarks
-          });
-        }
-      } else {
-        parsedRows.push({
-          _timestamp: parsedDate ? parsedDate.getTime() : NaN,
-          "SL": 0,
-          "Date": formattedDate,
-          "Issu Num": issuNum,
-          "Item": extractField(recordValue, "Item"),
-          "Unit": extractField(recordValue, "Unit"),
-          "Quantity": extractField(recordValue, "Quantity"),
-          "Equipment": baseEquipment,
-          "Receiver": receiver,
-          "Indent No.": indentNo,
-          "ERP Issue Num": baseErpIssueNum,
-          "Remarks": baseRemarks
-        });
-      }
-    }
-
-    sortRowsByDateAndIssueNum(parsedRows);
-
-    allRows = parsedRows;
-    applyFilters();
-  }, (error) => {
-    console.error("Firebase Error:", error);
-    tableBody.innerHTML = `<tr><td colspan="${COLUMNS.length}" class="status-msg" style="color:#dc2626;">Error loading data: ${error.message}</td></tr>`;
-  });
 
   function applyFilters() {
     filteredRows = allRows.filter((row) => {
@@ -848,7 +795,110 @@
     a.click();
     URL.revokeObjectURL(url);
   });
+
+  function startRealtimeListener(db) {
+    if (listenerStarted) return;
+    listenerStarted = true;
+
+    tableBody.innerHTML = `<tr><td colspan="${COLUMNS.length}" class="status-msg">Loading data from Firebase...</td></tr>`;
+
+    const stockIssueRef = ref(db, NODE_NAME);
+    unsubscribeIssue = onValue(stockIssueRef, (snapshot) => {
+      const data = snapshot.val();
+
+      if (!data) {
+        allRows = [];
+        filteredRows = [];
+        tableBody.innerHTML = `<tr><td colspan="${COLUMNS.length}" class="status-msg">No records found in "${NODE_NAME}".</td></tr>`;
+        updateCounters();
+        renderPagination();
+        return;
+      }
+
+      const parsedRows = [];
+
+      for (const [recordId, recordValue] of Object.entries(data)) {
+        if (typeof recordValue !== "object" || recordValue === null) continue;
+
+        const rawDate = extractField(recordValue, "Date");
+        const parsedDate = parseDateValue(rawDate);
+        const formattedDate = formatDateDDMMMYYYY(parsedDate, rawDate);
+
+        let issuNum = extractField(recordValue, "Issu Num");
+        if (issuNum === "") issuNum = recordId;
+
+        const baseEquipment = extractField(recordValue, "Equipment");
+        const receiver = extractField(recordValue, "Receiver");
+        const indentNo = extractField(recordValue, "Indent No.");
+        const baseErpIssueNum = extractField(recordValue, "ERP Issue Num");
+        const baseRemarks = extractField(recordValue, "Remarks");
+
+        const itemIndices = getItemIndices(recordValue);
+
+        if (itemIndices.length > 0) {
+          for (const idx of itemIndices) {
+            const itemName = extractField(recordValue, "Item", idx, false);
+            const unit = extractField(recordValue, "Unit", idx, true);
+            const quantity = extractField(recordValue, "Quantity", idx, false);
+            const rowEquipment = extractField(recordValue, "Equipment", idx, false) || baseEquipment;
+            const rowErpIssueNum = extractField(recordValue, "ERP Issue Num", idx, false) || baseErpIssueNum;
+            const rowRemarks = extractField(recordValue, "Remarks", idx, false) || baseRemarks;
+
+            parsedRows.push({
+              _timestamp: parsedDate ? parsedDate.getTime() : NaN,
+              "SL": 0,
+              "Date": formattedDate,
+              "Issu Num": issuNum,
+              "Item": itemName,
+              "Unit": unit,
+              "Quantity": quantity,
+              "Equipment": rowEquipment,
+              "Receiver": receiver,
+              "Indent No.": indentNo,
+              "ERP Issue Num": rowErpIssueNum,
+              "Remarks": rowRemarks
+            });
+          }
+        } else {
+          parsedRows.push({
+            _timestamp: parsedDate ? parsedDate.getTime() : NaN,
+            "SL": 0,
+            "Date": formattedDate,
+            "Issu Num": issuNum,
+            "Item": extractField(recordValue, "Item"),
+            "Unit": extractField(recordValue, "Unit"),
+            "Quantity": extractField(recordValue, "Quantity"),
+            "Equipment": baseEquipment,
+            "Receiver": receiver,
+            "Indent No.": indentNo,
+            "ERP Issue Num": baseErpIssueNum,
+            "Remarks": baseRemarks
+          });
+        }
+      }
+
+      sortRowsByDateAndIssueNum(parsedRows);
+
+      allRows = parsedRows;
+      applyFilters();
+    }, (error) => {
+      console.error("Firebase Error:", error);
+      tableBody.innerHTML = `<tr><td colspan="${COLUMNS.length}" class="status-msg" style="color:#dc2626;">Error loading data: ${error.message}</td></tr>`;
+    });
+  }
+
+  renderTableHeader();
+
+  // AUTHORIZATION GUARD: Verify user & start database listener
+  requireAuth({
+    onReady: (user, _auth, db, role) => {
+      const label = user.email || user.uid;
+      userBadge.textContent = role ? `${label} (${role})` : label;
+      startRealtimeListener(db);
+    }
+  });
 </script>
 
 </body>
 </html>
+
