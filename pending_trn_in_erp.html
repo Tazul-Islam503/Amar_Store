@@ -149,6 +149,56 @@
             padding: 20px;
             color: #666;
         }
+        .pagination-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 14px;
+            padding: 10px 14px;
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            border-radius: 6px;
+            font-size: 13.5px;
+        }
+        .pagination-controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .page-size-select {
+            padding: 6px 8px;
+            border: 1px solid #cbd5e1;
+            border-radius: 5px;
+            background: #fff;
+            color: #0f172a;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .pagination-range {
+            font-weight: 600;
+            color: #334155;
+        }
+        .btn-page {
+            padding: 6px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 5px;
+            background: #fff;
+            color: #0f172a;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .btn-page:hover:not(:disabled) {
+            background: #e2e8f0;
+        }
+        .btn-page:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
         .toast {
             position: fixed;
             bottom: 20px;
@@ -215,6 +265,25 @@
             </tr>
         </tbody>
     </table>
+
+    <div class="pagination-bar">
+        <div class="pagination-controls">
+            <span>Rows per page:</span>
+            <select id="pageSizeSelect" class="page-size-select">
+                <option value="20" selected>20</option>
+                <option value="50">50</option>
+                <option value="100">100</option>
+                <option value="200">200</option>
+                <option value="all">All</option>
+            </select>
+            <span class="pagination-range" id="dataRange">Showing 0-0 of 0</span>
+        </div>
+        <div class="pagination-controls">
+            <button type="button" class="btn-page" id="prevPageBtn" disabled>Previous</button>
+            <span class="pagination-range" id="pageIndicator">Page 1 of 1</span>
+            <button type="button" class="btn-page" id="nextPageBtn" disabled>Next</button>
+        </div>
+    </div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -251,9 +320,16 @@
     const tableBody = document.getElementById('tableBody');
     const summaryNote = document.getElementById('summaryNote');
     const updateAllBtn = document.getElementById('updateAllBtn');
+    const pageSizeSelect = document.getElementById('pageSizeSelect');
+    const dataRangeEl = document.getElementById('dataRange');
+    const pageIndicatorEl = document.getElementById('pageIndicator');
+    const prevPageBtn = document.getElementById('prevPageBtn');
+    const nextPageBtn = document.getElementById('nextPageBtn');
     const toastEl = document.getElementById('toast');
 
     const draftValues = new Map();
+    let allPendingRows = [];
+    let currentPage = 1;
 
     function showToast(msg, isError = false) {
         toastEl.textContent = msg;
@@ -336,6 +412,104 @@
         return rows;
     }
 
+    function getFilteredRows() {
+        const filters = Array.from(searchInputs).map((inp) => inp.value.toLowerCase().trim());
+
+        return allPendingRows.filter((row, idx) => {
+            const draftVal = draftValues.has(row.rowKey) ? draftValues.get(row.rowKey) : row.erpNum;
+            const colValues = [
+                String(idx + 1),
+                row.postingId,
+                row.gatePassNo,
+                row.date,
+                row.project,
+                row.item,
+                row.unit,
+                String(row.quantity ?? ''),
+                String(draftVal ?? ''),
+                row.status
+            ];
+
+            for (let col = 0; col < filters.length; col++) {
+                if (!filters[col]) continue;
+                if (!String(colValues[col] ?? '').toLowerCase().includes(filters[col])) {
+                    return false;
+                }
+            }
+            return true;
+        });
+    }
+
+    function getPageSize(totalFiltered) {
+        const val = pageSizeSelect.value;
+        if (val === 'all') return Math.max(1, totalFiltered);
+        return Number(val) || 20;
+    }
+
+    function renderTable() {
+        tableBody.innerHTML = '';
+
+        const filteredRows = getFilteredRows();
+        const totalFiltered = filteredRows.length;
+        const pageSize = getPageSize(totalFiltered);
+        const totalPages = Math.max(1, Math.ceil(totalFiltered / pageSize));
+
+        if (currentPage > totalPages) currentPage = totalPages;
+        if (currentPage < 1) currentPage = 1;
+
+        const startIdx = (currentPage - 1) * pageSize;
+        const endIdx = Math.min(startIdx + pageSize, totalFiltered);
+        const pageRows = filteredRows.slice(startIdx, endIdx);
+
+        if (totalFiltered === 0) {
+            tableBody.innerHTML = '<tr><td colspan="10" class="loading">No pending transfer receive records found.</td></tr>';
+            dataRangeEl.textContent = 'Showing 0-0 of 0';
+            pageIndicatorEl.textContent = 'Page 1 of 1';
+            prevPageBtn.disabled = true;
+            nextPageBtn.disabled = true;
+            return;
+        }
+
+        pageRows.forEach((row, i) => {
+            const currentVal = draftValues.has(row.rowKey) ? draftValues.get(row.rowKey) : row.erpNum;
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${startIdx + i + 1}</td>
+                <td>${escapeHtml(row.postingId)}</td>
+                <td>${escapeHtml(row.gatePassNo)}</td>
+                <td>${escapeHtml(row.date)}</td>
+                <td>${escapeHtml(row.project)}</td>
+                <td>${escapeHtml(row.item)}</td>
+                <td>${escapeHtml(row.unit)}</td>
+                <td>${escapeHtml(row.quantity)}</td>
+                <td>
+                    <input
+                        type="text"
+                        class="erp-input"
+                        value="${escapeHtml(currentVal)}"
+                        data-record-key="${escapeHtml(row.recordKey)}"
+                        data-field-name="${escapeHtml(row.fieldName)}"
+                        data-row-key="${escapeHtml(row.rowKey)}"
+                    >
+                </td>
+                <td><span class="badge-pending">${escapeHtml(row.status)}</span></td>
+            `;
+
+            const input = tr.querySelector('.erp-input');
+            input.addEventListener('input', () => {
+                draftValues.set(row.rowKey, input.value);
+            });
+
+            tableBody.appendChild(tr);
+        });
+
+        dataRangeEl.textContent = `Showing ${startIdx + 1}-${endIdx} of ${totalFiltered}`;
+        pageIndicatorEl.textContent = `Page ${currentPage} of ${totalPages}`;
+        prevPageBtn.disabled = currentPage <= 1;
+        nextPageBtn.disabled = currentPage >= totalPages;
+    }
+
     function startRealtimeListeners(db) {
         if (listenersStarted) return;
         listenersStarted = true;
@@ -344,11 +518,11 @@
 
         unsubTransferReceive = onValue(ref(db, 'transfer_receive'), (snapshot) => {
             const data = snapshot.val();
-            tableBody.innerHTML = '';
 
             if (!data) {
+                allPendingRows = [];
                 summaryNote.textContent = 'Pending rows: 0';
-                tableBody.innerHTML = '<tr><td colspan="10" class="loading">No pending transfer receive records found.</td></tr>';
+                renderTable();
                 return;
             }
 
@@ -358,48 +532,9 @@
                 pendingRows.push(...extractPendingRows(key, record));
             });
 
-            summaryNote.textContent = `Pending rows: ${pendingRows.length}`;
-
-            if (pendingRows.length === 0) {
-                tableBody.innerHTML = '<tr><td colspan="10" class="loading">No pending transfer receive records found.</td></tr>';
-                return;
-            }
-
-            pendingRows.forEach((row, i) => {
-                const currentVal = draftValues.has(row.rowKey) ? draftValues.get(row.rowKey) : row.erpNum;
-
-                const tr = document.createElement('tr');
-                tr.innerHTML = `
-                    <td>${i + 1}</td>
-                    <td>${escapeHtml(row.postingId)}</td>
-                    <td>${escapeHtml(row.gatePassNo)}</td>
-                    <td>${escapeHtml(row.date)}</td>
-                    <td>${escapeHtml(row.project)}</td>
-                    <td>${escapeHtml(row.item)}</td>
-                    <td>${escapeHtml(row.unit)}</td>
-                    <td>${escapeHtml(row.quantity)}</td>
-                    <td>
-                        <input
-                            type="text"
-                            class="erp-input"
-                            value="${escapeHtml(currentVal)}"
-                            data-record-key="${escapeHtml(row.recordKey)}"
-                            data-field-name="${escapeHtml(row.fieldName)}"
-                            data-row-key="${escapeHtml(row.rowKey)}"
-                        >
-                    </td>
-                    <td><span class="badge-pending">${escapeHtml(row.status)}</span></td>
-                `;
-
-                const input = tr.querySelector('.erp-input');
-                input.addEventListener('input', () => {
-                    draftValues.set(row.rowKey, input.value);
-                });
-
-                tableBody.appendChild(tr);
-            });
-
-            filterTable();
+            allPendingRows = pendingRows;
+            summaryNote.textContent = `Pending rows: ${allPendingRows.length}`;
+            renderTable();
         }, (error) => {
             console.error(error);
             tableBody.innerHTML = `<tr><td colspan="10" class="loading" style="color:red;">Error: ${escapeHtml(error.message)}</td></tr>`;
@@ -412,18 +547,39 @@
             return;
         }
 
-        const inputs = Array.from(document.querySelectorAll('.erp-input'));
         const multiPathUpdates = {};
         const updatedRecordKeys = new Set();
         const updatedRowKeys = [];
 
-        inputs.forEach((input) => {
-            const value = input.value.trim();
+        const visibleInputs = new Map();
+        document.querySelectorAll('.erp-input').forEach((input) => {
+            visibleInputs.set(input.dataset.rowKey, input.value.trim());
+        });
+
+        const rowMetaMap = new Map(allPendingRows.map((r) => [r.rowKey, r]));
+        const candidateKeys = new Set([
+            ...allPendingRows.map((r) => r.rowKey),
+            ...draftValues.keys()
+        ]);
+
+        candidateKeys.forEach((rowKey) => {
+            const value = visibleInputs.has(rowKey)
+                ? visibleInputs.get(rowKey)
+                : String(draftValues.get(rowKey) ?? '').trim();
+
             if (!value) return;
 
-            const recordKey = input.dataset.recordKey;
-            const fieldName = input.dataset.fieldName;
-            const rowKey = input.dataset.rowKey;
+            const meta = rowMetaMap.get(rowKey);
+            let recordKey = meta?.recordKey;
+            let fieldName = meta?.fieldName;
+
+            if (!recordKey || !fieldName) {
+                const parts = rowKey.split('__');
+                if (parts.length < 2) return;
+                const suffix = parts.pop();
+                recordKey = parts.join('__');
+                fieldName = suffix === 'single' ? 'erp_trn_no' : `erp_trn_no_${suffix}`;
+            }
 
             multiPathUpdates[`transfer_receive/${recordKey}/${fieldName}`] = value;
             updatedRecordKeys.add(recordKey);
@@ -458,29 +614,33 @@
     });
 
     const searchInputs = document.querySelectorAll('.search-input');
-    searchInputs.forEach((input) => input.addEventListener('keyup', filterTable));
+    searchInputs.forEach((input) => {
+        input.addEventListener('keyup', () => {
+            currentPage = 1;
+            renderTable();
+        });
+    });
 
-    function filterTable() {
-        const filters = Array.from(searchInputs).map((inp) => inp.value.toLowerCase().trim());
-        const rows = tableBody.getElementsByTagName('tr');
+    pageSizeSelect.addEventListener('change', () => {
+        currentPage = 1;
+        renderTable();
+    });
 
-        for (let i = 0; i < rows.length; i++) {
-            const cells = rows[i].getElementsByTagName('td');
-            if (cells.length < 10) continue;
-
-            let show = true;
-            for (let col = 0; col < filters.length; col++) {
-                if (!filters[col]) continue;
-                const inp = cells[col].querySelector('.erp-input');
-                const cellText = (inp ? inp.value : cells[col].textContent).toLowerCase();
-                if (!cellText.includes(filters[col])) {
-                    show = false;
-                    break;
-                }
-            }
-            rows[i].style.display = show ? '' : 'none';
+    prevPageBtn.addEventListener('click', () => {
+        if (currentPage > 1) {
+            currentPage -= 1;
+            renderTable();
         }
-    }
+    });
+
+    nextPageBtn.addEventListener('click', () => {
+        const filteredRows = getFilteredRows();
+        const totalPages = Math.max(1, Math.ceil(filteredRows.length / getPageSize(filteredRows.length)));
+        if (currentPage < totalPages) {
+            currentPage += 1;
+            renderTable();
+        }
+    });
 
     /* requireAuth: session verified হলে currentUser/db সেট করে এবং DB listener শুরু করে */
     requireAuth({
