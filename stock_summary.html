@@ -339,11 +339,11 @@
   <script type="module">
     /* =========================================================================
        AUTHORIZATION PORTION (START)
-       - ./auth_11.js থেকে requireAuth ও logoutUser ইমপোর্ট করা হয়েছে
+       - ./auth_8.js থেকে requireAuth ও logoutUser ইমপোর্ট করা হয়েছে
        - ইউজার লগইন না থাকলে index.html-এ রিডাইরেক্ট হয়
        - লগইন verified হওয়ার পর DB listeners চালু হয় ও Logout-এ unsubscribe হয়
        ========================================================================= */
-    import { requireAuth, logoutUser } from "./auth_11.js";
+    import { requireAuth, logoutUser } from "./auth_8.js";
     import {
       ref,
       query,
@@ -471,9 +471,6 @@
       }
     }
 
-    /**
-     * নির্দিষ্ট লাইন ইনডেক্স (idx) অথবা রেকর্ড লেভেলে ERP নাম্বার ফাঁকা / n/a কি না যাচাই করে
-     */
     function isLineErpEmpty(rec, idx, erpPrefixes) {
       for (const prefix of erpPrefixes) {
         const indexedVal = rec[`${prefix}_${idx}`];
@@ -493,10 +490,6 @@
       return isBlankOrNa(headerVal);
     }
 
-    /**
-     * Indexed Node (itemName_1, itemName_2... এবং item_name_1, item_name_2...) থেকে
-     * ERP ফাঁকা/n/a থাকা লাইনগুলোর আইটেম অনুযায়ী মোট কোয়ান্টিটি বের করে
-     */
     function buildIndexedQtyLookup(rawVal, qtyFieldPrefixes, erpPrefixes) {
       const lookupMap = new Map();
       if (!rawVal || typeof rawVal !== "object") return lookupMap;
@@ -527,10 +520,6 @@
       return lookupMap;
     }
 
-    /**
-     * transfer_receive নোড থেকে (Indexed item_name_1 / erp_trn_no_1 অথবা Flat item_name / erp_trn_no)
-     * ERP ফাঁকা বা "n/a" হলে আইটেম অনুযায়ী মোট কোয়ান্টিটি বের করে
-     */
     function buildTransferReceiveLookup(rawVal) {
       const lookupMap = new Map();
       if (!rawVal || typeof rawVal !== "object") return lookupMap;
@@ -677,7 +666,6 @@
         );
         const pendingIssueQty = issueEntry ? issueEntry.totalQty : baseIssueQty;
 
-        // Only read pending trn out qty from transfer_out (same pattern as pendingIssueQty)
         const pendingTrnOutQty = trnOutEntry ? trnOutEntry.totalQty : 0;
 
         const totalStockQty =
