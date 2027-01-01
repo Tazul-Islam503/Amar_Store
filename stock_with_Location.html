@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Present Stock With Location</title>
+  <title>Present Stock</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -113,7 +113,7 @@
     table {
       width: 100%;
       border-collapse: collapse;
-      min-width: 1080px;
+      min-width: 980px;
     }
     th, td {
       border: 1px solid #e2e8f0;
@@ -162,7 +162,7 @@
       white-space: normal;
       word-break: break-word;
       overflow-wrap: anywhere;
-      max-width: 180px;
+      max-width: 130px;
     }
     .pos { color: #15803d; font-weight: 600; }
     .neg { color: #dc2626; font-weight: 600; }
@@ -416,16 +416,16 @@
 <body>
   <div class="header">
     <div class="title-group">
-      <h1>Present Stock With Location</h1>
+      <h1>Present Stock</h1>
       <span class="count-pill avail-pill" id="avail-count">Available: 0</span>
       <span class="count-pill neg-pill" id="neg-count">Negative: 0</span>
     </div>
     <div class="toolbar">
-      <!-- AUTHORIZATION UI: User badge & Logout button -->
-      <span class="user-badge" id="userBadge">Checking auth...</span>
-      <button type="button" class="primary-btn" id="open-location-modal-btn">+ Add Location</button>
+      <button type="button" class="primary-btn" id="open-location-modal-btn">Category, Group, Location</button>
       <button type="button" id="reset-filters-btn">Clear All Filters</button>
+      <!-- AUTHORIZATION UI: Logout button & User badge side-by-side -->
       <button type="button" class="btn-logout" id="logoutBtn">Logout</button>
+      <span class="user-badge" id="userBadge">Checking auth...</span>
     </div>
   </div>
 
@@ -433,7 +433,7 @@
     <table>
       <thead>
         <tr>
-          <th style="width: 65px;">
+          <th style="width: 60px;">
             <div class="col-title">SL</div>
           </th>
           <th style="min-width: 210px;">
@@ -442,13 +442,13 @@
               <input type="text" id="f-name" />
             </div>
           </th>
-          <th style="width: 95px;">
+          <th style="width: 85px;">
             <div class="col-title">Unit</div>
             <div class="filter-box">
               <input type="text" id="f-unit" />
             </div>
           </th>
-          <th class="num" style="width: 155px;">
+          <th class="num" style="width: 115px;">
             <div class="col-title">Stock Quantity</div>
             <div class="filter-box">
               <select id="f-stock-op">
@@ -460,7 +460,7 @@
               <input type="number" step="any" id="f-stock-val" disabled />
             </div>
           </th>
-          <th style="min-width: 150px;">
+          <th style="width: 110px;">
             <div class="col-title">Category</div>
             <div class="filter-box">
               <input type="text" id="f-category" />
@@ -472,7 +472,7 @@
               <input type="text" id="f-group" />
             </div>
           </th>
-          <th style="min-width: 220px;">
+          <th style="min-width: 210px;">
             <div class="col-title">Location</div>
             <div class="filter-box">
               <input type="text" id="f-location-search" />
@@ -661,14 +661,22 @@
       return fallback;
     }
 
-    function parseLocationList(rawLoc) {
-      const arr = Array.isArray(rawLoc)
-        ? rawLoc.map((x) => String(x || "").trim()).filter(Boolean)
-        : String(rawLoc || "")
+    function parseTagList(rawVal) {
+      const arr = Array.isArray(rawVal)
+        ? rawVal.map((x) => String(x || "").trim()).filter(Boolean)
+        : String(rawVal || "")
             .split(",")
             .map((x) => x.trim())
             .filter(Boolean);
       return [...new Set(arr)];
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
 
     function isBlankOrNa(val) {
@@ -776,7 +784,7 @@
         `<option value="">All</option>` +
         `<option value="__BLANK__">Blank</option>` +
         allUniqueLocations
-          .map((loc) => `<option value="${loc.replace(/"/g, "&quot;")}">${loc}</option>`)
+          .map((loc) => `<option value="${escapeHtml(loc)}">${escapeHtml(loc)}</option>`)
           .join("");
       if ([...filters.locationSelect.options].some((o) => o.value === currentFilter)) {
         filters.locationSelect.value = currentFilter;
@@ -823,11 +831,12 @@
           pickField(item, ["category", "Category", "itemCategory", "item_category"], "")
         ).trim();
 
-        const group = String(
-          pickField(item, ["group", "Group", "itemGroup", "item_group"], "")
-        ).trim();
+        const groups = parseTagList(
+          pickField(item, ["group", "Group", "groups", "itemGroup", "item_group"], "")
+        );
+        const groupText = groups.join(", ");
 
-        const locations = parseLocationList(
+        const locations = parseTagList(
           pickField(item, ["location", "Location", "locations", "itemLocation", "item_location"], "")
         );
 
@@ -866,7 +875,8 @@
           unit,
           stockQuantity,
           category,
-          group,
+          groups,
+          groupText,
           locations
         });
       }
@@ -904,7 +914,8 @@
             "",
           stockQuantity,
           category: "",
-          group: "",
+          groups: [],
+          groupText: "",
           locations: []
         });
       }
@@ -966,7 +977,7 @@
         if (nameQuery && !row.itemName.toLowerCase().includes(nameQuery)) return false;
         if (unitQuery && !row.unit.toLowerCase().includes(unitQuery)) return false;
         if (categoryQuery && !row.category.toLowerCase().includes(categoryQuery)) return false;
-        if (groupQuery && !row.group.toLowerCase().includes(groupQuery)) return false;
+        if (groupQuery && !row.groupText.toLowerCase().includes(groupQuery)) return false;
         if (locSearchQuery && !row.locations.join(", ").toLowerCase().includes(locSearchQuery)) return false;
         if (selectedLoc === "__BLANK__" && row.locations.length > 0) return false;
         if (selectedLoc && selectedLoc !== "__BLANK__" && !row.locations.includes(selectedLoc)) return false;
@@ -1008,18 +1019,21 @@
       } else {
         tbody.innerHTML = pageRows
           .map((r, i) => {
-            const chipsHtml = r.locations.length
-              ? `<div class="chips-cell">${r.locations.map((loc) => `<span class="loc-chip">${loc}</span>`).join("")}</div>`
+            const groupChipsHtml = r.groups.length
+              ? `<div class="chips-cell">${r.groups.map((grp) => `<span class="loc-chip">${escapeHtml(grp)}</span>`).join("")}</div>`
+              : `<span class="zero">—</span>`;
+            const locChipsHtml = r.locations.length
+              ? `<div class="chips-cell">${r.locations.map((loc) => `<span class="loc-chip">${escapeHtml(loc)}</span>`).join("")}</div>`
               : `<span class="zero">—</span>`;
             return `
               <tr>
                 <td>${startIdx + i + 1}</td>
-                <td><strong>${r.itemName}</strong></td>
-                <td>${r.unit}</td>
+                <td><strong>${escapeHtml(r.itemName)}</strong></td>
+                <td>${escapeHtml(r.unit)}</td>
                 <td class="num">${formatQty(r.stockQuantity)}</td>
-                <td>${r.category || `<span class="zero">—</span>`}</td>
-                <td>${r.group || `<span class="zero">—</span>`}</td>
-                <td>${chipsHtml}</td>
+                <td>${r.category ? escapeHtml(r.category) : `<span class="zero">—</span>`}</td>
+                <td>${groupChipsHtml}</td>
+                <td>${locChipsHtml}</td>
               </tr>
             `;
           })
@@ -1091,7 +1105,7 @@
       state.nodePath = stockMatch ? stockMatch.nodePath : STOCK_SUMMARY_NODE;
       state.unit = stockMatch ? stockMatch.unit : "";
       state.category = stockMatch ? stockMatch.category : "";
-      state.group = stockMatch ? stockMatch.group : "";
+      state.group = stockMatch ? stockMatch.groupText : "";
       state.chips = stockMatch ? [...stockMatch.locations] : [];
 
       tr.querySelector(".item-search-input").value = cleanName;
@@ -1157,7 +1171,7 @@
           tr.querySelector(".unit-input").value = state.unit;
           if (stockMatch) {
             state.category = stockMatch.category;
-            state.group = stockMatch.group;
+            state.group = stockMatch.groupText;
             state.chips = [...stockMatch.locations];
             categoryInput.value = state.category;
             groupInput.value = state.group;
@@ -1233,9 +1247,9 @@
         ? matches
             .map(
               (r) => `
-              <div class="custom-dropdown-item" data-item="${r.itemName.replace(/"/g, "&quot;")}">
-                <span>${r.itemName}</span>
-                <span class="item-unit-tag">${r.unit || ""}</span>
+              <div class="custom-dropdown-item" data-item="${escapeHtml(r.itemName)}">
+                <span>${escapeHtml(r.itemName)}</span>
+                <span class="item-unit-tag">${escapeHtml(r.unit || "")}</span>
               </div>
             `
             )
@@ -1277,8 +1291,8 @@
         .slice(0, 50)
         .map(
           (loc) => `
-          <div class="custom-dropdown-item" data-loc="${loc.replace(/"/g, "&quot;")}">
-            <span>${loc}</span>
+          <div class="custom-dropdown-item" data-loc="${escapeHtml(loc)}">
+            <span>${escapeHtml(loc)}</span>
           </div>
         `
         )
@@ -1477,7 +1491,7 @@
           },
           (error) => {
             console.error(`${nodeName} read error:`, error);
-            tbody.innerHTML = `<tr><td colspan="7" class="empty-row">Firebase read error: ${error.message}</td></tr>`;
+            tbody.innerHTML = `<tr><td colspan="7" class="empty-row">Firebase read error: ${escapeHtml(error.message)}</td></tr>`;
           }
         );
         unsubscribers.push(unsub);
