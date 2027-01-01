@@ -40,6 +40,14 @@
             text-transform: uppercase;
             letter-spacing: 0.8px;
         }
+        .user-badge {
+            font-size: 12.5px;
+            font-weight: 600;
+            background: #e2e8f0;
+            color: #0f172a;
+            padding: 6px 12px;
+            border-radius: 999px;
+        }
         .info-note {
             font-size: 13px;
             color: #555;
@@ -58,11 +66,28 @@
             font-size: 13.5px;
             font-weight: 600;
         }
-        .btn-update-all:hover {
+        .btn-update-all:hover:not(:disabled) {
             background-color: #157347;
         }
         .btn-update-all:disabled {
             background-color: #94a3b8;
+            cursor: not-allowed;
+        }
+        .btn-logout {
+            padding: 8px 14px;
+            background-color: #dc2626;
+            color: #fff;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13.5px;
+            font-weight: 600;
+        }
+        .btn-logout:hover:not(:disabled) {
+            background-color: #b91c1c;
+        }
+        .btn-logout:disabled {
+            opacity: 0.6;
             cursor: not-allowed;
         }
         table {
@@ -149,8 +174,11 @@
     <div class="header-bar">
         <h2>ERP Pending Transfer Out List</h2>
         <div class="header-actions">
+            <!-- Authorization UI: Logged-in user badge and logout control -->
+            <span class="user-badge" id="userBadge">Checking auth...</span>
             <div class="info-note" id="summaryNote">Pending rows: 0</div>
             <button type="button" class="btn-update-all" id="updateAllBtn">Update All</button>
+            <button type="button" class="btn-logout" id="logoutBtn">Logout</button>
         </div>
     </div>
 
@@ -183,7 +211,7 @@
         </thead>
         <tbody id="tableBody">
             <tr>
-                <td colspan="10" class="loading">Loading data from Firebase...</td>
+                <td colspan="10" class="loading">Checking authentication...</td>
             </tr>
         </tbody>
     </table>
@@ -191,23 +219,34 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script type="module">
+    /*
+     * AUTHORIZATION PORTION:
+     * - ./auth.js থেকে requireAuth ও logoutUser ইমপোর্ট করা হয়েছে (ফাইলের নাম auth_5.js হলে পাথ "./auth_5.js" করুন)।
+     * - unauthenticated ইউজারকে index.html-এ রিডাইরেক্ট করা হয়।
+     * - auth verified হওয়ার পরেই transfer_out লিসেনার চালু হয় এবং logout-এ unsubscribe করা হয়।
+     */
+    import { requireAuth, logoutUser } from "./auth.js";
+    import { ref, onValue, update } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
 
-<script>
-    const firebaseConfig = {
-        apiKey: "AIzaSyCQV_4nv_ohzevtZRxLj3Aq4kVafVEiLKw",
-        authDomain: "tazul503.firebaseapp.com",
-        databaseURL: "https://tazul503-default-rtdb.asia-southeast1.firebasedatabase.app",
-        projectId: "tazul503",
-        storageBucket: "tazul503.firebasestorage.app",
-        messagingSenderId: "190926921011",
-        appId: "1:190926921011:web:77822854066e6a840f3246",
-        measurementId: "G-GNHSXE22TQ"
-    };
+    const userBadge = document.getElementById('userBadge');
+    const logoutBtn = document.getElementById('logoutBtn');
 
-    firebase.initializeApp(firebaseConfig);
-    const database = firebase.database();
+    let currentDb = null;
+    let currentUser = null;
+    let listenersStarted = false;
+    let unsubTransferOut = null;
+
+    logoutBtn.addEventListener('click', async () => {
+        logoutBtn.disabled = true;
+        try {
+            if (typeof unsubTransferOut === 'function') unsubTransferOut();
+            await logoutUser();
+        } catch (err) {
+            console.error('Logout failed:', err);
+            logoutBtn.disabled = false;
+        }
+    });
 
     const tableBody = document.getElementById('tableBody');
     const summaryNote = document.getElementById('summaryNote');
@@ -276,70 +315,82 @@
         return rows;
     }
 
-    database.ref('transfer_out').on('value', (snapshot) => {
-        const data = snapshot.val();
-        tableBody.innerHTML = '';
+    function startRealtimeListeners(db) {
+        if (listenersStarted) return;
+        listenersStarted = true;
 
-        if (!data) {
-            summaryNote.textContent = 'Pending rows: 0';
-            tableBody.innerHTML = '<tr><td colspan="10" class="loading">No pending transfer out records found.</td></tr>';
-            return;
-        }
+        tableBody.innerHTML = '<tr><td colspan="10" class="loading">Loading data from Firebase...</td></tr>';
 
-        const pendingRows = [];
-        Object.keys(data).forEach((key) => {
-            const record = data[key] || {};
-            pendingRows.push(...extractPendingRows(key, record));
-        });
+        unsubTransferOut = onValue(ref(db, 'transfer_out'), (snapshot) => {
+            const data = snapshot.val();
+            tableBody.innerHTML = '';
 
-        summaryNote.textContent = `Pending rows: ${pendingRows.length}`;
+            if (!data) {
+                summaryNote.textContent = 'Pending rows: 0';
+                tableBody.innerHTML = '<tr><td colspan="10" class="loading">No pending transfer out records found.</td></tr>';
+                return;
+            }
 
-        if (pendingRows.length === 0) {
-            tableBody.innerHTML = '<tr><td colspan="10" class="loading">No pending transfer out records found.</td></tr>';
-            return;
-        }
-
-        pendingRows.forEach((row, i) => {
-            const currentVal = draftValues.has(row.rowKey) ? draftValues.get(row.rowKey) : row.erpNum;
-
-            const tr = document.createElement('tr');
-            tr.innerHTML = `
-                <td>${i + 1}</td>
-                <td>${escapeHtml(row.trnOutNo)}</td>
-                <td>${escapeHtml(row.gatePassNo)}</td>
-                <td>${escapeHtml(row.date)}</td>
-                <td>${escapeHtml(row.project)}</td>
-                <td>${escapeHtml(row.item)}</td>
-                <td>${escapeHtml(row.unit)}</td>
-                <td>${escapeHtml(row.quantity)}</td>
-                <td>
-                    <input
-                        type="text"
-                        class="erp-input"
-                        value="${escapeHtml(currentVal)}"
-                        data-record-key="${escapeHtml(row.recordKey)}"
-                        data-field-name="${escapeHtml(row.fieldName)}"
-                        data-row-key="${escapeHtml(row.rowKey)}"
-                    >
-                </td>
-                <td><span class="badge-pending">${escapeHtml(row.status)}</span></td>
-            `;
-
-            const input = tr.querySelector('.erp-input');
-            input.addEventListener('input', () => {
-                draftValues.set(row.rowKey, input.value);
+            const pendingRows = [];
+            Object.keys(data).forEach((key) => {
+                const record = data[key] || {};
+                pendingRows.push(...extractPendingRows(key, record));
             });
 
-            tableBody.appendChild(tr);
-        });
+            summaryNote.textContent = `Pending rows: ${pendingRows.length}`;
 
-        filterTable();
-    }, (error) => {
-        console.error(error);
-        tableBody.innerHTML = `<tr><td colspan="10" class="loading" style="color:red;">Error: ${escapeHtml(error.message)}</td></tr>`;
-    });
+            if (pendingRows.length === 0) {
+                tableBody.innerHTML = '<tr><td colspan="10" class="loading">No pending transfer out records found.</td></tr>';
+                return;
+            }
+
+            pendingRows.forEach((row, i) => {
+                const currentVal = draftValues.has(row.rowKey) ? draftValues.get(row.rowKey) : row.erpNum;
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${i + 1}</td>
+                    <td>${escapeHtml(row.trnOutNo)}</td>
+                    <td>${escapeHtml(row.gatePassNo)}</td>
+                    <td>${escapeHtml(row.date)}</td>
+                    <td>${escapeHtml(row.project)}</td>
+                    <td>${escapeHtml(row.item)}</td>
+                    <td>${escapeHtml(row.unit)}</td>
+                    <td>${escapeHtml(row.quantity)}</td>
+                    <td>
+                        <input
+                            type="text"
+                            class="erp-input"
+                            value="${escapeHtml(currentVal)}"
+                            data-record-key="${escapeHtml(row.recordKey)}"
+                            data-field-name="${escapeHtml(row.fieldName)}"
+                            data-row-key="${escapeHtml(row.rowKey)}"
+                        >
+                    </td>
+                    <td><span class="badge-pending">${escapeHtml(row.status)}</span></td>
+                `;
+
+                const input = tr.querySelector('.erp-input');
+                input.addEventListener('input', () => {
+                    draftValues.set(row.rowKey, input.value);
+                });
+
+                tableBody.appendChild(tr);
+            });
+
+            filterTable();
+        }, (error) => {
+            console.error(error);
+            tableBody.innerHTML = `<tr><td colspan="10" class="loading" style="color:red;">Error: ${escapeHtml(error.message)}</td></tr>`;
+        });
+    }
 
     updateAllBtn.addEventListener('click', async () => {
+        if (!currentUser || !currentDb) {
+            showToast('Unauthorized action. Please sign in again.', true);
+            return;
+        }
+
         const inputs = Array.from(document.querySelectorAll('.erp-input'));
         const multiPathUpdates = {};
         const updatedRecordKeys = new Set();
@@ -366,13 +417,14 @@
         const now = Date.now();
         updatedRecordKeys.forEach((recordKey) => {
             multiPathUpdates[`transfer_out/${recordKey}/updated_at`] = now;
+            multiPathUpdates[`transfer_out/${recordKey}/updated_by`] = currentUser.uid;
         });
 
         updateAllBtn.disabled = true;
         updateAllBtn.textContent = 'Updating...';
 
         try {
-            await database.ref().update(multiPathUpdates);
+            await update(ref(currentDb), multiPathUpdates);
             updatedRowKeys.forEach((k) => draftValues.delete(k));
             showToast(`${updatedRowKeys.length} টি row-এর erp num update হয়েছে`);
         } catch (err) {
@@ -408,6 +460,17 @@
             rows[i].style.display = show ? '' : 'none';
         }
     }
+
+    /* requireAuth: session verified হলে currentUser/db সেট করে এবং DB listener শুরু করে */
+    requireAuth({
+        onReady: (user, _auth, db, role) => {
+            currentUser = user;
+            currentDb = db;
+            const label = user.email || user.uid;
+            userBadge.textContent = role ? `${label} (${role})` : label;
+            startRealtimeListeners(db);
+        }
+    });
 </script>
 
 </body>
