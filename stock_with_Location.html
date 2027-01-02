@@ -9,32 +9,33 @@
     body {
       font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
       margin: 0;
-      padding: 20px;
+      padding: 10px;
       background: #f4f6f9;
       color: #1e293b;
+      font-size: 0.78rem;
     }
     .header {
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 12px;
-      margin-bottom: 14px;
+      gap: 8px;
+      margin-bottom: 10px;
     }
     .title-group {
       display: flex;
       align-items: center;
       flex-wrap: wrap;
-      gap: 10px;
+      gap: 6px;
     }
     h1 {
       margin: 0;
-      font-size: 1.35rem;
+      font-size: 1.08rem;
     }
     .count-pill {
-      font-size: 0.85rem;
+      font-size: 0.74rem;
       font-weight: 700;
-      padding: 5px 10px;
+      padding: 3px 8px;
       border-radius: 6px;
     }
     .avail-pill {
@@ -48,26 +49,26 @@
       border: 1px solid #fca5a5;
     }
     .user-badge {
-      font-size: 0.82rem;
+      font-size: 0.72rem;
       font-weight: 600;
       background: #e2e8f0;
       color: #0f172a;
-      padding: 6px 12px;
+      padding: 4px 9px;
       border-radius: 999px;
     }
     .toolbar {
       display: flex;
-      gap: 8px;
+      gap: 6px;
       align-items: center;
       flex-wrap: wrap;
     }
     button, .page-size-select {
-      padding: 7px 12px;
+      padding: 5px 9px;
       border: 1px solid #cbd5e1;
-      border-radius: 6px;
+      border-radius: 5px;
       background: #ffffff;
       color: #0f172a;
-      font-size: 0.85rem;
+      font-size: 0.76rem;
       font-weight: 600;
       cursor: pointer;
     }
@@ -107,20 +108,24 @@
       overflow-x: auto;
       background: #ffffff;
       border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+      border-radius: 6px;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
     }
     table {
       width: 100%;
       border-collapse: collapse;
-      min-width: 980px;
+      min-width: 760px;
     }
     th, td {
       border: 1px solid #e2e8f0;
-      padding: 8px 10px;
-      font-size: 0.88rem;
+      padding: 5px 6px;
+      font-size: 0.76rem;
+      line-height: 1.25;
       vertical-align: middle;
       text-align: center;
+    }
+    td.item-col, th.item-col {
+      text-align: left;
     }
     thead th {
       background: #f8fafc;
@@ -128,22 +133,25 @@
       vertical-align: top;
     }
     .col-title {
-      margin-bottom: 6px;
+      margin-bottom: 4px;
       white-space: nowrap;
       text-align: center;
+    }
+    th.item-col .col-title {
+      text-align: left;
     }
     .filter-box {
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 3px;
     }
     .filter-box input,
     .filter-box select {
       width: 100%;
-      padding: 5px 6px;
+      padding: 3px 5px;
       border: 1px solid #cbd5e1;
       border-radius: 4px;
-      font-size: 0.8rem;
+      font-size: 0.72rem;
       background: #ffffff;
       color: #0f172a;
       text-align: center;
@@ -162,59 +170,71 @@
       white-space: normal;
       word-break: break-word;
       overflow-wrap: anywhere;
-      max-width: 130px;
+      max-width: 95px;
     }
     .pos { color: #15803d; font-weight: 600; }
     .neg { color: #dc2626; font-weight: 600; }
     .zero { color: #64748b; }
     .empty-row {
       text-align: center;
-      padding: 20px;
+      padding: 14px;
       color: #64748b;
     }
     .chips-cell {
       display: flex;
       flex-wrap: wrap;
+      justify-content: flex-start;
+      gap: 3px;
+    }
+    .chips-cell.center-chips {
       justify-content: center;
-      gap: 5px;
     }
     .loc-chip {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      padding: 3px 8px;
+      gap: 3px;
+      padding: 2px 6px;
       border-radius: 999px;
       background: #eff6ff;
       color: #1d4ed8;
       border: 1px solid #bfdbfe;
-      font-size: 0.78rem;
+      font-size: 0.7rem;
       font-weight: 600;
+      white-space: nowrap;
+    }
+    .grp-chip {
+      background: #f0fdf4;
+      color: #166534;
+      border-color: #bbf7d0;
     }
     .loc-chip button {
       all: unset;
       cursor: pointer;
       font-weight: 700;
       line-height: 1;
-      padding: 0 2px;
+      padding: 0 1px;
       color: #1e40af;
+    }
+    .grp-chip button {
+      color: #166534;
     }
     .pagination-bar {
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 10px;
-      margin-top: 14px;
-      padding: 10px 14px;
+      gap: 8px;
+      margin-top: 10px;
+      padding: 7px 10px;
       background: #ffffff;
       border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      font-size: 0.86rem;
+      border-radius: 6px;
+      font-size: 0.76rem;
     }
     .page-controls {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
     }
     .page-info {
       font-weight: 600;
@@ -222,13 +242,13 @@
     }
     .back-btn {
       display: inline-block;
-      margin-top: 14px;
-      padding: 8px 16px;
-      border-radius: 6px;
+      margin-top: 10px;
+      padding: 6px 12px;
+      border-radius: 5px;
       background: #2563eb;
       color: #ffffff;
       text-decoration: none;
-      font-size: 0.9rem;
+      font-size: 0.78rem;
       font-weight: 600;
     }
     .back-btn:hover {
@@ -243,7 +263,7 @@
       display: none;
       align-items: center;
       justify-content: center;
-      padding: 16px;
+      padding: 12px;
       z-index: 1000;
     }
     .modal-backdrop.open {
@@ -251,95 +271,114 @@
     }
     .modal-card {
       width: 100%;
-      max-width: 1120px;
+      max-width: 1180px;
       max-height: 90vh;
       display: flex;
       flex-direction: column;
       background: #ffffff;
-      border-radius: 10px;
+      border-radius: 8px;
       border: 1px solid #cbd5e1;
       box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
-      padding: 20px;
+      padding: 14px;
     }
     .modal-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 12px;
+      margin-bottom: 8px;
     }
     .modal-header h2 {
       margin: 0;
-      font-size: 1.1rem;
+      font-size: 0.98rem;
+    }
+    .modal-error {
+      display: none;
+      margin-bottom: 8px;
+      padding: 6px 10px;
+      border-radius: 5px;
+      background: #fee2e2;
+      border: 1px solid #fca5a5;
+      color: #b91c1c;
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+    .modal-error.open {
+      display: block;
     }
     .modal-body {
       overflow: auto;
       flex: 1;
       border: 1px solid #e2e8f0;
-      border-radius: 8px;
+      border-radius: 6px;
     }
     .form-table {
       width: 100%;
-      min-width: 960px;
+      min-width: 920px;
       border-collapse: collapse;
     }
     .form-table th,
     .form-table td {
       border: 1px solid #e2e8f0;
-      padding: 8px;
+      padding: 6px;
       vertical-align: top;
       text-align: left;
+      font-size: 0.76rem;
     }
     .form-table th {
       background: #f8fafc;
-      font-size: 0.84rem;
       text-align: center;
     }
     .form-table td.unit-col {
-      width: 96px;
+      width: 78px;
       text-align: center;
       vertical-align: middle;
     }
     .form-table td.action-col {
-      width: 70px;
+      width: 54px;
       text-align: center;
       vertical-align: middle;
     }
     .unit-input {
       width: 100%;
-      padding: 7px 8px;
+      padding: 5px 6px;
       border: 1px solid #cbd5e1;
-      border-radius: 6px;
+      border-radius: 5px;
       background: #f1f5f9;
       color: #0f172a;
       font-weight: 600;
       text-align: center;
+      font-size: 0.76rem;
     }
-    .meta-input {
+    .meta-input,
+    .item-search-input {
       width: 100%;
-      padding: 7px 9px;
+      padding: 5px 7px;
       border: 1px solid #cbd5e1;
-      border-radius: 6px;
-      font-size: 0.86rem;
+      border-radius: 5px;
+      font-size: 0.78rem;
       background: #ffffff;
       color: #0f172a;
     }
-    .meta-input:focus {
+    .meta-input:focus,
+    .item-search-input:focus {
       outline: none;
       border-color: #2563eb;
     }
+    .input-invalid {
+      border-color: #dc2626 !important;
+      background: #fef2f2 !important;
+    }
+    .field-msg {
+      margin-top: 2px;
+      font-size: 0.68rem;
+      color: #dc2626;
+      font-weight: 600;
+    }
 
     /* Custom Searchable Popups */
-    .item-search-input {
-      width: 100%;
-      padding: 7px 9px;
-      border: 1px solid #cbd5e1;
-      border-radius: 6px;
-      font-size: 0.88rem;
-      background: #ffffff;
-    }
     .custom-dropdown-list {
       position: fixed;
-      max-height: 220px;
+      max-height: 210px;
       overflow-y: auto;
       background: #ffffff;
       border: 1px solid #cbd5e1;
@@ -352,8 +391,8 @@
       display: block;
     }
     .custom-dropdown-item {
-      padding: 8px 10px;
-      font-size: 0.86rem;
+      padding: 6px 9px;
+      font-size: 0.78rem;
       cursor: pointer;
       display: flex;
       justify-content: space-between;
@@ -368,36 +407,36 @@
       color: #1d4ed8;
     }
     .custom-dropdown-item .item-unit-tag {
-      font-size: 0.75rem;
+      font-size: 0.7rem;
       color: #64748b;
       background: #f1f5f9;
-      padding: 2px 6px;
+      padding: 1px 5px;
       border-radius: 4px;
     }
     .custom-dropdown-empty {
-      padding: 8px 10px;
-      font-size: 0.84rem;
+      padding: 6px 9px;
+      font-size: 0.76rem;
       color: #64748b;
     }
 
-    /* Multi-location Chip Cell */
+    /* Multi-chip Cell */
     .chip-input-box {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 5px;
-      min-height: 40px;
-      padding: 5px 7px;
+      gap: 4px;
+      min-height: 32px;
+      padding: 4px 5px;
       border: 1px solid #cbd5e1;
-      border-radius: 6px;
+      border-radius: 5px;
       background: #ffffff;
     }
     .chip-input-box input {
       all: unset;
       flex: 1;
-      min-width: 120px;
-      font-size: 0.85rem;
-      padding: 2px 4px;
+      min-width: 75px;
+      font-size: 0.76rem;
+      padding: 1px 3px;
     }
     .modal-footer {
       display: flex;
@@ -405,11 +444,11 @@
       align-items: center;
       flex-wrap: wrap;
       gap: 8px;
-      margin-top: 14px;
+      margin-top: 10px;
     }
     .modal-footer-actions {
       display: flex;
-      gap: 8px;
+      gap: 6px;
     }
   </style>
 </head>
@@ -423,7 +462,6 @@
     <div class="toolbar">
       <button type="button" class="primary-btn" id="open-location-modal-btn">Update/Edit</button>
       <button type="button" id="reset-filters-btn">Clear All Filters</button>
-      <!-- AUTHORIZATION UI: Logout button & User badge side-by-side -->
       <button type="button" class="btn-logout" id="logoutBtn">Logout</button>
       <span class="user-badge" id="userBadge">Checking auth...</span>
     </div>
@@ -433,23 +471,23 @@
     <table>
       <thead>
         <tr>
-          <th style="width: 60px;">
+          <th style="width: 44px;">
             <div class="col-title">SL</div>
           </th>
-          <th style="min-width: 210px;">
+          <th class="item-col" style="min-width: 185px;">
             <div class="col-title">Item</div>
             <div class="filter-box">
               <input type="text" id="f-name" />
             </div>
           </th>
-          <th style="width: 85px;">
+          <th style="width: 64px;">
             <div class="col-title">Unit</div>
             <div class="filter-box">
               <input type="text" id="f-unit" />
             </div>
           </th>
-          <th class="num" style="width: 115px;">
-            <div class="col-title">Stock Quantity</div>
+          <th class="num" style="width: 86px;">
+            <div class="col-title">Stock Qty</div>
             <div class="filter-box">
               <select id="f-stock-op">
                 <option value="">All</option>
@@ -460,19 +498,19 @@
               <input type="number" step="any" id="f-stock-val" disabled />
             </div>
           </th>
-          <th style="width: 110px;">
+          <th style="width: 96px;">
             <div class="col-title">Category</div>
             <div class="filter-box">
               <input type="text" id="f-category" />
             </div>
           </th>
-          <th style="min-width: 150px;">
+          <th class="item-col" style="min-width: 135px;">
             <div class="col-title">Group</div>
             <div class="filter-box">
               <input type="text" id="f-group" />
             </div>
           </th>
-          <th style="min-width: 210px;">
+          <th class="item-col" style="min-width: 165px;">
             <div class="col-title">Location</div>
             <div class="filter-box">
               <input type="text" id="f-location-search" />
@@ -518,17 +556,18 @@
         <h2>Add / Update Category, Group &amp; Locations</h2>
         <button type="button" id="close-location-modal-btn">✕</button>
       </div>
-      <form id="location-form">
+      <div class="modal-error" id="modal-error"></div>
+      <form id="location-form" novalidate>
         <div class="modal-body">
           <table class="form-table">
             <thead>
               <tr>
-                <th style="width: 27%;">Item</th>
-                <th style="width: 9%;">Unit</th>
-                <th style="width: 16%;">Category</th>
-                <th style="width: 16%;">Group</th>
-                <th style="width: 24%;">Location</th>
-                <th style="width: 8%;">Action</th>
+                <th style="width: 24%; text-align: left;">Item</th>
+                <th style="width: 8%;">Unit</th>
+                <th style="width: 15%;">Category</th>
+                <th style="width: 23%; text-align: left;">Group</th>
+                <th style="width: 22%; text-align: left;">Location</th>
+                <th style="width: 6%;">Action</th>
               </tr>
             </thead>
             <tbody id="location-form-tbody"></tbody>
@@ -547,16 +586,11 @@
   </div>
 
   <div class="custom-dropdown-list" id="shared-item-dropdown"></div>
+  <div class="custom-dropdown-list" id="shared-category-dropdown"></div>
+  <div class="custom-dropdown-list" id="shared-group-dropdown"></div>
   <div class="custom-dropdown-list" id="shared-location-dropdown"></div>
 
   <script type="module">
-    /* =========================================================================
-       AUTHORIZATION PORTION (START)
-       - ./auth.js থেকে requireAuth ও logoutUser ইমপোর্ট করা হয়েছে
-         (ফাইলের নাম auth_9.js হলে পাথ "./auth_9.js" করে নেবেন)
-       - ইউজার লগইন না থাকলে index.html-এ রিডাইরেক্ট হয়
-       - লগইন verified হওয়ার পর DB listeners চালু হয় ও Logout-এ unsubscribe হয়
-       ========================================================================= */
     import { requireAuth, logoutUser } from "./auth.js";
     import {
       ref,
@@ -587,7 +621,6 @@
         logoutBtn.disabled = false;
       }
     });
-    /* AUTHORIZATION PORTION (END) */
 
     const STOCK_SUMMARY_NODE = "stock_summary";
     const CANDIDATE_NODES = ["stock_summary", "stock", "inventory"];
@@ -606,13 +639,17 @@
     const recordRange = document.getElementById("record-range");
 
     const modal = document.getElementById("location-modal");
+    const modalError = document.getElementById("modal-error");
     const openModalBtn = document.getElementById("open-location-modal-btn");
     const closeModalBtn = document.getElementById("close-location-modal-btn");
     const cancelModalBtn = document.getElementById("cancel-location-btn");
     const addFormRowBtn = document.getElementById("add-form-row-btn");
     const locationForm = document.getElementById("location-form");
     const locationFormTbody = document.getElementById("location-form-tbody");
+
     const sharedItemDropdown = document.getElementById("shared-item-dropdown");
+    const sharedCategoryDropdown = document.getElementById("shared-category-dropdown");
+    const sharedGroupDropdown = document.getElementById("shared-group-dropdown");
     const sharedLocationDropdown = document.getElementById("shared-location-dropdown");
 
     const filters = {
@@ -632,12 +669,20 @@
     let purchaseRawData = null;
     let issueRawData = null;
     let transferReceiveRawData = null;
+
     let allUniqueLocations = [];
+    let allUniqueCategories = [];
+    let allUniqueGroups = [];
 
     let formRowCounter = 0;
     const formRowsState = new Map();
+
     let activeItemRowId = null;
     let activeItemInput = null;
+    let activeCatRowId = null;
+    let activeCatInput = null;
+    let activeGrpRowId = null;
+    let activeGrpInput = null;
     let activeLocRowId = null;
     let activeLocInput = null;
 
@@ -668,7 +713,13 @@
             .split(",")
             .map((x) => x.trim())
             .filter(Boolean);
-      return [...new Set(arr)];
+      const seen = new Set();
+      return arr.filter((item) => {
+        const k = normalizeKey(item);
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      });
     }
 
     function escapeHtml(value) {
@@ -772,12 +823,20 @@
       return lookupMap;
     }
 
-    function syncLocationFilterDropdown(rows) {
-      const uniqueLocSet = new Set();
+    function syncMasterDropdownOptions(rows) {
+      const locSet = new Set();
+      const catSet = new Set();
+      const grpSet = new Set();
+
       for (const r of rows) {
-        for (const loc of r.locations) uniqueLocSet.add(loc);
+        for (const loc of r.locations) locSet.add(loc);
+        if (r.category) catSet.add(r.category);
+        for (const grp of r.groups) grpSet.add(grp);
       }
-      allUniqueLocations = [...uniqueLocSet].sort((a, b) => a.localeCompare(b));
+
+      allUniqueLocations = [...locSet].sort((a, b) => a.localeCompare(b));
+      allUniqueCategories = [...catSet].sort((a, b) => a.localeCompare(b));
+      allUniqueGroups = [...grpSet].sort((a, b) => a.localeCompare(b));
 
       const currentFilter = filters.locationSelect.value;
       filters.locationSelect.innerHTML =
@@ -946,7 +1005,7 @@
         pendingIssueLookup
       );
 
-      syncLocationFilterDropdown(masterRows);
+      syncMasterDropdownOptions(masterRows);
       renderTable(true);
     }
 
@@ -1020,7 +1079,7 @@
         tbody.innerHTML = pageRows
           .map((r, i) => {
             const groupChipsHtml = r.groups.length
-              ? `<div class="chips-cell">${r.groups.map((grp) => `<span class="loc-chip">${escapeHtml(grp)}</span>`).join("")}</div>`
+              ? `<div class="chips-cell">${r.groups.map((grp) => `<span class="loc-chip grp-chip">${escapeHtml(grp)}</span>`).join("")}</div>`
               : `<span class="zero">—</span>`;
             const locChipsHtml = r.locations.length
               ? `<div class="chips-cell">${r.locations.map((loc) => `<span class="loc-chip">${escapeHtml(loc)}</span>`).join("")}</div>`
@@ -1028,12 +1087,12 @@
             return `
               <tr>
                 <td>${startIdx + i + 1}</td>
-                <td><strong>${escapeHtml(r.itemName)}</strong></td>
+                <td class="item-col"><strong>${escapeHtml(r.itemName)}</strong></td>
                 <td>${escapeHtml(r.unit)}</td>
                 <td class="num">${formatQty(r.stockQuantity)}</td>
                 <td>${r.category ? escapeHtml(r.category) : `<span class="zero">—</span>`}</td>
-                <td>${groupChipsHtml}</td>
-                <td>${locChipsHtml}</td>
+                <td class="item-col">${groupChipsHtml}</td>
+                <td class="item-col">${locChipsHtml}</td>
               </tr>
             `;
           })
@@ -1047,48 +1106,72 @@
       nextPageBtn.disabled = currentPage >= totalPages;
     }
 
-    /* Multi-Row Category, Group & Location Form Logic */
-    function addChipsToRow(rowId, rawText) {
+    /* Multi-Chip Helpers (Location & Group) */
+    function addChipsToField(rowId, fieldKey, rawText) {
       const state = formRowsState.get(rowId);
       if (!state) return;
-      const parts = String(rawText || "")
-        .split(",")
-        .map((s) => s.trim())
-        .filter(Boolean);
-
+      const parts = parseTagList(rawText);
       for (const part of parts) {
-        if (!state.chips.some((c) => normalizeKey(c) === normalizeKey(part))) {
-          state.chips.push(part);
+        if (!state[fieldKey].some((c) => normalizeKey(c) === normalizeKey(part))) {
+          state[fieldKey].push(part);
         }
       }
-      renderRowChips(rowId);
+      renderRowChips(rowId, fieldKey);
     }
 
-    function renderRowChips(rowId) {
+    function renderRowChips(rowId, fieldKey) {
       const tr = locationFormTbody.querySelector(`tr[data-row-id="${rowId}"]`);
       const state = formRowsState.get(rowId);
       if (!tr || !state) return;
 
-      const box = tr.querySelector(".chip-input-box");
-      const input = tr.querySelector(".chip-text-input");
+      const isGroup = fieldKey === "groupChips";
+      const box = tr.querySelector(isGroup ? ".group-chip-box" : ".loc-chip-box");
+      const input = tr.querySelector(isGroup ? ".group-chip-input" : ".loc-chip-input");
       box.querySelectorAll(".loc-chip").forEach((el) => el.remove());
 
-      state.chips.forEach((loc, idx) => {
+      state[fieldKey].forEach((tag, idx) => {
         const chip = document.createElement("span");
-        chip.className = "loc-chip";
-        chip.textContent = loc;
+        chip.className = isGroup ? "loc-chip grp-chip" : "loc-chip";
+        chip.textContent = tag;
 
         const rmBtn = document.createElement("button");
         rmBtn.type = "button";
         rmBtn.textContent = "×";
         rmBtn.addEventListener("click", () => {
-          state.chips.splice(idx, 1);
-          renderRowChips(rowId);
+          state[fieldKey].splice(idx, 1);
+          renderRowChips(rowId, fieldKey);
         });
 
         chip.appendChild(rmBtn);
         box.insertBefore(chip, input);
       });
+    }
+
+    function setRowFieldError(tr, selector, msg) {
+      const el = tr.querySelector(selector);
+      if (!el) return;
+      const target = el.classList.contains("chip-input-box") ? el : el;
+      const existingMsg = el.parentElement.querySelector(".field-msg");
+      if (msg) {
+        target.classList.add("input-invalid");
+        if (!existingMsg) {
+          const div = document.createElement("div");
+          div.className = "field-msg";
+          div.textContent = msg;
+          el.parentElement.appendChild(div);
+        } else {
+          existingMsg.textContent = msg;
+        }
+      } else {
+        target.classList.remove("input-invalid");
+        if (existingMsg) existingMsg.remove();
+      }
+    }
+
+    function findExactItemMatch(rawName) {
+      const norm = normalizeKey(rawName);
+      if (!norm) return null;
+      return masterRows.find((r) => r.normKey === norm) || null;
     }
 
     function applyItemToRow(rowId, itemName) {
@@ -1097,54 +1180,65 @@
       if (!state || !tr) return;
 
       const cleanName = String(itemName || "").trim();
-      const norm = normalizeKey(cleanName);
-      const stockMatch = masterRows.find((r) => r.normKey === norm);
+      const stockMatch = findExactItemMatch(cleanName);
 
       state.item = cleanName;
+      state.isValidItem = Boolean(stockMatch && stockMatch.unit);
       state.dbKey = stockMatch ? stockMatch.dbKey : null;
       state.nodePath = stockMatch ? stockMatch.nodePath : STOCK_SUMMARY_NODE;
       state.unit = stockMatch ? stockMatch.unit : "";
       state.category = stockMatch ? stockMatch.category : "";
-      state.group = stockMatch ? stockMatch.groupText : "";
-      state.chips = stockMatch ? [...stockMatch.locations] : [];
+      state.groupChips = stockMatch ? [...stockMatch.groups] : [];
+      state.locChips = stockMatch ? [...stockMatch.locations] : [];
 
-      tr.querySelector(".item-search-input").value = cleanName;
-      tr.querySelector(".unit-input").value = state.unit;
-      tr.querySelector(".category-input").value = state.category;
-      tr.querySelector(".group-input").value = state.group;
-      renderRowChips(rowId);
+      const itemInput = tr.querySelector(".item-search-input");
+      const unitInput = tr.querySelector(".unit-input");
+      const catInput = tr.querySelector(".category-input");
+
+      itemInput.value = stockMatch ? stockMatch.itemName : cleanName;
+      unitInput.value = state.unit;
+      catInput.value = state.category;
+
+      renderRowChips(rowId, "groupChips");
+      renderRowChips(rowId, "locChips");
+
+      setRowFieldError(tr, ".item-search-input", stockMatch ? "" : "Select a valid item from list");
+      setRowFieldError(tr, ".unit-input", stockMatch && stockMatch.unit ? "" : "Unit required");
     }
 
     function addLocationFormRow(prefillItem = "") {
       const rowId = `row-${++formRowCounter}`;
       formRowsState.set(rowId, {
         item: "",
+        isValidItem: false,
         dbKey: null,
         nodePath: STOCK_SUMMARY_NODE,
         unit: "",
         category: "",
-        group: "",
-        chips: []
+        groupChips: [],
+        locChips: []
       });
 
       const tr = document.createElement("tr");
       tr.dataset.rowId = rowId;
       tr.innerHTML = `
         <td>
-          <input type="text" class="item-search-input" autocomplete="off" required />
+          <input type="text" class="item-search-input" autocomplete="off" placeholder="Search item..." />
         </td>
         <td class="unit-col">
           <input type="text" class="unit-input" readonly />
         </td>
         <td>
-          <input type="text" class="meta-input category-input" autocomplete="off" />
+          <input type="text" class="meta-input category-input" autocomplete="off" placeholder="Select/type..." />
         </td>
         <td>
-          <input type="text" class="meta-input group-input" autocomplete="off" />
+          <div class="chip-input-box group-chip-box">
+            <input type="text" class="group-chip-input" autocomplete="off" placeholder="Group..." />
+          </div>
         </td>
         <td>
-          <div class="chip-input-box">
-            <input type="text" class="chip-text-input" autocomplete="off" />
+          <div class="chip-input-box loc-chip-box">
+            <input type="text" class="loc-chip-input" autocomplete="off" placeholder="Location..." />
           </div>
         </td>
         <td class="action-col">
@@ -1153,197 +1247,212 @@
       `;
 
       const itemInput = tr.querySelector(".item-search-input");
-      const categoryInput = tr.querySelector(".category-input");
-      const groupInput = tr.querySelector(".group-input");
-      const chipInput = tr.querySelector(".chip-text-input");
+      const unitInput = tr.querySelector(".unit-input");
+      const catInput = tr.querySelector(".category-input");
+      const grpInput = tr.querySelector(".group-chip-input");
+      const locInput = tr.querySelector(".loc-chip-input");
       const removeBtn = tr.querySelector(".remove-row-btn");
 
-      itemInput.addEventListener("focus", () => openSharedItemDropdown(rowId, itemInput));
+      itemInput.addEventListener("focus", () => openDropdown(sharedItemDropdown, "item", rowId, itemInput));
       itemInput.addEventListener("input", () => {
         const state = formRowsState.get(rowId);
+        const match = findExactItemMatch(itemInput.value);
         if (state) {
-          state.item = itemInput.value;
-          const norm = normalizeKey(itemInput.value);
-          const stockMatch = masterRows.find((r) => r.normKey === norm);
-          state.dbKey = stockMatch ? stockMatch.dbKey : null;
-          state.nodePath = stockMatch ? stockMatch.nodePath : STOCK_SUMMARY_NODE;
-          state.unit = stockMatch ? stockMatch.unit : "";
-          tr.querySelector(".unit-input").value = state.unit;
-          if (stockMatch) {
-            state.category = stockMatch.category;
-            state.group = stockMatch.groupText;
-            state.chips = [...stockMatch.locations];
-            categoryInput.value = state.category;
-            groupInput.value = state.group;
-            renderRowChips(rowId);
+          state.item = itemInput.value.trim();
+          state.isValidItem = Boolean(match && match.unit);
+          state.dbKey = match ? match.dbKey : null;
+          state.nodePath = match ? match.nodePath : STOCK_SUMMARY_NODE;
+          state.unit = match ? match.unit : "";
+          unitInput.value = state.unit;
+          if (match) {
+            state.category = match.category;
+            state.groupChips = [...match.groups];
+            state.locChips = [...match.locations];
+            catInput.value = state.category;
+            renderRowChips(rowId, "groupChips");
+            renderRowChips(rowId, "locChips");
           }
         }
-        openSharedItemDropdown(rowId, itemInput);
+        setRowFieldError(tr, ".item-search-input", match ? "" : "Select a valid item from list");
+        setRowFieldError(tr, ".unit-input", match && match.unit ? "" : "Unit required");
+        openDropdown(sharedItemDropdown, "item", rowId, itemInput);
       });
 
-      categoryInput.addEventListener("input", () => {
+      catInput.addEventListener("focus", () => openDropdown(sharedCategoryDropdown, "category", rowId, catInput));
+      catInput.addEventListener("input", () => {
         const state = formRowsState.get(rowId);
-        if (state) state.category = categoryInput.value;
+        if (state) state.category = catInput.value;
+        openDropdown(sharedCategoryDropdown, "category", rowId, catInput);
       });
 
-      groupInput.addEventListener("input", () => {
-        const state = formRowsState.get(rowId);
-        if (state) state.group = groupInput.value;
-      });
-
-      chipInput.addEventListener("focus", () => openSharedLocationDropdown(rowId, chipInput));
-      chipInput.addEventListener("input", () => openSharedLocationDropdown(rowId, chipInput));
-
-      chipInput.addEventListener("keydown", (e) => {
+      grpInput.addEventListener("focus", () => openDropdown(sharedGroupDropdown, "group", rowId, grpInput));
+      grpInput.addEventListener("input", () => openDropdown(sharedGroupDropdown, "group", rowId, grpInput));
+      grpInput.addEventListener("keydown", (e) => {
         if (e.key === "Enter" || e.key === ",") {
           e.preventDefault();
-          addChipsToRow(rowId, chipInput.value);
-          chipInput.value = "";
-          openSharedLocationDropdown(rowId, chipInput);
-        } else if (e.key === "Backspace" && !chipInput.value) {
+          addChipsToField(rowId, "groupChips", grpInput.value);
+          grpInput.value = "";
+          openDropdown(sharedGroupDropdown, "group", rowId, grpInput);
+        } else if (e.key === "Backspace" && !grpInput.value) {
           const state = formRowsState.get(rowId);
-          if (state && state.chips.length) {
-            state.chips.pop();
-            renderRowChips(rowId);
+          if (state && state.groupChips.length) {
+            state.groupChips.pop();
+            renderRowChips(rowId, "groupChips");
           }
         }
       });
 
-      chipInput.addEventListener("blur", () => {
-        setTimeout(() => {
-          if (chipInput.value.trim()) {
-            addChipsToRow(rowId, chipInput.value);
-            chipInput.value = "";
+      locInput.addEventListener("focus", () => openDropdown(sharedLocationDropdown, "location", rowId, locInput));
+      locInput.addEventListener("input", () => openDropdown(sharedLocationDropdown, "location", rowId, locInput));
+      locInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === ",") {
+          e.preventDefault();
+          addChipsToField(rowId, "locChips", locInput.value);
+          locInput.value = "";
+          openDropdown(sharedLocationDropdown, "location", rowId, locInput);
+        } else if (e.key === "Backspace" && !locInput.value) {
+          const state = formRowsState.get(rowId);
+          if (state && state.locChips.length) {
+            state.locChips.pop();
+            renderRowChips(rowId, "locChips");
           }
-        }, 120);
+        }
       });
 
       removeBtn.addEventListener("click", () => {
         if (locationFormTbody.children.length <= 1) return;
         formRowsState.delete(rowId);
         tr.remove();
-        if (activeItemRowId === rowId) closeSharedItemDropdown();
-        if (activeLocRowId === rowId) closeSharedLocationDropdown();
+        closeAllDropdowns();
       });
 
       locationFormTbody.appendChild(tr);
-
-      if (prefillItem) {
-        applyItemToRow(rowId, prefillItem);
-      }
+      if (prefillItem) applyItemToRow(rowId, prefillItem);
     }
 
-    function openSharedItemDropdown(rowId, inputEl) {
-      closeSharedLocationDropdown();
-      activeItemRowId = rowId;
-      activeItemInput = inputEl;
-
-      const q = String(inputEl.value || "").trim().toLowerCase();
-      const matches = masterRows
-        .filter((r) => !q || r.itemName.toLowerCase().includes(q) || r.unit.toLowerCase().includes(q))
-        .slice(0, 60);
-
-      sharedItemDropdown.innerHTML = matches.length
-        ? matches
-            .map(
-              (r) => `
-              <div class="custom-dropdown-item" data-item="${escapeHtml(r.itemName)}">
-                <span>${escapeHtml(r.itemName)}</span>
-                <span class="item-unit-tag">${escapeHtml(r.unit || "")}</span>
-              </div>
-            `
-            )
-            .join("")
-        : `<div class="custom-dropdown-empty">No matching items</div>`;
-
-      const rect = inputEl.getBoundingClientRect();
-      sharedItemDropdown.style.top = `${rect.bottom + 4}px`;
-      sharedItemDropdown.style.left = `${rect.left}px`;
-      sharedItemDropdown.style.width = `${rect.width}px`;
-      sharedItemDropdown.classList.add("open");
-    }
-
-    function closeSharedItemDropdown() {
-      sharedItemDropdown.classList.remove("open");
+    function closeAllDropdowns() {
+      [sharedItemDropdown, sharedCategoryDropdown, sharedGroupDropdown, sharedLocationDropdown].forEach((el) =>
+        el.classList.remove("open")
+      );
       activeItemRowId = null;
       activeItemInput = null;
-    }
-
-    function openSharedLocationDropdown(rowId, inputEl) {
-      closeSharedItemDropdown();
-      activeLocRowId = rowId;
-      activeLocInput = inputEl;
-
-      const state = formRowsState.get(rowId);
-      const alreadySelected = new Set((state ? state.chips : []).map((c) => normalizeKey(c)));
-      const q = String(inputEl.value || "").trim().toLowerCase();
-
-      const matches = allUniqueLocations.filter(
-        (loc) => !alreadySelected.has(normalizeKey(loc)) && (!q || loc.toLowerCase().includes(q))
-      );
-
-      if (!matches.length) {
-        closeSharedLocationDropdown();
-        return;
-      }
-
-      sharedLocationDropdown.innerHTML = matches
-        .slice(0, 50)
-        .map(
-          (loc) => `
-          <div class="custom-dropdown-item" data-loc="${escapeHtml(loc)}">
-            <span>${escapeHtml(loc)}</span>
-          </div>
-        `
-        )
-        .join("");
-
-      const box = inputEl.closest(".chip-input-box") || inputEl;
-      const rect = box.getBoundingClientRect();
-      sharedLocationDropdown.style.top = `${rect.bottom + 4}px`;
-      sharedLocationDropdown.style.left = `${rect.left}px`;
-      sharedLocationDropdown.style.width = `${rect.width}px`;
-      sharedLocationDropdown.classList.add("open");
-    }
-
-    function closeSharedLocationDropdown() {
-      sharedLocationDropdown.classList.remove("open");
+      activeCatRowId = null;
+      activeCatInput = null;
+      activeGrpRowId = null;
+      activeGrpInput = null;
       activeLocRowId = null;
       activeLocInput = null;
     }
 
+    function positionDropdown(menuEl, anchorEl) {
+      const rect = anchorEl.getBoundingClientRect();
+      menuEl.style.top = `${rect.bottom + 3}px`;
+      menuEl.style.left = `${rect.left}px`;
+      menuEl.style.width = `${rect.width}px`;
+      menuEl.classList.add("open");
+    }
+
+    function openDropdown(menuEl, type, rowId, inputEl) {
+      closeAllDropdowns();
+      const q = String(inputEl.value || "").trim().toLowerCase();
+      const state = formRowsState.get(rowId);
+
+      if (type === "item") {
+        activeItemRowId = rowId;
+        activeItemInput = inputEl;
+        const matches = masterRows
+          .filter((r) => !q || r.itemName.toLowerCase().includes(q) || r.unit.toLowerCase().includes(q))
+          .slice(0, 60);
+        menuEl.innerHTML = matches.length
+          ? matches
+              .map(
+                (r) => `
+                <div class="custom-dropdown-item" data-val="${escapeHtml(r.itemName)}">
+                  <span>${escapeHtml(r.itemName)}</span>
+                  <span class="item-unit-tag">${escapeHtml(r.unit || "")}</span>
+                </div>
+              `
+              )
+              .join("")
+          : `<div class="custom-dropdown-empty">No matching item</div>`;
+        positionDropdown(menuEl, inputEl);
+      } else if (type === "category") {
+        activeCatRowId = rowId;
+        activeCatInput = inputEl;
+        const matches = allUniqueCategories.filter((c) => !q || c.toLowerCase().includes(q)).slice(0, 50);
+        if (!matches.length) return;
+        menuEl.innerHTML = matches
+          .map((c) => `<div class="custom-dropdown-item" data-val="${escapeHtml(c)}"><span>${escapeHtml(c)}</span></div>`)
+          .join("");
+        positionDropdown(menuEl, inputEl);
+      } else if (type === "group") {
+        activeGrpRowId = rowId;
+        activeGrpInput = inputEl;
+        const selectedSet = new Set((state ? state.groupChips : []).map((g) => normalizeKey(g)));
+        const matches = allUniqueGroups
+          .filter((g) => !selectedSet.has(normalizeKey(g)) && (!q || g.toLowerCase().includes(q)))
+          .slice(0, 50);
+        if (!matches.length) return;
+        menuEl.innerHTML = matches
+          .map((g) => `<div class="custom-dropdown-item" data-val="${escapeHtml(g)}"><span>${escapeHtml(g)}</span></div>`)
+          .join("");
+        positionDropdown(menuEl, inputEl.closest(".chip-input-box") || inputEl);
+      } else if (type === "location") {
+        activeLocRowId = rowId;
+        activeLocInput = inputEl;
+        const selectedSet = new Set((state ? state.locChips : []).map((l) => normalizeKey(l)));
+        const matches = allUniqueLocations
+          .filter((l) => !selectedSet.has(normalizeKey(l)) && (!q || l.toLowerCase().includes(q)))
+          .slice(0, 50);
+        if (!matches.length) return;
+        menuEl.innerHTML = matches
+          .map((l) => `<div class="custom-dropdown-item" data-val="${escapeHtml(l)}"><span>${escapeHtml(l)}</span></div>`)
+          .join("");
+        positionDropdown(menuEl, inputEl.closest(".chip-input-box") || inputEl);
+      }
+    }
+
     sharedItemDropdown.addEventListener("click", (e) => {
-      const option = e.target.closest(".custom-dropdown-item");
-      if (!option || !activeItemRowId) return;
-      applyItemToRow(activeItemRowId, option.dataset.item || "");
-      closeSharedItemDropdown();
+      const opt = e.target.closest(".custom-dropdown-item");
+      if (!opt || !activeItemRowId) return;
+      applyItemToRow(activeItemRowId, opt.dataset.val || "");
+      closeAllDropdowns();
+    });
+
+    sharedCategoryDropdown.addEventListener("click", (e) => {
+      const opt = e.target.closest(".custom-dropdown-item");
+      if (!opt || !activeCatRowId) return;
+      const state = formRowsState.get(activeCatRowId);
+      if (state) state.category = opt.dataset.val || "";
+      if (activeCatInput) activeCatInput.value = opt.dataset.val || "";
+      closeAllDropdowns();
+    });
+
+    sharedGroupDropdown.addEventListener("click", (e) => {
+      const opt = e.target.closest(".custom-dropdown-item");
+      if (!opt || !activeGrpRowId) return;
+      const rowId = activeGrpRowId;
+      const inp = activeGrpInput;
+      addChipsToField(rowId, "groupChips", opt.dataset.val || "");
+      if (inp) { inp.value = ""; inp.focus(); }
+      closeAllDropdowns();
     });
 
     sharedLocationDropdown.addEventListener("click", (e) => {
-      const option = e.target.closest(".custom-dropdown-item");
-      if (!option || !activeLocRowId) return;
+      const opt = e.target.closest(".custom-dropdown-item");
+      if (!opt || !activeLocRowId) return;
       const rowId = activeLocRowId;
-      const inputEl = activeLocInput;
-      addChipsToRow(rowId, option.dataset.loc || "");
-      if (inputEl) {
-        inputEl.value = "";
-        inputEl.focus();
-      }
-      closeSharedLocationDropdown();
+      const inp = activeLocInput;
+      addChipsToField(rowId, "locChips", opt.dataset.val || "");
+      if (inp) { inp.value = ""; inp.focus(); }
+      closeAllDropdowns();
     });
 
     document.addEventListener("click", (e) => {
-      if (
-        !sharedItemDropdown.contains(e.target) &&
-        !(activeItemInput && activeItemInput.contains(e.target))
-      ) {
-        closeSharedItemDropdown();
-      }
-      if (
-        !sharedLocationDropdown.contains(e.target) &&
-        !(activeLocInput && activeLocInput.contains(e.target))
-      ) {
-        closeSharedLocationDropdown();
+      const anchors = [activeItemInput, activeCatInput, activeGrpInput, activeLocInput].filter(Boolean);
+      const menus = [sharedItemDropdown, sharedCategoryDropdown, sharedGroupDropdown, sharedLocationDropdown];
+      if (!menus.some((m) => m.contains(e.target)) && !anchors.some((a) => a.contains(e.target))) {
+        closeAllDropdowns();
       }
     });
 
@@ -1352,6 +1461,8 @@
         alert("Unauthorized action. Please sign in again.");
         return;
       }
+      modalError.textContent = "";
+      modalError.classList.remove("open");
       locationFormTbody.innerHTML = "";
       formRowsState.clear();
       addLocationFormRow();
@@ -1360,8 +1471,9 @@
     }
 
     function closeLocationModal() {
-      closeSharedItemDropdown();
-      closeSharedLocationDropdown();
+      closeAllDropdowns();
+      modalError.textContent = "";
+      modalError.classList.remove("open");
       modal.classList.remove("open");
       modal.setAttribute("aria-hidden", "true");
       locationFormTbody.innerHTML = "";
@@ -1389,43 +1501,75 @@
         return;
       }
 
-      locationFormTbody.querySelectorAll("tr").forEach((tr) => {
-        const rowId = tr.dataset.rowId;
-        const chipInput = tr.querySelector(".chip-text-input");
-        const itemInput = tr.querySelector(".item-search-input");
-        const categoryInput = tr.querySelector(".category-input");
-        const groupInput = tr.querySelector(".group-input");
-        const state = formRowsState.get(rowId);
-        if (!state) return;
-
-        if (chipInput && chipInput.value.trim()) {
-          addChipsToRow(rowId, chipInput.value);
-          chipInput.value = "";
-        }
-        state.item = itemInput.value.trim();
-        state.category = categoryInput.value.trim();
-        state.group = groupInput.value.trim();
-      });
-
+      const errors = [];
       const multiPathUpdates = {};
       const now = new Date().toISOString();
 
-      for (const state of formRowsState.values()) {
-        if (!state.item) continue;
-        const norm = normalizeKey(state.item);
-        const match = masterRows.find((r) => r.normKey === norm);
-        const targetNode = (match && match.nodePath) || STOCK_SUMMARY_NODE;
-        const targetKey = (match && match.dbKey) || makeSafeKey(state.item, state.unit);
+      locationFormTbody.querySelectorAll("tr").forEach((tr, idx) => {
+        const rowId = tr.dataset.rowId;
+        const state = formRowsState.get(rowId);
+        if (!state) return;
+
+        const itemInput = tr.querySelector(".item-search-input");
+        const unitInput = tr.querySelector(".unit-input");
+        const catInput = tr.querySelector(".category-input");
+        const grpInput = tr.querySelector(".group-chip-input");
+        const locInput = tr.querySelector(".loc-chip-input");
+
+        if (grpInput && grpInput.value.trim()) {
+          addChipsToField(rowId, "groupChips", grpInput.value);
+          grpInput.value = "";
+        }
+        if (locInput && locInput.value.trim()) {
+          addChipsToField(rowId, "locChips", locInput.value);
+          locInput.value = "";
+        }
+
+        const rawItem = itemInput.value.trim();
+        const match = findExactItemMatch(rawItem);
+        const unitVal = String(match ? match.unit : unitInput.value || "").trim();
+        const catVal = catInput.value.trim();
+
+        let rowValid = true;
+        if (!rawItem || !match) {
+          setRowFieldError(tr, ".item-search-input", "Must match dropdown item");
+          errors.push(`Row ${idx + 1}: Item must exist in dropdown list.`);
+          rowValid = false;
+        } else {
+          setRowFieldError(tr, ".item-search-input", "");
+        }
+
+        if (!unitVal) {
+          setRowFieldError(tr, ".unit-input", "Unit cannot be blank");
+          errors.push(`Row ${idx + 1}: Unit is blank.`);
+          rowValid = false;
+        } else {
+          setRowFieldError(tr, ".unit-input", "");
+        }
+
+        if (!rowValid) return;
+
+        const targetNode = match.nodePath || STOCK_SUMMARY_NODE;
+        const targetKey = match.dbKey || makeSafeKey(match.itemName, unitVal);
         const basePath = `${targetNode}/${targetKey}`;
 
-        multiPathUpdates[`${basePath}/itemName`] = state.item;
-        if (state.unit) multiPathUpdates[`${basePath}/unit`] = state.unit;
-        multiPathUpdates[`${basePath}/category`] = state.category;
-        multiPathUpdates[`${basePath}/group`] = state.group;
-        multiPathUpdates[`${basePath}/location`] = state.chips.join(", ");
+        multiPathUpdates[`${basePath}/itemName`] = match.itemName;
+        multiPathUpdates[`${basePath}/unit`] = unitVal;
+        multiPathUpdates[`${basePath}/category`] = catVal;
+        multiPathUpdates[`${basePath}/group`] = state.groupChips.join(", ");
+        multiPathUpdates[`${basePath}/location`] = state.locChips.join(", ");
         multiPathUpdates[`${basePath}/updatedAt`] = now;
         multiPathUpdates[`${basePath}/updatedBy`] = currentUser.uid;
+      });
+
+      if (errors.length) {
+        modalError.textContent = errors.join(" ");
+        modalError.classList.add("open");
+        return;
       }
+
+      modalError.textContent = "";
+      modalError.classList.remove("open");
 
       if (!Object.keys(multiPathUpdates).length) return;
       await update(ref(currentDb), multiPathUpdates);
@@ -1531,7 +1675,6 @@
       );
     }
 
-    // AUTHORIZATION GUARD: Verify user & start database listeners
     requireAuth({
       onReady: (user, _auth, db, role) => {
         currentUser = user;
