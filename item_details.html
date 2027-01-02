@@ -58,12 +58,14 @@
     }
     .search-row {
       display: flex;
+      justify-content: flex-end;
       flex-wrap: wrap;
       gap: 6px;
       align-items: center;
     }
     .search-input {
-      flex: 1 1 260px;
+      width: 320px;
+      max-width: 100%;
       padding: 6px 9px;
       border: 1px solid #94a3b8;
       border-radius: 5px;
@@ -127,7 +129,7 @@
     table {
       width: 100%;
       border-collapse: collapse;
-      min-width: 820px;
+      min-width: 960px;
       font-size: 0.75rem;
       line-height: 1.25;
     }
@@ -184,7 +186,7 @@
           type="text"
           id="itemSearchInput"
           class="search-input"
-          placeholder="Type an item to filter (e.g. Air Filter A-1317)..."
+          placeholder="Search item here.."
           autocomplete="off"
         />
         <button type="button" id="clearItemBtn">Clear</button>
@@ -223,6 +225,8 @@
               <th class="center" style="width:56px;">Unit</th>
               <th class="num" style="width:72px;">Qty</th>
               <th class="num" style="width:82px;">Stock Qty</th>
+              <th>Physical Identity</th>
+              <th>Group / Equipment</th>
               <th>Remarks</th>
             </tr>
             <tr class="filter-row">
@@ -235,18 +239,20 @@
               <th><input type="text" class="col-filter" id="recvFilterUnit" placeholder="Unit..." /></th>
               <th></th>
               <th></th>
+              <th><input type="text" class="col-filter" id="recvFilterPhysical" placeholder="Physical..." /></th>
+              <th><input type="text" class="col-filter" id="recvFilterGroup" placeholder="Group/Eq..." /></th>
               <th><input type="text" class="col-filter" id="recvFilterRemarks" placeholder="Remarks..." /></th>
             </tr>
           </thead>
           <tbody id="recvTbody">
-            <tr><td colspan="10" class="empty-msg">Loading receiving records...</td></tr>
+            <tr><td colspan="12" class="empty-msg">Loading receiving records...</td></tr>
           </tbody>
           <tfoot>
             <tr>
               <td colspan="7" class="num">Total Receive Qty</td>
               <td class="num" id="recvTotalFooter">0</td>
               <td class="num" id="recvStockFooter">0</td>
-              <td id="recvCountFooter">0 rows</td>
+              <td colspan="3" id="recvCountFooter">0 rows</td>
             </tr>
           </tfoot>
         </table>
@@ -336,6 +342,8 @@
     const recvFilterSource = document.getElementById("recvFilterSource");
     const recvFilterItem = document.getElementById("recvFilterItem");
     const recvFilterUnit = document.getElementById("recvFilterUnit");
+    const recvFilterPhysical = document.getElementById("recvFilterPhysical");
+    const recvFilterGroup = document.getElementById("recvFilterGroup");
     const recvFilterRemarks = document.getElementById("recvFilterRemarks");
 
     const consFilterDate = document.getElementById("consFilterDate");
@@ -433,6 +441,8 @@
             item,
             unit: rec[`unit_${i}`] ?? "",
             qty: toNum(rec[`quantity_${i}`]),
+            physicalIdentity: rec[`physicalIdentity_${i}`] ?? rec.physicalIdentity ?? "",
+            groupEquipment: rec[`groupEquipment_${i}`] ?? rec[`equipment_${i}`] ?? rec.groupEquipment ?? "",
             remarks: rec[`remarks_${i}`] ?? ""
           });
         });
@@ -455,6 +465,8 @@
             item,
             unit: rec[`unit_${i}`] ?? "",
             qty: toNum(rec[`quantity_${i}`]),
+            physicalIdentity: rec[`physicalIdentity_${i}`] ?? rec.physicalIdentity ?? "",
+            groupEquipment: rec[`groupEquipment_${i}`] ?? rec[`equipment_${i}`] ?? rec.groupEquipment ?? "",
             remarks: rec[`itemRemarks_${i}`] ?? headerRemarks
           });
         });
@@ -479,6 +491,8 @@
               item,
               unit: rec[`unit_${i}`] ?? "",
               qty: toNum(rec[`quantity_${i}`]),
+              physicalIdentity: rec[`physical_identity_${i}`] ?? rec[`physicalIdentity_${i}`] ?? rec.physical_identity ?? "",
+              groupEquipment: rec[`group_equipment_${i}`] ?? rec[`equipment_${i}`] ?? rec.group_equipment ?? "",
               remarks: rec[`remarks_${i}`] ?? headerRemarks
             });
           });
@@ -491,6 +505,8 @@
             item: rec.item_name,
             unit: rec.unit ?? "",
             qty: toNum(rec.quantity),
+            physicalIdentity: rec.physical_identity ?? rec.physicalIdentity ?? "",
+            groupEquipment: rec.group_equipment ?? rec.equipment ?? "",
             remarks: headerRemarks
           });
         }
@@ -589,7 +605,6 @@
     }
 
     function renderAllTables() {
-      // Receiving running stock (cumulative +)
       let recvRunning = 0;
       const recvWithStock = recvRows.map((r) => {
         recvRunning += r.qty;
@@ -600,7 +615,7 @@
       recvPage = recvSlice.page;
 
       if (!recvSlice.pageRows.length) {
-        recvTbody.innerHTML = `<tr><td colspan="10" class="empty-msg">No receiving records found.</td></tr>`;
+        recvTbody.innerHTML = `<tr><td colspan="12" class="empty-msg">No receiving records found.</td></tr>`;
       } else {
         recvTbody.innerHTML = recvSlice.pageRows
           .map((r, i) => `
@@ -614,6 +629,8 @@
               <td class="center">${esc(r.unit || "-")}</td>
               <td class="num">${fmtQty(r.qty)}</td>
               <td class="num">${fmtQty(r.stockQty)}</td>
+              <td>${esc(r.physicalIdentity || "-")}</td>
+              <td>${esc(r.groupEquipment || "-")}</td>
               <td>${esc(r.remarks || "-")}</td>
             </tr>
           `)
@@ -632,7 +649,6 @@
       recvPrevBtn.disabled = recvPage <= 1 || recvPageSize.value === "all";
       recvNextBtn.disabled = recvPage >= recvSlice.totalPages || recvPageSize.value === "all";
 
-      // Consumption running stock (cumulative - from total receive)
       let consRunning = recvSum;
       const consWithStock = consRows.map((r) => {
         consRunning -= r.qty;
@@ -684,6 +700,8 @@
       const fRecvSource = normText(recvFilterSource.value);
       const fRecvItem = normText(recvFilterItem.value);
       const fRecvUnit = normText(recvFilterUnit.value);
+      const fRecvPhysical = normText(recvFilterPhysical.value);
+      const fRecvGroup = normText(recvFilterGroup.value);
       const fRecvRemarks = normText(recvFilterRemarks.value);
 
       recvRows = allRecvRows.filter((r) =>
@@ -694,6 +712,8 @@
         (!fRecvSource || normText(r.source).includes(fRecvSource)) &&
         (!fRecvItem || normText(r.item).includes(fRecvItem)) &&
         (!fRecvUnit || normText(r.unit).includes(fRecvUnit)) &&
+        (!fRecvPhysical || normText(r.physicalIdentity).includes(fRecvPhysical)) &&
+        (!fRecvGroup || normText(r.groupEquipment).includes(fRecvGroup)) &&
         (!fRecvRemarks || normText(r.remarks).includes(fRecvRemarks))
       );
 
@@ -726,7 +746,7 @@
     [
       itemSearchInput,
       recvFilterId, recvFilterDate, recvFilterRef, recvFilterSource,
-      recvFilterItem, recvFilterUnit, recvFilterRemarks,
+      recvFilterItem, recvFilterUnit, recvFilterPhysical, recvFilterGroup, recvFilterRemarks,
       consFilterDate, consFilterRef, consFilterIndent, consFilterLoc,
       consFilterHr, consFilterItem, consFilterUnit
     ].forEach((el) => {
@@ -738,7 +758,7 @@
       itemSearchInput.value = "";
       [
         recvFilterId, recvFilterDate, recvFilterRef, recvFilterSource,
-        recvFilterItem, recvFilterUnit, recvFilterRemarks,
+        recvFilterItem, recvFilterUnit, recvFilterPhysical, recvFilterGroup, recvFilterRemarks,
         consFilterDate, consFilterRef, consFilterIndent, consFilterLoc,
         consFilterHr, consFilterItem, consFilterUnit
       ].forEach((el) => { el.value = ""; });
@@ -767,7 +787,7 @@
           await loadAllNodes();
         } catch (err) {
           console.error(err);
-          recvTbody.innerHTML = `<tr><td colspan="10" class="empty-msg">Failed to load data: ${esc(err.message)}</td></tr>`;
+          recvTbody.innerHTML = `<tr><td colspan="12" class="empty-msg">Failed to load data: ${esc(err.message)}</td></tr>`;
           consTbody.innerHTML = `<tr><td colspan="10" class="empty-msg">Failed to load data: ${esc(err.message)}</td></tr>`;
         }
       }
