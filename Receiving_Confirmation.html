@@ -7,79 +7,79 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
 </head>
-<body class="bg-slate-100 text-slate-800 min-h-screen font-sans">
+<body class="bg-slate-100 text-slate-800 min-h-screen font-sans text-xs">
 
-  <div class="max-w-full mx-auto p-4">
+  <div class="max-w-full mx-auto p-2.5">
     <!-- Minimal Header -->
-    <div class="bg-white rounded-xl shadow-sm border border-slate-200 px-4 py-3 mb-3 flex items-center justify-between">
-      <h1 class="text-xl font-bold text-slate-900">Receiving Confirmation</h1>
-      <div class="flex items-center gap-2">
-        <button id="btnReset" class="text-xs font-medium px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition">
-          <i class="fa-solid fa-rotate-left mr-1"></i> Reset
+    <div class="bg-white rounded-lg shadow-sm border border-slate-200 px-3 py-2 mb-2 flex items-center justify-between">
+      <h1 class="text-base font-bold text-slate-900">Receiving Confirmation</h1>
+      <div class="flex items-center gap-1.5">
+        <button id="btnReset" class="text-[11px] font-medium px-2.5 py-1 rounded border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition">
+          <i class="fa-solid fa-rotate-left mr-1"></i>Reset
         </button>
-        <button id="btnReload" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white transition">
-          <i class="fa-solid fa-arrows-rotate mr-1"></i> Reload
+        <button id="btnReload" class="text-[11px] font-medium px-2.5 py-1 rounded bg-blue-600 hover:bg-blue-700 text-white transition">
+          <i class="fa-solid fa-arrows-rotate mr-1"></i>Reload
         </button>
-        <button id="btnLogout" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white transition">
-          <i class="fa-solid fa-right-from-bracket mr-1"></i> Logout
+        <button id="btnLogout" class="text-[11px] font-medium px-2.5 py-1 rounded bg-red-600 hover:bg-red-700 text-white transition">
+          <i class="fa-solid fa-right-from-bracket mr-1"></i>Logout
         </button>
       </div>
     </div>
 
     <!-- Table Container -->
-    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+    <div class="bg-white rounded-lg shadow-sm border border-slate-200 overflow-visible">
       <div class="overflow-x-auto">
-        <table class="w-full text-sm text-left border-collapse">
-          <thead class="bg-slate-800 text-white text-xs uppercase tracking-wider">
+        <table class="w-full text-[11px] text-left border-collapse leading-tight">
+          <thead class="bg-slate-800 text-white text-[10px] uppercase tracking-wide">
             <!-- 1st Row: Column Headers -->
             <tr>
-              <th class="px-3 py-3 text-center w-12 border-r border-slate-700">SL</th>
-              <th class="px-3 py-3 border-r border-slate-700 min-w-[125px]">Receiving date</th>
-              <th class="px-3 py-3 border-r border-slate-700 min-w-[130px]">Ref (TRN/ MRR)</th>
-              <th class="px-3 py-3 text-center border-r border-slate-700 w-28">Status</th>
-              <th class="px-3 py-3 border-r border-slate-700 min-w-[170px]">Supplier</th>
-              <th class="px-3 py-3 border-r border-slate-700 min-w-[200px]">Item</th>
-              <th class="px-3 py-3 text-center border-r border-slate-700 w-20">Unit</th>
-              <th class="px-3 py-3 text-right border-r border-slate-700 w-20">Qty</th>
-              <th class="px-3 py-3 text-right border-r border-slate-700 w-24">Stock Qty</th>
-              <th class="px-3 py-3 border-r border-slate-700 min-w-[240px]">Located</th>
-              <th class="px-3 py-3 text-center w-28">Action</th>
+              <th class="px-1.5 py-2 text-center w-8 border-r border-slate-700">SL</th>
+              <th class="px-2 py-2 border-r border-slate-700 whitespace-nowrap">Date</th>
+              <th class="px-2 py-2 border-r border-slate-700 whitespace-nowrap">Ref (TRN/MRR)</th>
+              <th class="px-1.5 py-2 text-center border-r border-slate-700 whitespace-nowrap">Status</th>
+              <th class="px-2 py-2 border-r border-slate-700">Supplier</th>
+              <th class="px-2 py-2 border-r border-slate-700">Item</th>
+              <th class="px-1.5 py-2 text-center border-r border-slate-700 w-12">Unit</th>
+              <th class="px-1.5 py-2 text-right border-r border-slate-700 w-12">Qty</th>
+              <th class="px-1.5 py-2 text-right border-r border-slate-700 w-14 whitespace-nowrap">Stock</th>
+              <th class="px-2 py-2 border-r border-slate-700 min-w-[175px]">Located</th>
+              <th class="px-1.5 py-2 text-center w-16">Action</th>
             </tr>
 
             <!-- 2nd Row: Search Inputs -->
             <tr class="bg-slate-100 text-slate-800 normal-case tracking-normal border-b border-slate-300">
-              <th class="px-2 py-2 border-r border-slate-200 text-center text-slate-400">
-                <i class="fa-solid fa-filter text-xs"></i>
+              <th class="px-1 py-1.5 border-r border-slate-200 text-center text-slate-400">
+                <i class="fa-solid fa-filter text-[10px]"></i>
               </th>
-              <th class="px-2 py-2 border-r border-slate-200">
-                <input id="searchDate" type="text" placeholder="Date..." class="w-full px-2 py-1.5 text-xs bg-white border border-slate-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <th class="px-1 py-1.5 border-r border-slate-200">
+                <input id="searchDate" type="text" placeholder="Date..." class="w-full px-1.5 py-1 text-[10px] bg-white border border-slate-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500" />
               </th>
-              <th class="px-2 py-2 border-r border-slate-200">
-                <input id="searchRef" type="text" placeholder="Ref..." class="w-full px-2 py-1.5 text-xs bg-white border border-slate-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <th class="px-1 py-1.5 border-r border-slate-200">
+                <input id="searchRef" type="text" placeholder="Ref..." class="w-full px-1.5 py-1 text-[10px] bg-white border border-slate-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500" />
               </th>
-              <th class="px-2 py-2 border-r border-slate-200">
-                <input id="searchStatus" type="text" placeholder="Status..." class="w-full px-2 py-1.5 text-xs bg-white border border-slate-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <th class="px-1 py-1.5 border-r border-slate-200">
+                <input id="searchStatus" type="text" placeholder="Status..." class="w-full px-1.5 py-1 text-[10px] bg-white border border-slate-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500" />
               </th>
-              <th class="px-2 py-2 border-r border-slate-200">
-                <input id="searchSupplier" type="text" placeholder="Supplier..." class="w-full px-2 py-1.5 text-xs bg-white border border-slate-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <th class="px-1 py-1.5 border-r border-slate-200">
+                <input id="searchSupplier" type="text" placeholder="Supplier..." class="w-full px-1.5 py-1 text-[10px] bg-white border border-slate-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500" />
               </th>
-              <th class="px-2 py-2 border-r border-slate-200">
-                <input id="searchItem" type="text" placeholder="Item..." class="w-full px-2 py-1.5 text-xs bg-white border border-slate-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              <th class="px-1 py-1.5 border-r border-slate-200">
+                <input id="searchItem" type="text" placeholder="Item..." class="w-full px-1.5 py-1 text-[10px] bg-white border border-slate-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500" />
               </th>
-              <th colspan="5" class="px-2 py-2"></th>
+              <th colspan="5" class="px-1 py-1.5"></th>
             </tr>
           </thead>
 
           <tbody id="tableBody" class="divide-y divide-slate-200">
             <tr>
-              <td colspan="11" class="px-4 py-8 text-center text-slate-400">Checking authorization...</td>
+              <td colspan="11" class="px-3 py-6 text-center text-slate-400">Checking authorization...</td>
             </tr>
           </tbody>
         </table>
       </div>
 
       <!-- Pagination Bar -->
-      <div id="paginationBar" class="px-4 py-3 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-600">
+      <div id="paginationBar" class="px-3 py-2 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-slate-600 rounded-b-lg">
         <div id="pageInfo">Showing 0–0 of 0</div>
         <div id="pageButtons" class="flex items-center gap-1"></div>
       </div>
@@ -87,7 +87,7 @@
   </div>
 
   <!-- Toast -->
-  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-lg shadow-lg text-sm font-medium text-white"></div>
+  <div id="toast" class="fixed bottom-4 right-4 z-50 hidden px-3 py-2 rounded-md shadow-lg text-[11px] font-medium text-white"></div>
 
   <script type="module">
     import { requireAuth, logoutUser } from "./auth.js";
@@ -101,6 +101,7 @@
     let filteredRows = [];
     let currentPage = 1;
     let stockSummaryMap = {}; // { normalizedItemName: { key, location, stock } }
+    let allLocations = [];    // Unique location list from stock_summary for dropdown
     let toastTimer = null;
 
     // Bind Header & Filter Events
@@ -115,6 +116,13 @@
       });
     });
 
+    // Close open location dropdowns when clicking outside
+    document.addEventListener("click", (e) => {
+      if (!e.target.closest(".loc-dropdown-wrapper")) {
+        document.querySelectorAll(".loc-dropdown-menu").forEach((el) => el.classList.add("hidden"));
+      }
+    });
+
     function normalizeKey(str) {
       return String(str || "").trim().toLowerCase();
     }
@@ -126,19 +134,39 @@
 
     function buildStockSummaryMap(obj) {
       const map = {};
-      if (!obj) return map;
+      const locSet = new Map(); // lowercase -> original casing
+      if (!obj) return { map, locations: [] };
+
       Object.entries(obj).forEach(([key, val]) => {
         const name = normalizeKey(val.itemName || val.name || key);
         if (!name) return;
         const stockNum = Number(val.stock || 0);
+        const rawLoc = val.location || "";
+
+        parseChips(rawLoc).forEach((loc) => {
+          const lKey = loc.toLowerCase();
+          if (!locSet.has(lKey)) locSet.set(lKey, loc);
+        });
+
         if (!map[name]) {
-          map[name] = { key, location: val.location || "", stock: isNaN(stockNum) ? 0 : stockNum };
+          map[name] = { key, location: rawLoc, stock: isNaN(stockNum) ? 0 : stockNum };
         } else {
           map[name].stock += isNaN(stockNum) ? 0 : stockNum;
-          if (!map[name].location && val.location) map[name].location = val.location;
+          if (!map[name].location && rawLoc) map[name].location = rawLoc;
         }
       });
-      return map;
+
+      const locations = Array.from(locSet.values()).sort((a, b) => a.localeCompare(b));
+      return { map, locations };
+    }
+
+    function addLocationToMaster(loc) {
+      const clean = String(loc || "").trim();
+      if (!clean) return;
+      if (!allLocations.some((l) => l.toLowerCase() === clean.toLowerCase())) {
+        allLocations.push(clean);
+        allLocations.sort((a, b) => a.localeCompare(b));
+      }
     }
 
     function getStockQty(itemName) {
@@ -253,7 +281,7 @@
     async function loadData() {
       if (!db) return;
       const tbody = document.getElementById("tableBody");
-      tbody.innerHTML = `<tr><td colspan="11" class="px-4 py-8 text-center text-slate-400">Loading data...</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="11" class="px-3 py-6 text-center text-slate-400">Loading data...</td></tr>`;
 
       try {
         const [pSnap, tSnap, sSnap] = await Promise.all([
@@ -266,7 +294,10 @@
         const transferData = tSnap.exists() ? tSnap.val() : {};
         const summaryData = sSnap.exists() ? sSnap.val() : {};
 
-        stockSummaryMap = buildStockSummaryMap(summaryData);
+        const summaryRes = buildStockSummaryMap(summaryData);
+        stockSummaryMap = summaryRes.map;
+        allLocations = summaryRes.locations;
+
         allRows = [
           ...parseMaterialPurchase(purchaseData),
           ...parseTransferReceive(transferData)
@@ -276,7 +307,7 @@
         applyFilters();
       } catch (err) {
         console.error("Firebase read error:", err);
-        tbody.innerHTML = `<tr><td colspan="11" class="px-4 py-8 text-center text-red-500">Error loading data: ${escapeHtml(err.message)}</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="11" class="px-3 py-6 text-center text-red-500">Error loading data: ${escapeHtml(err.message)}</td></tr>`;
         showToast(`Read error: ${err.message}`, "error");
       }
     }
@@ -313,12 +344,68 @@
 
     function renderChipsHtml(row) {
       return row.chips.map((chip, cIdx) => `
-        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-blue-100 text-blue-800 border border-blue-200">
+        <span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 border border-blue-200 text-[10px] font-medium">
           ${escapeHtml(chip)}
-          <button type="button" onclick="window.removeChip('${row.id}', ${cIdx})" class="text-blue-500 hover:text-red-600 font-bold leading-none">&times;</button>
+          <button type="button" onclick="window.removeChip('${row.id}', ${cIdx}); event.stopPropagation();" class="text-blue-500 hover:text-red-600 font-bold leading-none ml-0.5">&times;</button>
         </span>
       `).join("");
     }
+
+    // Custom Searchable Dropdown for Locations from stock_summary
+    window.openLocDropdown = function(rowId) {
+      document.querySelectorAll(".loc-dropdown-menu").forEach((el) => {
+        if (el.id !== `loc-menu-${rowId}`) el.classList.add("hidden");
+      });
+      const input = document.getElementById(`chip-input-${rowId}`);
+      window.renderLocDropdown(rowId, input ? input.value : "");
+    };
+
+    window.renderLocDropdown = function(rowId, query) {
+      const menu = document.getElementById(`loc-menu-${rowId}`);
+      const row = allRows.find((r) => r.id === rowId);
+      if (!menu || !row) return;
+
+      const q = String(query || "").trim().toLowerCase();
+      const matches = allLocations.filter((loc) =>
+        (!q || loc.toLowerCase().includes(q)) &&
+        !row.chips.some((c) => c.toLowerCase() === loc.toLowerCase())
+      );
+
+      let html = matches.map((loc) => `
+        <div
+          onmousedown="window.selectLocOption('${rowId}', '${escapeAttr(loc)}'); event.preventDefault();"
+          class="px-2 py-1 text-[11px] hover:bg-blue-50 hover:text-blue-700 cursor-pointer border-b border-slate-100 last:border-b-0">
+          ${escapeHtml(loc)}
+        </div>
+      `).join("");
+
+      if (q && !allLocations.some((l) => l.toLowerCase() === q) && !row.chips.some((c) => c.toLowerCase() === q)) {
+        html += `
+          <div
+            onmousedown="window.selectLocOption('${rowId}', '${escapeAttr(query.trim())}'); event.preventDefault();"
+            class="px-2 py-1 text-[11px] bg-emerald-50 text-emerald-700 hover:bg-emerald-100 cursor-pointer font-medium">
+            + Add "${escapeHtml(query.trim())}"
+          </div>
+        `;
+      }
+
+      if (!html) {
+        html = `<div class="px-2 py-1.5 text-[10px] text-slate-400">No matching locations</div>`;
+      }
+
+      menu.innerHTML = html;
+      menu.classList.remove("hidden");
+    };
+
+    window.selectLocOption = function(rowId, loc) {
+      window.addChip(rowId, loc);
+      const input = document.getElementById(`chip-input-${rowId}`);
+      if (input) {
+        input.value = "";
+        input.focus();
+      }
+      window.renderLocDropdown(rowId, "");
+    };
 
     window.addChip = function(rowId, rawValue) {
       const row = allRows.find((r) => r.id === rowId);
@@ -327,6 +414,7 @@
         if (!row.chips.some((c) => c.toLowerCase() === val.toLowerCase())) {
           row.chips.push(val);
         }
+        addLocationToMaster(val);
       });
       const wrap = document.getElementById(`chips-${rowId}`);
       if (wrap) wrap.innerHTML = renderChipsHtml(row);
@@ -347,7 +435,11 @@
         if (input.value.trim()) {
           window.addChip(rowId, input.value);
           input.value = "";
+          window.renderLocDropdown(rowId, "");
         }
+      } else if (event.key === "Escape") {
+        const menu = document.getElementById(`loc-menu-${rowId}`);
+        if (menu) menu.classList.add("hidden");
       } else if (event.key === "Backspace" && !input.value) {
         const row = allRows.find((r) => r.id === rowId);
         if (row && row.chips.length > 0) window.removeChip(rowId, row.chips.length - 1);
@@ -357,7 +449,7 @@
     function renderTable() {
       const tbody = document.getElementById("tableBody");
       if (!filteredRows.length) {
-        tbody.innerHTML = `<tr><td colspan="11" class="px-4 py-8 text-center text-slate-400">No pending blank-location records found.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="11" class="px-3 py-6 text-center text-slate-400">No pending blank-location records found.</td></tr>`;
         return;
       }
 
@@ -366,41 +458,49 @@
 
       tbody.innerHTML = pageRows.map((row, idx) => `
         <tr class="hover:bg-slate-50 transition">
-          <td class="px-3 py-2.5 text-center text-slate-500 font-medium border-r border-slate-100">${startIdx + idx + 1}</td>
-          <td class="px-3 py-2.5 whitespace-nowrap border-r border-slate-100">${escapeHtml(row.date)}</td>
-          <td class="px-3 py-2.5 whitespace-nowrap font-medium text-slate-900 border-r border-slate-100">${escapeHtml(row.ref)}</td>
-          <td class="px-3 py-2.5 text-center border-r border-slate-100">
-            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${row.status === "Purchase" ? "bg-blue-100 text-blue-700" : "bg-purple-100 text-purple-700"}">
+          <td class="px-1.5 py-1.5 text-center text-slate-500 border-r border-slate-100">${startIdx + idx + 1}</td>
+          <td class="px-2 py-1.5 whitespace-nowrap border-r border-slate-100">${escapeHtml(row.date)}</td>
+          <td class="px-2 py-1.5 whitespace-nowrap font-medium text-slate-900 border-r border-slate-100">${escapeHtml(row.ref)}</td>
+          <td class="px-1.5 py-1.5 text-center border-r border-slate-100">
+            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${row.status === "Purchase" ? "bg-blue-100 text-blue-700" : "bg-purple-100 text-purple-700"}">
               ${escapeHtml(row.status)}
             </span>
           </td>
-          <td class="px-3 py-2.5 border-r border-slate-100">${escapeHtml(row.supplier)}</td>
-          <td class="px-3 py-2.5 font-medium text-slate-800 border-r border-slate-100">${escapeHtml(row.item)}</td>
-          <td class="px-3 py-2.5 text-center border-r border-slate-100">${escapeHtml(row.unit)}</td>
-          <td class="px-3 py-2.5 text-right font-semibold border-r border-slate-100">${escapeHtml(String(row.qty))}</td>
-          <td class="px-3 py-2.5 text-right font-semibold text-slate-700 bg-slate-50/70 border-r border-slate-100">${escapeHtml(String(row.stockQty))}</td>
-          <td class="px-2 py-1.5 border-r border-slate-100">
-            <div
-              id="chip-box-${row.id}"
-              onclick="document.getElementById('chip-input-${row.id}').focus()"
-              class="flex flex-wrap items-center gap-1 min-h-[34px] px-2 py-1 bg-white border border-slate-300 rounded-md focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-blue-500 cursor-text">
-              <div id="chips-${row.id}" class="flex flex-wrap items-center gap-1">
-                ${renderChipsHtml(row)}
+          <td class="px-2 py-1.5 border-r border-slate-100">${escapeHtml(row.supplier)}</td>
+          <td class="px-2 py-1.5 font-medium text-slate-800 border-r border-slate-100">${escapeHtml(row.item)}</td>
+          <td class="px-1.5 py-1.5 text-center border-r border-slate-100">${escapeHtml(row.unit)}</td>
+          <td class="px-1.5 py-1.5 text-right font-semibold border-r border-slate-100">${escapeHtml(String(row.qty))}</td>
+          <td class="px-1.5 py-1.5 text-right font-semibold text-slate-700 bg-slate-50/70 border-r border-slate-100">${escapeHtml(String(row.stockQty))}</td>
+          <td class="px-1.5 py-1 border-r border-slate-100">
+            <div class="relative loc-dropdown-wrapper">
+              <div
+                id="chip-box-${row.id}"
+                onclick="document.getElementById('chip-input-${row.id}').focus(); window.openLocDropdown('${row.id}');"
+                class="flex flex-wrap items-center gap-1 min-h-[26px] px-1.5 py-0.5 bg-white border border-slate-300 rounded focus-within:ring-1 focus-within:ring-blue-500 focus-within:border-blue-500 cursor-text">
+                <div id="chips-${row.id}" class="flex flex-wrap items-center gap-0.5">
+                  ${renderChipsHtml(row)}
+                </div>
+                <input
+                  id="chip-input-${row.id}"
+                  type="text"
+                  placeholder="Select/type..."
+                  autocomplete="off"
+                  onfocus="window.openLocDropdown('${row.id}')"
+                  oninput="window.renderLocDropdown('${row.id}', this.value)"
+                  onkeydown="window.handleChipKeydown(event, '${row.id}')"
+                  class="flex-1 min-w-[65px] text-[10px] outline-none bg-transparent py-0.5"
+                />
               </div>
-              <input
-                id="chip-input-${row.id}"
-                type="text"
-                placeholder="Type & Enter..."
-                onkeydown="window.handleChipKeydown(event, '${row.id}')"
-                onblur="if(this.value.trim()){ window.addChip('${row.id}', this.value); this.value=''; }"
-                class="flex-1 min-w-[90px] text-xs outline-none bg-transparent py-0.5"
-              />
+              <div
+                id="loc-menu-${row.id}"
+                class="loc-dropdown-menu hidden absolute left-0 right-0 top-full mt-0.5 z-40 max-h-36 overflow-y-auto bg-white border border-slate-300 rounded shadow-lg">
+              </div>
             </div>
           </td>
-          <td class="px-3 py-2 text-center">
+          <td class="px-1.5 py-1 text-center">
             <button
               onclick="window.confirmRow('${row.id}')"
-              class="px-3 py-1.5 rounded-md text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition">
+              class="px-2 py-1 rounded text-[10px] font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition whitespace-nowrap">
               Confirm
             </button>
           </td>
@@ -415,7 +515,7 @@
       document.getElementById("pageInfo").textContent = `Showing ${start}–${end} of ${total} (50/page)`;
 
       const btns = [];
-      btns.push(`<button onclick="window.goToPage(${currentPage - 1})" ${currentPage === 1 ? "disabled" : ""} class="px-2.5 py-1 rounded border ${currentPage === 1 ? "bg-slate-100 text-slate-400 cursor-not-allowed" : "bg-white hover:bg-slate-100 text-slate-700"}">Prev</button>`);
+      btns.push(`<button onclick="window.goToPage(${currentPage - 1})" ${currentPage === 1 ? "disabled" : ""} class="px-2 py-0.5 rounded border ${currentPage === 1 ? "bg-slate-100 text-slate-400 cursor-not-allowed" : "bg-white hover:bg-slate-100 text-slate-700"}">Prev</button>`);
 
       const maxButtons = 5;
       let pStart = Math.max(1, currentPage - 2);
@@ -423,10 +523,10 @@
       if (pEnd - pStart < maxButtons - 1) pStart = Math.max(1, pEnd - maxButtons + 1);
 
       for (let p = pStart; p <= pEnd; p++) {
-        btns.push(`<button onclick="window.goToPage(${p})" class="px-2.5 py-1 rounded border font-medium ${p === currentPage ? "bg-blue-600 text-white border-blue-600" : "bg-white hover:bg-slate-100 text-slate-700"}">${p}</button>`);
+        btns.push(`<button onclick="window.goToPage(${p})" class="px-2 py-0.5 rounded border font-medium ${p === currentPage ? "bg-blue-600 text-white border-blue-600" : "bg-white hover:bg-slate-100 text-slate-700"}">${p}</button>`);
       }
 
-      btns.push(`<button onclick="window.goToPage(${currentPage + 1})" ${currentPage === totalPages ? "disabled" : ""} class="px-2.5 py-1 rounded border ${currentPage === totalPages ? "bg-slate-100 text-slate-400 cursor-not-allowed" : "bg-white hover:bg-slate-100 text-slate-700"}">Next</button>`);
+      btns.push(`<button onclick="window.goToPage(${currentPage + 1})" ${currentPage === totalPages ? "disabled" : ""} class="px-2 py-0.5 rounded border ${currentPage === totalPages ? "bg-slate-100 text-slate-400 cursor-not-allowed" : "bg-white hover:bg-slate-100 text-slate-700"}">Next</button>`);
       document.getElementById("pageButtons").innerHTML = btns.join("");
     }
 
@@ -454,11 +554,11 @@
 
       if (!location) {
         if (box) {
-          box.classList.add("border-red-500", "ring-2", "ring-red-200");
-          setTimeout(() => box.classList.remove("border-red-500", "ring-2", "ring-red-200"), 1800);
+          box.classList.add("border-red-500", "ring-1", "ring-red-300");
+          setTimeout(() => box.classList.remove("border-red-500", "ring-1", "ring-red-300"), 1800);
         }
         if (input) input.focus();
-        showToast("Enter at least one location chip", "error");
+        showToast("Enter at least one location", "error");
         return;
       }
 
@@ -516,7 +616,7 @@
     function showToast(msg, type) {
       const toast = document.getElementById("toast");
       toast.textContent = msg;
-      toast.className = `fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-lg shadow-lg text-sm font-medium text-white ${
+      toast.className = `fixed bottom-4 right-4 z-50 px-3 py-2 rounded-md shadow-lg text-[11px] font-medium text-white ${
         type === "error" ? "bg-red-600" : "bg-emerald-600"
       }`;
       toast.classList.remove("hidden");
@@ -530,6 +630,10 @@
         .replace(/</g, "&lt;")
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;");
+    }
+
+    function escapeAttr(str) {
+      return String(str).replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/"/g, "&quot;");
     }
 
     // Start via auth.js
