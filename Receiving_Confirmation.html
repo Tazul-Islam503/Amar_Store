@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Receiving Confirmation</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen font-sans">
+
+  <div class="max-w-full mx-auto p-4">
+    <!-- Minimal Header -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 px-4 py-3 mb-3 flex items-center justify-between">
+      <h1 class="text-xl font-bold text-slate-900">Receiving Confirmation</h1>
+      <div class="flex items-center gap-2">
+        <button id="btnReset" class="text-xs font-medium px-3 py-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 transition">
+          <i class="fa-solid fa-rotate-left mr-1"></i> Reset
+        </button>
+        <button id="btnReload" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white transition">
+          <i class="fa-solid fa-arrows-rotate mr-1"></i> Reload
+        </button>
+        <button id="btnLogout" class="text-xs font-medium px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white transition">
+          <i class="fa-solid fa-right-from-bracket mr-1"></i> Logout
+        </button>
+      </div>
+    </div>
+
+    <!-- Table Container -->
+    <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left border-collapse">
+          <thead class="bg-slate-800 text-white text-xs uppercase tracking-wider">
+            <!-- 1st Row: Column Headers -->
+            <tr>
+              <th class="px-3 py-3 text-center w-12 border-r border-slate-700">SL</th>
+              <th class="px-3 py-3 border-r border-slate-700 min-w-[125px]">Receiving date</th>
+              <th class="px-3 py-3 border-r border-slate-700 min-w-[130px]">Ref (TRN/ MRR)</th>
+              <th class="px-3 py-3 text-center border-r border-slate-700 w-28">Status</th>
+              <th class="px-3 py-3 border-r border-slate-700 min-w-[170px]">Supplier</th>
+              <th class="px-3 py-3 border-r border-slate-700 min-w-[200px]">Item</th>
+              <th class="px-3 py-3 text-center border-r border-slate-700 w-20">Unit</th>
+              <th class="px-3 py-3 text-right border-r border-slate-700 w-20">Qty</th>
+              <th class="px-3 py-3 text-right border-r border-slate-700 w-24">Stock Qty</th>
+              <th class="px-3 py-3 border-r border-slate-700 min-w-[240px]">Located</th>
+              <th class="px-3 py-3 text-center w-28">Action</th>
+            </tr>
+
+            <!-- 2nd Row: Search Inputs -->
+            <tr class="bg-slate-100 text-slate-800 normal-case tracking-normal border-b border-slate-300">
+              <th class="px-2 py-2 border-r border-slate-200 text-center text-slate-400">
+                <i class="fa-solid fa-filter text-xs"></i>
+              </th>
+              <th class="px-2 py-2 border-r border-slate-200">
+                <input id="searchDate" type="text" placeholder="Date..." class="w-full px-2 py-1.5 text-xs bg-white border border-slate-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </th>
+              <th class="px-2 py-2 border-r border-slate-200">
+                <input id="searchRef" type="text" placeholder="Ref..." class="w-full px-2 py-1.5 text-xs bg-white border border-slate-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </th>
+              <th class="px-2 py-2 border-r border-slate-200">
+                <input id="searchStatus" type="text" placeholder="Status..." class="w-full px-2 py-1.5 text-xs bg-white border border-slate-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </th>
+              <th class="px-2 py-2 border-r border-slate-200">
+                <input id="searchSupplier" type="text" placeholder="Supplier..." class="w-full px-2 py-1.5 text-xs bg-white border border-slate-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </th>
+              <th class="px-2 py-2 border-r border-slate-200">
+                <input id="searchItem" type="text" placeholder="Item..." class="w-full px-2 py-1.5 text-xs bg-white border border-slate-300 rounded focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </th>
+              <th colspan="5" class="px-2 py-2"></th>
+            </tr>
+          </thead>
+
+          <tbody id="tableBody" class="divide-y divide-slate-200">
+            <tr>
+              <td colspan="11" class="px-4 py-8 text-center text-slate-400">Checking authorization...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Pagination Bar -->
+      <div id="paginationBar" class="px-4 py-3 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-600">
+        <div id="pageInfo">Showing 0–0 of 0</div>
+        <div id="pageButtons" class="flex items-center gap-1"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-lg shadow-lg text-sm font-medium text-white"></div>
+
+  <script type="module">
+    import { requireAuth, logoutUser } from "./auth.js";
+    import { ref, get, update } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
+
+    const ROWS_PER_PAGE = 50;
+
+    let currentUser = null;
+    let db = null;
+    let allRows = [];
+    let filteredRows = [];
+    let currentPage = 1;
+    let stockSummaryMap = {}; // { normalizedItemName: { key, location, stock } }
+    let toastTimer = null;
+
+    // Bind Header & Filter Events
+    document.getElementById("btnReset").addEventListener("click", resetFilters);
+    document.getElementById("btnReload").addEventListener("click", loadData);
+    document.getElementById("btnLogout").addEventListener("click", () => logoutUser());
+
+    ["searchDate", "searchRef", "searchStatus", "searchSupplier", "searchItem"].forEach((id) => {
+      document.getElementById(id).addEventListener("input", () => {
+        currentPage = 1;
+        applyFilters();
+      });
+    });
+
+    function normalizeKey(str) {
+      return String(str || "").trim().toLowerCase();
+    }
+
+    function parseChips(locationStr) {
+      if (!locationStr) return [];
+      return String(locationStr).split(",").map((s) => s.trim()).filter(Boolean);
+    }
+
+    function buildStockSummaryMap(obj) {
+      const map = {};
+      if (!obj) return map;
+      Object.entries(obj).forEach(([key, val]) => {
+        const name = normalizeKey(val.itemName || val.name || key);
+        if (!name) return;
+        const stockNum = Number(val.stock || 0);
+        if (!map[name]) {
+          map[name] = { key, location: val.location || "", stock: isNaN(stockNum) ? 0 : stockNum };
+        } else {
+          map[name].stock += isNaN(stockNum) ? 0 : stockNum;
+          if (!map[name].location && val.location) map[name].location = val.location;
+        }
+      });
+      return map;
+    }
+
+    function getStockQty(itemName) {
+      const info = stockSummaryMap[normalizeKey(itemName)];
+      return info ? info.stock : 0;
+    }
+
+    function parseMaterialPurchase(purchaseObj) {
+      const rows = [];
+      if (!purchaseObj) return rows;
+      Object.entries(purchaseObj).forEach(([nodeKey, rec]) => {
+        const refNo = rec.lmrNo || rec.firebaseId || nodeKey;
+        const date = rec.receivedDate || "";
+        const supplier = rec.supplierName || "";
+
+        Object.keys(rec).forEach((field) => {
+          const match = field.match(/^itemName_(\d+)$/);
+          if (match && rec[field]) {
+            const idx = match[1];
+            const ownLocation = String(rec[`location_${idx}`] || "").trim();
+            if (ownLocation !== "") return;
+
+            const item = rec[`itemName_${idx}`] || "";
+            const stockInfo = stockSummaryMap[normalizeKey(item)];
+            rows.push({
+              id: `purchase_${nodeKey}_${idx}`,
+              nodeName: "material_purchase",
+              nodeKey,
+              itemIdx: idx,
+              isSingleItem: false,
+              date,
+              ref: refNo,
+              status: "Purchase",
+              supplier,
+              item,
+              unit: rec[`unit_${idx}`] || "",
+              qty: rec[`quantity_${idx}`] ?? "",
+              stockQty: getStockQty(item),
+              chips: parseChips(stockInfo ? stockInfo.location : "")
+            });
+          }
+        });
+      });
+      return rows;
+    }
+
+    function parseTransferReceive(transferObj) {
+      const rows = [];
+      if (!transferObj) return rows;
+      Object.entries(transferObj).forEach(([nodeKey, rec]) => {
+        const refNo = rec.trn_rece_no || rec.posting_id || nodeKey;
+        const date = rec.received_date || "";
+        const supplier = rec.project_name || "";
+
+        let hasNumbered = false;
+        Object.keys(rec).forEach((field) => {
+          const match = field.match(/^item_name_(\d+)$/);
+          if (match && rec[field]) {
+            hasNumbered = true;
+            const idx = match[1];
+            const ownLocation = String(rec[`location_${idx}`] || "").trim();
+            if (ownLocation !== "") return;
+
+            const item = rec[`item_name_${idx}`] || "";
+            const stockInfo = stockSummaryMap[normalizeKey(item)];
+            rows.push({
+              id: `transfer_${nodeKey}_${idx}`,
+              nodeName: "transfer_receive",
+              nodeKey,
+              itemIdx: idx,
+              isSingleItem: false,
+              date,
+              ref: refNo,
+              status: "Transfer",
+              supplier,
+              item,
+              unit: rec[`unit_${idx}`] || "",
+              qty: rec[`quantity_${idx}`] ?? "",
+              stockQty: getStockQty(item),
+              chips: parseChips(stockInfo ? stockInfo.location : "")
+            });
+          }
+        });
+
+        if (!hasNumbered && rec.item_name) {
+          const ownLocation = String(rec.location || "").trim();
+          if (ownLocation !== "") return;
+
+          const item = rec.item_name || "";
+          const stockInfo = stockSummaryMap[normalizeKey(item)];
+          rows.push({
+            id: `transfer_${nodeKey}_single`,
+            nodeName: "transfer_receive",
+            nodeKey,
+            itemIdx: null,
+            isSingleItem: true,
+            date,
+            ref: refNo,
+            status: "Transfer",
+            supplier,
+            item,
+            unit: rec.unit || "",
+            qty: rec.quantity ?? "",
+            stockQty: getStockQty(item),
+            chips: parseChips(stockInfo ? stockInfo.location : "")
+          });
+        }
+      });
+      return rows;
+    }
+
+    async function loadData() {
+      if (!db) return;
+      const tbody = document.getElementById("tableBody");
+      tbody.innerHTML = `<tr><td colspan="11" class="px-4 py-8 text-center text-slate-400">Loading data...</td></tr>`;
+
+      try {
+        const [pSnap, tSnap, sSnap] = await Promise.all([
+          get(ref(db, "material_purchase")),
+          get(ref(db, "transfer_receive")),
+          get(ref(db, "stock_summary"))
+        ]);
+
+        const purchaseData = pSnap.exists() ? pSnap.val() : {};
+        const transferData = tSnap.exists() ? tSnap.val() : {};
+        const summaryData = sSnap.exists() ? sSnap.val() : {};
+
+        stockSummaryMap = buildStockSummaryMap(summaryData);
+        allRows = [
+          ...parseMaterialPurchase(purchaseData),
+          ...parseTransferReceive(transferData)
+        ];
+        allRows.sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+        currentPage = 1;
+        applyFilters();
+      } catch (err) {
+        console.error("Firebase read error:", err);
+        tbody.innerHTML = `<tr><td colspan="11" class="px-4 py-8 text-center text-red-500">Error loading data: ${escapeHtml(err.message)}</td></tr>`;
+        showToast(`Read error: ${err.message}`, "error");
+      }
+    }
+
+    function applyFilters() {
+      const fDate = document.getElementById("searchDate").value.trim().toLowerCase();
+      const fRef = document.getElementById("searchRef").value.trim().toLowerCase();
+      const fStatus = document.getElementById("searchStatus").value.trim().toLowerCase();
+      const fSupplier = document.getElementById("searchSupplier").value.trim().toLowerCase();
+      const fItem = document.getElementById("searchItem").value.trim().toLowerCase();
+
+      filteredRows = allRows.filter((r) =>
+        (!fDate || String(r.date).toLowerCase().includes(fDate)) &&
+        (!fRef || String(r.ref).toLowerCase().includes(fRef)) &&
+        (!fStatus || String(r.status).toLowerCase().includes(fStatus)) &&
+        (!fSupplier || String(r.supplier).toLowerCase().includes(fSupplier)) &&
+        (!fItem || String(r.item).toLowerCase().includes(fItem))
+      );
+
+      const totalPages = Math.max(1, Math.ceil(filteredRows.length / ROWS_PER_PAGE));
+      if (currentPage > totalPages) currentPage = totalPages;
+
+      renderTable();
+      renderPagination(totalPages);
+    }
+
+    function resetFilters() {
+      ["searchDate", "searchRef", "searchStatus", "searchSupplier", "searchItem"].forEach((id) => {
+        document.getElementById(id).value = "";
+      });
+      currentPage = 1;
+      applyFilters();
+    }
+
+    function renderChipsHtml(row) {
+      return row.chips.map((chip, cIdx) => `
+        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-blue-100 text-blue-800 border border-blue-200">
+          ${escapeHtml(chip)}
+          <button type="button" onclick="window.removeChip('${row.id}', ${cIdx})" class="text-blue-500 hover:text-red-600 font-bold leading-none">&times;</button>
+        </span>
+      `).join("");
+    }
+
+    window.addChip = function(rowId, rawValue) {
+      const row = allRows.find((r) => r.id === rowId);
+      if (!row) return;
+      parseChips(rawValue).forEach((val) => {
+        if (!row.chips.some((c) => c.toLowerCase() === val.toLowerCase())) {
+          row.chips.push(val);
+        }
+      });
+      const wrap = document.getElementById(`chips-${rowId}`);
+      if (wrap) wrap.innerHTML = renderChipsHtml(row);
+    };
+
+    window.removeChip = function(rowId, chipIndex) {
+      const row = allRows.find((r) => r.id === rowId);
+      if (!row) return;
+      row.chips.splice(chipIndex, 1);
+      const wrap = document.getElementById(`chips-${rowId}`);
+      if (wrap) wrap.innerHTML = renderChipsHtml(row);
+    };
+
+    window.handleChipKeydown = function(event, rowId) {
+      const input = event.target;
+      if (event.key === "Enter" || event.key === ",") {
+        event.preventDefault();
+        if (input.value.trim()) {
+          window.addChip(rowId, input.value);
+          input.value = "";
+        }
+      } else if (event.key === "Backspace" && !input.value) {
+        const row = allRows.find((r) => r.id === rowId);
+        if (row && row.chips.length > 0) window.removeChip(rowId, row.chips.length - 1);
+      }
+    };
+
+    function renderTable() {
+      const tbody = document.getElementById("tableBody");
+      if (!filteredRows.length) {
+        tbody.innerHTML = `<tr><td colspan="11" class="px-4 py-8 text-center text-slate-400">No pending blank-location records found.</td></tr>`;
+        return;
+      }
+
+      const startIdx = (currentPage - 1) * ROWS_PER_PAGE;
+      const pageRows = filteredRows.slice(startIdx, startIdx + ROWS_PER_PAGE);
+
+      tbody.innerHTML = pageRows.map((row, idx) => `
+        <tr class="hover:bg-slate-50 transition">
+          <td class="px-3 py-2.5 text-center text-slate-500 font-medium border-r border-slate-100">${startIdx + idx + 1}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap border-r border-slate-100">${escapeHtml(row.date)}</td>
+          <td class="px-3 py-2.5 whitespace-nowrap font-medium text-slate-900 border-r border-slate-100">${escapeHtml(row.ref)}</td>
+          <td class="px-3 py-2.5 text-center border-r border-slate-100">
+            <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full ${row.status === "Purchase" ? "bg-blue-100 text-blue-700" : "bg-purple-100 text-purple-700"}">
+              ${escapeHtml(row.status)}
+            </span>
+          </td>
+          <td class="px-3 py-2.5 border-r border-slate-100">${escapeHtml(row.supplier)}</td>
+          <td class="px-3 py-2.5 font-medium text-slate-800 border-r border-slate-100">${escapeHtml(row.item)}</td>
+          <td class="px-3 py-2.5 text-center border-r border-slate-100">${escapeHtml(row.unit)}</td>
+          <td class="px-3 py-2.5 text-right font-semibold border-r border-slate-100">${escapeHtml(String(row.qty))}</td>
+          <td class="px-3 py-2.5 text-right font-semibold text-slate-700 bg-slate-50/70 border-r border-slate-100">${escapeHtml(String(row.stockQty))}</td>
+          <td class="px-2 py-1.5 border-r border-slate-100">
+            <div
+              id="chip-box-${row.id}"
+              onclick="document.getElementById('chip-input-${row.id}').focus()"
+              class="flex flex-wrap items-center gap-1 min-h-[34px] px-2 py-1 bg-white border border-slate-300 rounded-md focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-blue-500 cursor-text">
+              <div id="chips-${row.id}" class="flex flex-wrap items-center gap-1">
+                ${renderChipsHtml(row)}
+              </div>
+              <input
+                id="chip-input-${row.id}"
+                type="text"
+                placeholder="Type & Enter..."
+                onkeydown="window.handleChipKeydown(event, '${row.id}')"
+                onblur="if(this.value.trim()){ window.addChip('${row.id}', this.value); this.value=''; }"
+                class="flex-1 min-w-[90px] text-xs outline-none bg-transparent py-0.5"
+              />
+            </div>
+          </td>
+          <td class="px-3 py-2 text-center">
+            <button
+              onclick="window.confirmRow('${row.id}')"
+              class="px-3 py-1.5 rounded-md text-xs font-semibold bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition">
+              Confirm
+            </button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    function renderPagination(totalPages) {
+      const total = filteredRows.length;
+      const start = total === 0 ? 0 : (currentPage - 1) * ROWS_PER_PAGE + 1;
+      const end = Math.min(currentPage * ROWS_PER_PAGE, total);
+      document.getElementById("pageInfo").textContent = `Showing ${start}–${end} of ${total} (50/page)`;
+
+      const btns = [];
+      btns.push(`<button onclick="window.goToPage(${currentPage - 1})" ${currentPage === 1 ? "disabled" : ""} class="px-2.5 py-1 rounded border ${currentPage === 1 ? "bg-slate-100 text-slate-400 cursor-not-allowed" : "bg-white hover:bg-slate-100 text-slate-700"}">Prev</button>`);
+
+      const maxButtons = 5;
+      let pStart = Math.max(1, currentPage - 2);
+      let pEnd = Math.min(totalPages, pStart + maxButtons - 1);
+      if (pEnd - pStart < maxButtons - 1) pStart = Math.max(1, pEnd - maxButtons + 1);
+
+      for (let p = pStart; p <= pEnd; p++) {
+        btns.push(`<button onclick="window.goToPage(${p})" class="px-2.5 py-1 rounded border font-medium ${p === currentPage ? "bg-blue-600 text-white border-blue-600" : "bg-white hover:bg-slate-100 text-slate-700"}">${p}</button>`);
+      }
+
+      btns.push(`<button onclick="window.goToPage(${currentPage + 1})" ${currentPage === totalPages ? "disabled" : ""} class="px-2.5 py-1 rounded border ${currentPage === totalPages ? "bg-slate-100 text-slate-400 cursor-not-allowed" : "bg-white hover:bg-slate-100 text-slate-700"}">Next</button>`);
+      document.getElementById("pageButtons").innerHTML = btns.join("");
+    }
+
+    window.goToPage = function(page) {
+      const totalPages = Math.max(1, Math.ceil(filteredRows.length / ROWS_PER_PAGE));
+      if (page < 1 || page > totalPages) return;
+      currentPage = page;
+      renderTable();
+      renderPagination(totalPages);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    };
+
+    window.confirmRow = async function(id) {
+      const row = allRows.find((r) => r.id === id);
+      if (!row || !db) return;
+
+      const input = document.getElementById(`chip-input-${id}`);
+      if (input && input.value.trim()) {
+        window.addChip(id, input.value);
+        input.value = "";
+      }
+
+      const location = row.chips.join(", ").trim();
+      const box = document.getElementById(`chip-box-${id}`);
+
+      if (!location) {
+        if (box) {
+          box.classList.add("border-red-500", "ring-2", "ring-red-200");
+          setTimeout(() => box.classList.remove("border-red-500", "ring-2", "ring-red-200"), 1800);
+        }
+        if (input) input.focus();
+        showToast("Enter at least one location chip", "error");
+        return;
+      }
+
+      const nowIso = new Date().toISOString();
+      const uid = currentUser ? currentUser.uid : "";
+
+      try {
+        const updates = {};
+        const stockInfo = stockSummaryMap[normalizeKey(row.item)];
+        const summaryKey = stockInfo ? stockInfo.key : row.item.replace(/[.#$/\[\]]/g, "_");
+        updates[`stock_summary/${summaryKey}/location`] = location;
+        updates[`stock_summary/${summaryKey}/updatedAt`] = nowIso;
+        updates[`stock_summary/${summaryKey}/updatedBy`] = uid;
+        if (!stockInfo) {
+          updates[`stock_summary/${summaryKey}/itemName`] = row.item;
+          updates[`stock_summary/${summaryKey}/name`] = row.item;
+          updates[`stock_summary/${summaryKey}/unit`] = row.unit;
+        }
+
+        if (row.isSingleItem) {
+          updates[`${row.nodeName}/${row.nodeKey}/location`] = location;
+          updates[`${row.nodeName}/${row.nodeKey}/receive_confirmed`] = true;
+          updates[`${row.nodeName}/${row.nodeKey}/confirmed_at`] = nowIso;
+          updates[`${row.nodeName}/${row.nodeKey}/confirmed_by`] = uid;
+        } else {
+          updates[`${row.nodeName}/${row.nodeKey}/location_${row.itemIdx}`] = location;
+          updates[`${row.nodeName}/${row.nodeKey}/receive_confirmed_${row.itemIdx}`] = true;
+          updates[`${row.nodeName}/${row.nodeKey}/confirmed_at_${row.itemIdx}`] = nowIso;
+          updates[`${row.nodeName}/${row.nodeKey}/confirmed_by_${row.itemIdx}`] = uid;
+        }
+
+        await update(ref(db), updates);
+      } catch (err) {
+        console.error(err);
+        showToast(`Save failed: ${err.message || "Check Firebase Rules"}`, "error");
+        return;
+      }
+
+      const normName = normalizeKey(row.item);
+      if (stockSummaryMap[normName]) {
+        stockSummaryMap[normName].location = location;
+      } else {
+        stockSummaryMap[normName] = { key: row.item, location, stock: 0 };
+      }
+
+      allRows = allRows.filter((r) => r.id !== id);
+      allRows.forEach((r) => {
+        if (normalizeKey(r.item) === normName) r.chips = [...row.chips];
+      });
+
+      showToast(`Confirmed: ${row.item} → ${location}`, "success");
+      applyFilters();
+    };
+
+    function showToast(msg, type) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.className = `fixed bottom-5 right-5 z-50 px-4 py-2.5 rounded-lg shadow-lg text-sm font-medium text-white ${
+        type === "error" ? "bg-red-600" : "bg-emerald-600"
+      }`;
+      toast.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add("hidden"), 3000);
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // Start via auth.js
+    requireAuth({
+      onReady: (user, _auth, database) => {
+        currentUser = user;
+        db = database;
+        loadData();
+      }
+    });
+  </script>
+</body>
+</html>
