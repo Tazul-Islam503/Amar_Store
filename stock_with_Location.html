@@ -87,6 +87,14 @@
     .primary-btn:hover:not(:disabled) {
       background: #1d4ed8;
     }
+    .edit-mode-active {
+      background: #0f172a;
+      color: #ffffff;
+      border-color: #0f172a;
+    }
+    .edit-mode-active:hover:not(:disabled) {
+      background: #1e293b;
+    }
     .btn-logout {
       background: #dc2626;
       color: #ffffff;
@@ -138,7 +146,7 @@
     table {
       width: 100%;
       border-collapse: collapse;
-      min-width: 840px;
+      min-width: 780px;
     }
     th, td {
       border: 1px solid #e2e8f0;
@@ -338,9 +346,11 @@
     .custom-dropdown-item:last-child {
       border-bottom: none;
     }
-    .custom-dropdown-item:hover {
+    .custom-dropdown-item:hover,
+    .custom-dropdown-item.active {
       background: #eff6ff;
       color: #1d4ed8;
+      font-weight: 600;
     }
     .custom-dropdown-empty {
       padding: 6px 9px;
@@ -357,6 +367,7 @@
       <span class="count-pill neg-pill" id="neg-count">Negative: 0</span>
     </div>
     <div class="toolbar">
+      <button type="button" id="toggle-edit-mode-btn">Edit Mode</button>
       <button type="button" id="reset-filters-btn">Clear All Filters</button>
       <button type="button" class="btn-logout" id="logoutBtn">Logout</button>
       <span class="user-badge" id="userBadge">Checking auth...</span>
@@ -418,14 +429,14 @@
               </select>
             </div>
           </th>
-          <th style="width: 118px;">
+          <th id="action-th" style="width: 118px; display: none;">
             <div class="col-title">Action</div>
           </th>
         </tr>
       </thead>
       <tbody id="stock-tbody">
         <tr>
-          <td colspan="8" class="empty-row">Checking authentication...</td>
+          <td colspan="7" class="empty-row">Checking authentication...</td>
         </tr>
       </tbody>
     </table>
@@ -467,6 +478,8 @@
     const userBadge = document.getElementById("userBadge");
     const logoutBtn = document.getElementById("logoutBtn");
     const statusBanner = document.getElementById("status-banner");
+    const toggleEditModeBtn = document.getElementById("toggle-edit-mode-btn");
+    const actionTh = document.getElementById("action-th");
 
     let currentDb = null;
     let currentUser = null;
@@ -540,12 +553,38 @@
     let allUniqueCategories = [];
     let allUniqueGroups = [];
 
-    // Inline editing state keyed by rowId
+    // Master Edit Mode (default false = fresh table without Edit column)
+    let isEditMode = false;
     let editingRowId = null;
-    let editingDraft = null; // { rowId, normKey, category, groupChips, locChips, saving }
+    let editingDraft = null;
 
+    // Shared dropdown keyboard/selection state
     let activeDropdownType = null;
     let activeDropdownInput = null;
+    let activeDropdownMenu = null;
+    let activeDropdownMatches = [];
+    let activeDropdownIndex = -1;
+
+    function syncEditModeUi() {
+      actionTh.style.display = isEditMode ? "" : "none";
+      toggleEditModeBtn.textContent = isEditMode ? "Exit Edit Mode" : "Edit Mode";
+      toggleEditModeBtn.classList.toggle("edit-mode-active", isEditMode);
+    }
+
+    toggleEditModeBtn.addEventListener("click", () => {
+      if (!isEditMode && (!currentUser || !currentDb)) {
+        showStatus("Unauthorized action. Please sign in again.", "error");
+        return;
+      }
+      isEditMode = !isEditMode;
+      if (!isEditMode) {
+        editingRowId = null;
+        editingDraft = null;
+        closeAllDropdowns();
+      }
+      syncEditModeUi();
+      renderTable(false);
+    });
 
     function toNum(v) {
       if (v === null || v === undefined || v === "") return 0;
@@ -870,7 +909,6 @@
         pendingIssueLookup
       );
 
-      // Keep inline draft if the edited row still exists
       if (editingRowId && editingDraft) {
         const stillExists = masterRows.some((r) => r.rowId === editingRowId);
         if (!stillExists) {
@@ -947,6 +985,7 @@
       closeAllDropdowns();
       if (resetPage) currentPage = 1;
 
+      const colSpanCount = isEditMode ? 8 : 7;
       const filteredRows = getFilteredRows();
       updateSummaryCounts(filteredRows);
 
@@ -962,11 +1001,11 @@
       const pageRows = filteredRows.slice(startIdx, endIdx);
 
       if (!pageRows.length) {
-        tbody.innerHTML = `<tr><td colspan="8" class="empty-row">No matching stock records found.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="${colSpanCount}" class="empty-row">No matching stock records found.</td></tr>`;
       } else {
         tbody.innerHTML = pageRows
           .map((r, i) => {
-            const isEditing = editingRowId === r.rowId && editingDraft;
+            const isEditing = isEditMode && editingRowId === r.rowId && editingDraft;
             const unitInvalid = isEditing && !String(r.unit || "").trim();
 
             const categoryCellHtml = isEditing
@@ -997,14 +1036,19 @@
               ? `<div class="chips-cell">${r.locations.map((loc) => `<span class="loc-chip">${escapeHtml(loc)}</span>`).join("")}</div>`
               : `<span class="zero">—</span>`;
 
-            const actionCellHtml = isEditing
-              ? `
-                <div class="row-actions">
-                  <button type="button" class="primary-btn row-btn inline-update-btn" data-row-id="${escapeHtml(r.rowId)}" ${editingDraft.saving ? "disabled" : ""}>Update</button>
-                  <button type="button" class="row-btn inline-cancel-btn" ${editingDraft.saving ? "disabled" : ""}>✕</button>
-                </div>
-              `
-              : `<button type="button" class="row-btn inline-edit-btn" data-row-id="${escapeHtml(r.rowId)}">Edit</button>`;
+            let actionCellHtml = "";
+            if (isEditMode) {
+              actionCellHtml = isEditing
+                ? `
+                  <td>
+                    <div class="row-actions">
+                      <button type="button" class="primary-btn row-btn inline-update-btn" data-row-id="${escapeHtml(r.rowId)}" ${editingDraft.saving ? "disabled" : ""}>Update</button>
+                      <button type="button" class="row-btn inline-cancel-btn" ${editingDraft.saving ? "disabled" : ""}>✕</button>
+                    </div>
+                  </td>
+                `
+                : `<td><button type="button" class="row-btn inline-edit-btn" data-row-id="${escapeHtml(r.rowId)}">Edit</button></td>`;
+            }
 
             return `
               <tr data-row-id="${escapeHtml(r.rowId)}">
@@ -1015,13 +1059,13 @@
                 <td>${categoryCellHtml}</td>
                 <td class="item-col">${groupCellHtml}</td>
                 <td class="item-col">${locCellHtml}</td>
-                <td>${actionCellHtml}</td>
+                ${actionCellHtml}
               </tr>
             `;
           })
           .join("");
 
-        bindInlineRowEvents();
+        if (isEditMode) bindInlineRowEvents();
       }
 
       recordRange.textContent =
@@ -1071,10 +1115,12 @@
         editingDraft.category = catInput.value;
         openDropdown(sharedCategoryDropdown, "category", catInput);
       });
+      catInput.addEventListener("keydown", (e) => handleDropdownKeydown(e, "category", catInput));
 
       grpInput.addEventListener("focus", () => openDropdown(sharedGroupDropdown, "group", grpInput));
       grpInput.addEventListener("input", () => openDropdown(sharedGroupDropdown, "group", grpInput));
       grpInput.addEventListener("keydown", (e) => {
+        if (handleDropdownKeydown(e, "group", grpInput)) return;
         if (e.key === "Enter" || e.key === ",") {
           e.preventDefault();
           addDraftChips("groupChips", grpInput.value);
@@ -1089,6 +1135,7 @@
       locInput.addEventListener("focus", () => openDropdown(sharedLocationDropdown, "location", locInput));
       locInput.addEventListener("input", () => openDropdown(sharedLocationDropdown, "location", locInput));
       locInput.addEventListener("keydown", (e) => {
+        if (handleDropdownKeydown(e, "location", locInput)) return;
         if (e.key === "Enter" || e.key === ",") {
           e.preventDefault();
           addDraftChips("locChips", locInput.value);
@@ -1133,11 +1180,35 @@
     }
 
     function closeAllDropdowns() {
-      [sharedCategoryDropdown, sharedGroupDropdown, sharedLocationDropdown].forEach((el) =>
-        el.classList.remove("open")
-      );
+      [sharedCategoryDropdown, sharedGroupDropdown, sharedLocationDropdown].forEach((el) => {
+        el.classList.remove("open");
+        el.innerHTML = "";
+      });
       activeDropdownType = null;
       activeDropdownInput = null;
+      activeDropdownMenu = null;
+      activeDropdownMatches = [];
+      activeDropdownIndex = -1;
+    }
+
+    function renderDropdownItems() {
+      if (!activeDropdownMenu) return;
+      if (!activeDropdownMatches.length) {
+        activeDropdownMenu.innerHTML = `<div class="custom-dropdown-empty">No matching options</div>`;
+        return;
+      }
+      activeDropdownMenu.innerHTML = activeDropdownMatches
+        .map(
+          (val, idx) => `
+          <div class="custom-dropdown-item ${idx === activeDropdownIndex ? "active" : ""}" data-idx="${idx}">
+            <span>${escapeHtml(val)}</span>
+          </div>
+        `
+        )
+        .join("");
+
+      const activeEl = activeDropdownMenu.querySelector(".custom-dropdown-item.active");
+      if (activeEl) activeEl.scrollIntoView({ block: "nearest" });
     }
 
     function positionDropdown(menuEl, anchorEl) {
@@ -1149,62 +1220,120 @@
     }
 
     function openDropdown(menuEl, type, inputEl) {
-      closeAllDropdowns();
       if (!editingDraft) return;
-      activeDropdownType = type;
-      activeDropdownInput = inputEl;
-
       const q = String(inputEl.value || "").trim().toLowerCase();
 
+      let matches = [];
       if (type === "category") {
-        const matches = allUniqueCategories.filter((c) => !q || c.toLowerCase().includes(q)).slice(0, 50);
-        if (!matches.length) return;
-        menuEl.innerHTML = matches
-          .map((c) => `<div class="custom-dropdown-item" data-val="${escapeHtml(c)}"><span>${escapeHtml(c)}</span></div>`)
-          .join("");
-        positionDropdown(menuEl, inputEl);
+        matches = allUniqueCategories.filter((c) => !q || c.toLowerCase().includes(q)).slice(0, 50);
       } else if (type === "group") {
         const selectedSet = new Set(editingDraft.groupChips.map((g) => normalizeKey(g)));
-        const matches = allUniqueGroups
+        matches = allUniqueGroups
           .filter((g) => !selectedSet.has(normalizeKey(g)) && (!q || g.toLowerCase().includes(q)))
           .slice(0, 50);
-        if (!matches.length) return;
-        menuEl.innerHTML = matches
-          .map((g) => `<div class="custom-dropdown-item" data-val="${escapeHtml(g)}"><span>${escapeHtml(g)}</span></div>`)
-          .join("");
-        positionDropdown(menuEl, inputEl.closest(".chip-input-box") || inputEl);
       } else if (type === "location") {
         const selectedSet = new Set(editingDraft.locChips.map((l) => normalizeKey(l)));
-        const matches = allUniqueLocations
+        matches = allUniqueLocations
           .filter((l) => !selectedSet.has(normalizeKey(l)) && (!q || l.toLowerCase().includes(q)))
           .slice(0, 50);
-        if (!matches.length) return;
-        menuEl.innerHTML = matches
-          .map((l) => `<div class="custom-dropdown-item" data-val="${escapeHtml(l)}"><span>${escapeHtml(l)}</span></div>`)
-          .join("");
-        positionDropdown(menuEl, inputEl.closest(".chip-input-box") || inputEl);
       }
+
+      if (!matches.length) {
+        closeAllDropdowns();
+        return;
+      }
+
+      [sharedCategoryDropdown, sharedGroupDropdown, sharedLocationDropdown].forEach((el) => {
+        if (el !== menuEl) {
+          el.classList.remove("open");
+          el.innerHTML = "";
+        }
+      });
+
+      activeDropdownType = type;
+      activeDropdownInput = inputEl;
+      activeDropdownMenu = menuEl;
+      activeDropdownMatches = matches;
+      activeDropdownIndex = 0;
+
+      renderDropdownItems();
+      const anchor = type === "category" ? inputEl : inputEl.closest(".chip-input-box") || inputEl;
+      positionDropdown(menuEl, anchor);
     }
 
-    sharedCategoryDropdown.addEventListener("click", (e) => {
-      const opt = e.target.closest(".custom-dropdown-item");
-      if (!opt || !editingDraft) return;
-      editingDraft.category = opt.dataset.val || "";
+    function selectDropdownValue(value) {
+      if (!editingDraft || !activeDropdownType) return;
+      if (activeDropdownType === "category") {
+        editingDraft.category = value;
+      } else if (activeDropdownType === "group") {
+        addDraftChips("groupChips", value);
+      } else if (activeDropdownType === "location") {
+        addDraftChips("locChips", value);
+      }
+      closeAllDropdowns();
       renderTable(false);
-    });
+    }
 
-    sharedGroupDropdown.addEventListener("click", (e) => {
-      const opt = e.target.closest(".custom-dropdown-item");
-      if (!opt || !editingDraft) return;
-      addDraftChips("groupChips", opt.dataset.val || "");
-      renderTable(false);
-    });
+    function handleDropdownKeydown(e, type, inputEl) {
+      const isOpen =
+        activeDropdownMenu &&
+        activeDropdownMenu.classList.contains("open") &&
+        activeDropdownType === type &&
+        activeDropdownInput === inputEl;
 
-    sharedLocationDropdown.addEventListener("click", (e) => {
-      const opt = e.target.closest(".custom-dropdown-item");
-      if (!opt || !editingDraft) return;
-      addDraftChips("locChips", opt.dataset.val || "");
-      renderTable(false);
+      if (e.key === "ArrowDown") {
+        if (!isOpen) {
+          openDropdown(
+            type === "category"
+              ? sharedCategoryDropdown
+              : type === "group"
+              ? sharedGroupDropdown
+              : sharedLocationDropdown,
+            type,
+            inputEl
+          );
+          e.preventDefault();
+          return true;
+        }
+        e.preventDefault();
+        activeDropdownIndex = (activeDropdownIndex + 1) % activeDropdownMatches.length;
+        renderDropdownItems();
+        return true;
+      }
+
+      if (e.key === "ArrowUp") {
+        if (!isOpen) return false;
+        e.preventDefault();
+        activeDropdownIndex =
+          (activeDropdownIndex - 1 + activeDropdownMatches.length) % activeDropdownMatches.length;
+        renderDropdownItems();
+        return true;
+      }
+
+      if (e.key === "Escape" && isOpen) {
+        e.preventDefault();
+        closeAllDropdowns();
+        return true;
+      }
+
+      if (e.key === "Enter" && isOpen && activeDropdownMatches.length) {
+        e.preventDefault();
+        const chosen = activeDropdownMatches[Math.max(0, activeDropdownIndex)];
+        selectDropdownValue(chosen);
+        return true;
+      }
+
+      return false;
+    }
+
+    [sharedCategoryDropdown, sharedGroupDropdown, sharedLocationDropdown].forEach((menuEl) => {
+      menuEl.addEventListener("click", (e) => {
+        const opt = e.target.closest(".custom-dropdown-item");
+        if (!opt) return;
+        const idx = Number(opt.dataset.idx);
+        const val = activeDropdownMatches[idx];
+        if (val !== undefined) selectDropdownValue(val);
+      });
     });
 
     document.addEventListener("click", (e) => {
@@ -1238,7 +1367,6 @@
       const categoryVal = catInput ? catInput.value.trim() : editingDraft.category.trim();
       const unitVal = String(row.unit || "").trim();
 
-      // Strict validation: must exist in masterRows and have non-blank unit
       const validMatch = masterRows.find((r) => r.normKey === normalizeKey(row.itemName));
       if (!validMatch || !unitVal) {
         showStatus(`Cannot update "${row.itemName}": item or unit is invalid/blank.`, "error");
@@ -1325,7 +1453,8 @@
       if (listenersStarted) return;
       listenersStarted = true;
 
-      tbody.innerHTML = `<tr><td colspan="8" class="empty-row">Loading stock data...</td></tr>`;
+      const colSpanCount = isEditMode ? 8 : 7;
+      tbody.innerHTML = `<tr><td colspan="${colSpanCount}" class="empty-row">Loading stock data...</td></tr>`;
 
       CANDIDATE_NODES.forEach((nodeName) => {
         const unsub = onValue(
@@ -1336,7 +1465,8 @@
           },
           (error) => {
             console.error(`${nodeName} read error:`, error);
-            tbody.innerHTML = `<tr><td colspan="8" class="empty-row">Firebase read error: ${escapeHtml(error.message)}</td></tr>`;
+            const cols = isEditMode ? 8 : 7;
+            tbody.innerHTML = `<tr><td colspan="${cols}" class="empty-row">Firebase read error: ${escapeHtml(error.message)}</td></tr>`;
           }
         );
         unsubscribers.push(unsub);
@@ -1382,10 +1512,10 @@
         currentDb = db;
         const label = user.email || user.uid;
         userBadge.textContent = role ? `${label} (${role})` : label;
+        syncEditModeUi();
         startRealtimeListeners(db);
       }
     });
   </script>
 </body>
 </html>
-
