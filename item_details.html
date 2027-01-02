@@ -3,158 +3,394 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Receiving Confirmation</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <title>Item Details</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      margin: 0;
+      padding: 20px;
+      background: #f4f6f9;
+      color: #1e293b;
+    }
+    .container {
+      max-width: 1480px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .card {
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 16px 18px;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+    }
+    .header-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      color: #0f172a;
+    }
+    .header-right {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .user-badge {
+      font-size: 0.8rem;
+      font-weight: 600;
+      background: #e2e8f0;
+      color: #0f172a;
+      padding: 6px 12px;
+      border-radius: 999px;
+    }
+    .search-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .search-input {
+      flex: 1 1 360px;
+      padding: 9px 12px;
+      border: 1px solid #94a3b8;
+      border-radius: 6px;
+      font-size: 0.92rem;
+    }
+    .search-input:focus {
+      outline: none;
+      border-color: #2563eb;
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+    }
+    .col-filter {
+      width: 100%;
+      padding: 5px 7px;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      font-size: 0.78rem;
+      background: #ffffff;
+      color: #0f172a;
+    }
+    .col-filter:focus {
+      outline: none;
+      border-color: #2563eb;
+    }
+    select, button {
+      padding: 7px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover:not(:disabled) { background: #f1f5f9; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-logout {
+      background: #dc2626;
+      border-color: #dc2626;
+      color: #ffffff;
+    }
+    .btn-logout:hover:not(:disabled) { background: #b91c1c; }
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    h2 {
+      margin: 0;
+      font-size: 1.05rem;
+      color: #0f172a;
+    }
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 1080px;
+      font-size: 0.85rem;
+    }
+    th, td {
+      border: 1px solid #e2e8f0;
+      padding: 7px 9px;
+      vertical-align: middle;
+    }
+    thead tr:first-child th {
+      background: #f8fafc;
+      color: #0f172a;
+      font-weight: 700;
+      text-align: left;
+      white-space: nowrap;
+    }
+    thead tr.filter-row th {
+      background: #f1f5f9;
+      padding: 5px 6px;
+    }
+    tfoot td {
+      background: #f1f5f9;
+      font-weight: 700;
+      color: #0f172a;
+      border-top: 2px solid #94a3b8;
+    }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .center { text-align: center; }
+    .empty-msg { text-align: center; padding: 20px; color: #64748b; }
+    .footer-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 10px;
+      font-size: 0.84rem;
+    }
+    .pager { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; }
+  </style>
 </head>
-<body class="bg-slate-100 text-slate-800 min-h-screen font-sans text-[11px]">
+<body>
+  <div class="container">
+    <div class="card">
+      <div class="header-bar">
+        <h1>Item Details</h1>
+        <div class="header-right">
+          <button type="button" class="btn-logout" id="logoutBtn">Logout</button>
+          <span class="user-badge" id="userBadge">Checking auth...</span>
+        </div>
+      </div>
 
-  <div class="max-w-full mx-auto p-2 space-y-2">
-    <!-- Header -->
-    <div class="bg-white rounded-lg shadow-sm border border-slate-200 px-3 py-1.5 flex items-center justify-between gap-2">
-      <h1 class="text-sm font-bold text-slate-900">Receiving Confirmation</h1>
-      <div class="flex items-center gap-1.5">
-        <span id="userBadge" class="text-[10px] font-medium px-2 py-0.5 rounded bg-slate-100 text-slate-700 border border-slate-200">Checking...</span>
-        <button id="btnReset" type="button" class="text-[10px] font-semibold px-2 py-1 rounded border border-slate-300 bg-white hover:bg-slate-50 text-slate-700">
-          Reset
-        </button>
-        <button id="btnReload" type="button" class="text-[10px] font-semibold px-2 py-1 rounded bg-blue-600 hover:bg-blue-700 text-white">
-          Reload
-        </button>
-        <button id="btnLogout" type="button" class="text-[10px] font-semibold px-2 py-1 rounded bg-red-600 hover:bg-red-700 text-white">
-          Logout
-        </button>
+      <div class="search-row">
+        <input
+          type="text"
+          id="itemSearchInput"
+          class="search-input"
+          placeholder="Type an item to filter (e.g. Air Filter A-1317)..."
+          autocomplete="off"
+        />
+        <button type="button" id="clearItemBtn">Clear</button>
       </div>
     </div>
 
-    <!-- Receiving Confirmation Table -->
-    <div class="bg-white rounded-lg shadow-sm border border-slate-200 overflow-hidden">
-      <div class="overflow-x-auto">
-        <table class="w-full text-[11px] text-left border-collapse leading-tight">
-          <thead class="bg-slate-800 text-white text-[10px] uppercase tracking-wide">
-            <!-- 1st Row: Headers -->
+    <!-- 1. Receiving Record Table (Top) -->
+    <div class="card">
+      <div class="section-head">
+        <h2>Receiving Records (Opening / Purchase / TRN IN)</h2>
+        <div class="pager">
+          <label for="recvPageSize" style="font-size:0.82rem;font-weight:600;">Rows:</label>
+          <select id="recvPageSize">
+            <option value="50" selected>50</option>
+            <option value="20">20</option>
+            <option value="100">100</option>
+            <option value="200">200</option>
+            <option value="500">500</option>
+            <option value="all">All</option>
+          </select>
+          <button type="button" id="recvPrevBtn">Prev</button>
+          <span id="recvPageInfo">Page 1 of 1</span>
+          <button type="button" id="recvNextBtn">Next</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
             <tr>
-              <th class="px-1.5 py-1.5 text-center w-8 border-r border-slate-700">SL</th>
-              <th class="px-1.5 py-1.5 border-r border-slate-700 whitespace-nowrap">Date</th>
-              <th class="px-1.5 py-1.5 border-r border-slate-700 whitespace-nowrap">Ref</th>
-              <th class="px-1.5 py-1.5 text-center border-r border-slate-700 whitespace-nowrap">Status</th>
-              <th class="px-1.5 py-1.5 border-r border-slate-700 whitespace-nowrap">Supplier</th>
-              <th class="px-1.5 py-1.5 border-r border-slate-700 whitespace-nowrap">Item</th>
-              <th class="px-1.5 py-1.5 text-center border-r border-slate-700 w-11">Unit</th>
-              <th class="px-1.5 py-1.5 text-right border-r border-slate-700 w-12">Qty</th>
-              <th class="px-1.5 py-1.5 text-right border-r border-slate-700 w-12">Stock</th>
-              <th class="px-1.5 py-1.5 border-r border-slate-700 min-w-[165px]">Located</th>
-              <th class="px-1.5 py-1.5 text-center w-16">Action</th>
+              <th class="center" style="width:60px;">SL</th>
+              <th style="width:155px;">Receiving ID</th>
+              <th style="width:115px;">Date</th>
+              <th style="width:110px;">Ref</th>
+              <th>Supplier / Project / Opening</th>
+              <th>Item</th>
+              <th class="center" style="width:80px;">Unit</th>
+              <th class="num" style="width:105px;">Qty</th>
+              <th>Remarks</th>
             </tr>
-            <!-- 2nd Row: Search Inputs -->
-            <tr class="bg-slate-100 text-slate-800 normal-case tracking-normal border-b border-slate-300">
-              <th class="px-1 py-1 border-r border-slate-200 text-center text-slate-400">
-                <i class="fa-solid fa-filter text-[9px]"></i>
-              </th>
-              <th class="px-1 py-1 border-r border-slate-200">
-                <input id="searchDate" type="text" placeholder="Date..." class="w-full px-1.5 py-0.5 text-[10px] bg-white border border-slate-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500" />
-              </th>
-              <th class="px-1 py-1 border-r border-slate-200">
-                <input id="searchRef" type="text" placeholder="Ref..." class="w-full px-1.5 py-0.5 text-[10px] bg-white border border-slate-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500" />
-              </th>
-              <th class="px-1 py-1 border-r border-slate-200">
-                <input id="searchStatus" type="text" placeholder="Status..." class="w-full px-1.5 py-0.5 text-[10px] bg-white border border-slate-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500" />
-              </th>
-              <th class="px-1 py-1 border-r border-slate-200">
-                <input id="searchSupplier" type="text" placeholder="Supplier..." class="w-full px-1.5 py-0.5 text-[10px] bg-white border border-slate-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500" />
-              </th>
-              <th class="px-1 py-1 border-r border-slate-200">
-                <input id="searchItem" type="text" placeholder="Item..." class="w-full px-1.5 py-0.5 text-[10px] bg-white border border-slate-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500" />
-              </th>
-              <th colspan="5" class="px-1 py-1"></th>
+            <tr class="filter-row">
+              <th></th>
+              <th><input type="text" class="col-filter" id="recvFilterId" placeholder="ID..." /></th>
+              <th><input type="text" class="col-filter" id="recvFilterDate" placeholder="Date..." /></th>
+              <th><input type="text" class="col-filter" id="recvFilterRef" placeholder="Ref..." /></th>
+              <th><input type="text" class="col-filter" id="recvFilterSource" placeholder="Supplier / Project..." /></th>
+              <th><input type="text" class="col-filter" id="recvFilterItem" placeholder="Item..." /></th>
+              <th><input type="text" class="col-filter" id="recvFilterUnit" placeholder="Unit..." /></th>
+              <th></th>
+              <th><input type="text" class="col-filter" id="recvFilterRemarks" placeholder="Remarks..." /></th>
             </tr>
           </thead>
-
-          <tbody id="tableBody" class="divide-y divide-slate-200">
-            <tr>
-              <td colspan="11" class="px-3 py-5 text-center text-slate-400">Checking authorization...</td>
-            </tr>
+          <tbody id="recvTbody">
+            <tr><td colspan="9" class="empty-msg">Loading receiving records...</td></tr>
           </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="7" class="num">Total Receive Qty</td>
+              <td class="num" id="recvTotalFooter">0</td>
+              <td id="recvCountFooter">0 rows</td>
+            </tr>
+          </tfoot>
         </table>
       </div>
-
-      <!-- Pagination (50/page) -->
-      <div class="px-3 py-1.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2 text-[10px] text-slate-600">
-        <div id="pageInfo">Showing 0-0 of 0</div>
-        <div id="pageButtons" class="flex items-center gap-1"></div>
+      <div class="footer-bar">
+        <span id="recvRangeInfo">Showing 0 of 0</span>
       </div>
     </div>
 
-    <!-- Consumption Table -->
-    <div class="bg-white rounded-lg shadow-sm border border-slate-200 overflow-hidden">
-      <div class="overflow-x-auto">
-        <table class="w-full text-[11px] text-left border-collapse leading-tight">
-          <thead class="bg-slate-800 text-white text-[10px] uppercase tracking-wide">
+    <!-- 2. Consumption / Issue Record Table (Bottom) -->
+    <div class="card">
+      <div class="section-head">
+        <h2>Consumption Records (Issue / TRN Out)</h2>
+        <div class="pager">
+          <label for="consPageSize" style="font-size:0.82rem;font-weight:600;">Rows:</label>
+          <select id="consPageSize">
+            <option value="50" selected>50</option>
+            <option value="20">20</option>
+            <option value="100">100</option>
+            <option value="200">200</option>
+            <option value="500">500</option>
+            <option value="all">All</option>
+          </select>
+          <button type="button" id="consPrevBtn">Prev</button>
+          <span id="consPageInfo">Page 1 of 1</span>
+          <button type="button" id="consNextBtn">Next</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
             <tr>
-              <th class="px-1.5 py-1.5 text-center w-8 border-r border-slate-700">SL</th>
-              <th class="px-1.5 py-1.5 border-r border-slate-700 whitespace-nowrap">Date</th>
-              <th class="px-1.5 py-1.5 border-r border-slate-700 whitespace-nowrap">Ref</th>
-              <th class="px-1.5 py-1.5 border-r border-slate-700 whitespace-nowrap">Indent/ Challan no</th>
-              <th class="px-1.5 py-1.5 border-r border-slate-700 whitespace-nowrap">Use Location</th>
-              <th class="px-1.5 py-1.5 border-r border-slate-700 whitespace-nowrap">Hour Meter</th>
-              <th class="px-1.5 py-1.5 border-r border-slate-700 whitespace-nowrap">Item</th>
-              <th class="px-1.5 py-1.5 text-center border-r border-slate-700 w-11">Unit</th>
-              <th class="px-1.5 py-1.5 text-right w-12">Qty</th>
+              <th class="center" style="width:60px;">SL</th>
+              <th style="width:115px;">Date</th>
+              <th style="width:175px;">Ref (TRN Out / Issue)</th>
+              <th style="width:140px;">Indent/ Challan no</th>
+              <th>Use Location</th>
+              <th style="width:110px;">Hour Meter</th>
+              <th>Item</th>
+              <th class="center" style="width:80px;">Unit</th>
+              <th class="num" style="width:105px;">Qty</th>
+            </tr>
+            <tr class="filter-row">
+              <th></th>
+              <th><input type="text" class="col-filter" id="consFilterDate" placeholder="Date..." /></th>
+              <th><input type="text" class="col-filter" id="consFilterRef" placeholder="Ref..." /></th>
+              <th><input type="text" class="col-filter" id="consFilterIndent" placeholder="Indent / Gatepass..." /></th>
+              <th><input type="text" class="col-filter" id="consFilterLoc" placeholder="Location..." /></th>
+              <th><input type="text" class="col-filter" id="consFilterHr" placeholder="Hour Meter..." /></th>
+              <th><input type="text" class="col-filter" id="consFilterItem" placeholder="Item..." /></th>
+              <th><input type="text" class="col-filter" id="consFilterUnit" placeholder="Unit..." /></th>
+              <th></th>
             </tr>
           </thead>
-          <tbody id="consBody" class="divide-y divide-slate-200">
-            <tr>
-              <td colspan="9" class="px-3 py-4 text-center text-slate-400">Loading...</td>
-            </tr>
+          <tbody id="consTbody">
+            <tr><td colspan="9" class="empty-msg">Loading consumption records...</td></tr>
           </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="8" class="num">Total Consumption Qty</td>
+              <td class="num" id="consTotalFooter">0</td>
+            </tr>
+          </tfoot>
         </table>
       </div>
-      <div class="px-3 py-1.5 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2 text-[10px] text-slate-600">
-        <div id="consPageInfo">Showing 0-0 of 0</div>
-        <div id="consPageButtons" class="flex items-center gap-1"></div>
+      <div class="footer-bar">
+        <span id="consRangeInfo">Showing 0 of 0</span>
       </div>
     </div>
   </div>
 
-  <!-- Toast -->
-  <div id="toast" class="fixed bottom-4 right-4 z-50 hidden px-3 py-1.5 rounded shadow-lg text-[11px] font-medium text-white"></div>
-
   <script type="module">
     import { requireAuth, logoutUser } from "./auth.js";
-    import { ref, get, update } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
+    import { ref, get } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
 
-    const ROWS_PER_PAGE = 50;
+    const userBadge = document.getElementById("userBadge");
+    const logoutBtn = document.getElementById("logoutBtn");
+    const itemSearchInput = document.getElementById("itemSearchInput");
+    const clearItemBtn = document.getElementById("clearItemBtn");
 
-    let currentUser = null;
-    let db = null;
-    let allRows = [];
-    let filteredRows = [];
-    let currentPage = 1;
+    const recvFilterId = document.getElementById("recvFilterId");
+    const recvFilterDate = document.getElementById("recvFilterDate");
+    const recvFilterRef = document.getElementById("recvFilterRef");
+    const recvFilterSource = document.getElementById("recvFilterSource");
+    const recvFilterItem = document.getElementById("recvFilterItem");
+    const recvFilterUnit = document.getElementById("recvFilterUnit");
+    const recvFilterRemarks = document.getElementById("recvFilterRemarks");
 
+    const consFilterDate = document.getElementById("consFilterDate");
+    const consFilterRef = document.getElementById("consFilterRef");
+    const consFilterIndent = document.getElementById("consFilterIndent");
+    const consFilterLoc = document.getElementById("consFilterLoc");
+    const consFilterHr = document.getElementById("consFilterHr");
+    const consFilterItem = document.getElementById("consFilterItem");
+    const consFilterUnit = document.getElementById("consFilterUnit");
+
+    const recvPageSize = document.getElementById("recvPageSize");
+    const recvTbody = document.getElementById("recvTbody");
+    const recvTotalFooter = document.getElementById("recvTotalFooter");
+    const recvCountFooter = document.getElementById("recvCountFooter");
+    const recvPageInfo = document.getElementById("recvPageInfo");
+    const recvRangeInfo = document.getElementById("recvRangeInfo");
+    const recvPrevBtn = document.getElementById("recvPrevBtn");
+    const recvNextBtn = document.getElementById("recvNextBtn");
+
+    const consPageSize = document.getElementById("consPageSize");
+    const consTbody = document.getElementById("consTbody");
+    const consTotalFooter = document.getElementById("consTotalFooter");
+    const consPageInfo = document.getElementById("consPageInfo");
+    const consRangeInfo = document.getElementById("consRangeInfo");
+    const consPrevBtn = document.getElementById("consPrevBtn");
+    const consNextBtn = document.getElementById("consNextBtn");
+
+    let dbInstance = null;
+    let cache = {
+      opening_stock: null,
+      material_purchase: null,
+      transfer_receive: null,
+      stock_issue: null,
+      transfer_out: null,
+      stock_summary: null
+    };
+
+    let allRecvRows = [];
+    let allConsRows = [];
+    let recvRows = [];
     let consRows = [];
+    let recvPage = 1;
     let consPage = 1;
 
-    let stockSummaryMap = {};
-    let toastTimer = null;
-
-    document.getElementById("btnReset").addEventListener("click", resetFilters);
-    document.getElementById("btnReload").addEventListener("click", loadData);
-    document.getElementById("btnLogout").addEventListener("click", () => logoutUser());
-
-    ["searchDate", "searchRef", "searchStatus", "searchSupplier", "searchItem"].forEach((id) => {
-      document.getElementById(id).addEventListener("input", () => {
-        currentPage = 1;
-        applyFilters();
-      });
-    });
-
-    function normalizeKey(str) {
-      return String(str || "").trim().toLowerCase();
+    function esc(v) {
+      return String(v ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
 
-    function parseChips(locationStr) {
-      if (!locationStr) return [];
-      return String(locationStr).split(",").map((s) => s.trim()).filter(Boolean);
+    function toNum(v) {
+      if (v === null || v === undefined || v === "") return 0;
+      const n = Number(String(v).replace(/,/g, "").trim());
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    function fmtQty(n) {
+      return Number(n).toLocaleString(undefined, { maximumFractionDigits: 4 });
+    }
+
+    function normText(s) {
+      return String(s ?? "").trim().toLowerCase();
     }
 
     function collectIndices(obj, prefixes) {
@@ -168,556 +404,343 @@
       return Array.from(set).sort((a, b) => a - b);
     }
 
-    function buildStockSummaryMap(obj) {
-      const map = {};
-      if (!obj) return map;
-      Object.entries(obj).forEach(([key, val]) => {
-        if (!val || typeof val !== "object") return;
-        const name = normalizeKey(val.itemName || val.name || key);
-        if (!name) return;
-        const stockNum = Number(val.stock || 0);
-        if (!map[name]) {
-          map[name] = { key, location: val.location || "", stock: Number.isFinite(stockNum) ? stockNum : 0 };
-        } else {
-          map[name].stock += Number.isFinite(stockNum) ? stockNum : 0;
-          if (!map[name].location && val.location) map[name].location = val.location;
-        }
-      });
-      return map;
-    }
+    function extractReceivingRows(data) {
+      const out = [];
 
-    function getStockQty(itemName) {
-      const info = stockSummaryMap[normalizeKey(itemName)];
-      return info ? info.stock : 0;
-    }
-
-    function parseOpeningStock(openingObj) {
-      const rows = [];
-      if (!openingObj) return rows;
-      Object.entries(openingObj).forEach(([nodeKey, rec]) => {
+      Object.entries(data.opening_stock || {}).forEach(([key, rec]) => {
         if (!rec || typeof rec !== "object") return;
+        const id = rec.receiveNo || key;
         const date = rec.date || "";
-        collectIndices(rec, ["itemName"]).forEach((idx) => {
-          const item = rec[`itemName_${idx}`] || "";
+        collectIndices(rec, ["itemName"]).forEach((i) => {
+          const item = rec[`itemName_${i}`] ?? "";
           if (!item) return;
-          const ownLocation = String(rec[`location_${idx}`] || "").trim();
-          if (ownLocation !== "") return;
-
-          const stockInfo = stockSummaryMap[normalizeKey(item)];
-          rows.push({
-            id: `opening_${nodeKey}_${idx}`,
-            nodeName: "opening_stock",
-            nodeKey,
-            itemIdx: String(idx),
-            isSingleItem: false,
+          out.push({
+            recId: id,
             date,
             ref: "Opening",
-            status: "Opening",
-            supplier: "Opening",
+            source: "Opening",
             item,
-            unit: rec[`unit_${idx}`] || "",
-            qty: rec[`quantity_${idx}`] ?? "",
-            stockQty: getStockQty(item),
-            chips: parseChips(stockInfo ? stockInfo.location : "")
+            unit: rec[`unit_${i}`] ?? "",
+            qty: toNum(rec[`quantity_${i}`]),
+            remarks: rec[`remarks_${i}`] ?? ""
           });
         });
       });
-      return rows;
-    }
 
-    function parseMaterialPurchase(purchaseObj) {
-      const rows = [];
-      if (!purchaseObj) return rows;
-      Object.entries(purchaseObj).forEach(([nodeKey, rec]) => {
+      Object.entries(data.material_purchase || {}).forEach(([key, rec]) => {
         if (!rec || typeof rec !== "object") return;
-        const refNo = rec.lmrNo || rec.firebaseId || nodeKey;
+        const id = rec.lmrNo || rec.firebaseId || key;
         const date = rec.receivedDate || rec.challanDate || "";
-        const supplier = rec.supplierName || "";
-
-        collectIndices(rec, ["itemName"]).forEach((idx) => {
-          const item = rec[`itemName_${idx}`] || "";
+        const source = rec.supplierName || "";
+        const headerRemarks = rec.remarks || "";
+        collectIndices(rec, ["itemName"]).forEach((i) => {
+          const item = rec[`itemName_${i}`] ?? "";
           if (!item) return;
-          const ownLocation = String(rec[`location_${idx}`] || "").trim();
-          if (ownLocation !== "") return;
-
-          const stockInfo = stockSummaryMap[normalizeKey(item)];
-          rows.push({
-            id: `purchase_${nodeKey}_${idx}`,
-            nodeName: "material_purchase",
-            nodeKey,
-            itemIdx: String(idx),
-            isSingleItem: false,
+          out.push({
+            recId: id,
             date,
-            ref: refNo,
-            status: "Purchase",
-            supplier,
+            ref: "Purchase",
+            source,
             item,
-            unit: rec[`unit_${idx}`] || "",
-            qty: rec[`quantity_${idx}`] ?? "",
-            stockQty: getStockQty(item),
-            chips: parseChips(stockInfo ? stockInfo.location : "")
+            unit: rec[`unit_${i}`] ?? "",
+            qty: toNum(rec[`quantity_${i}`]),
+            remarks: rec[`itemRemarks_${i}`] ?? headerRemarks
           });
         });
       });
-      return rows;
-    }
 
-    function parseTransferReceive(transferObj) {
-      const rows = [];
-      if (!transferObj) return rows;
-      Object.entries(transferObj).forEach(([nodeKey, rec]) => {
+      Object.entries(data.transfer_receive || {}).forEach(([key, rec]) => {
         if (!rec || typeof rec !== "object") return;
-        const refNo = rec.trn_rece_no || rec.posting_id || nodeKey;
+        const id = rec.trn_rece_no || rec.posting_id || key;
         const date = rec.received_date || rec.gate_pass_date || "";
-        const supplier = rec.project_name || "";
-
+        const source = rec.project_name || "";
+        const headerRemarks = rec.remarks || rec.header_remarks || "";
         const idxs = collectIndices(rec, ["item_name"]);
         if (idxs.length > 0) {
-          idxs.forEach((idx) => {
-            const item = rec[`item_name_${idx}`] || "";
+          idxs.forEach((i) => {
+            const item = rec[`item_name_${i}`] ?? "";
             if (!item) return;
-            const ownLocation = String(rec[`location_${idx}`] || "").trim();
-            if (ownLocation !== "") return;
-
-            const stockInfo = stockSummaryMap[normalizeKey(item)];
-            rows.push({
-              id: `transfer_${nodeKey}_${idx}`,
-              nodeName: "transfer_receive",
-              nodeKey,
-              itemIdx: String(idx),
-              isSingleItem: false,
+            out.push({
+              recId: id,
               date,
-              ref: refNo,
-              status: "Transfer",
-              supplier,
+              ref: "TRN IN",
+              source,
               item,
-              unit: rec[`unit_${idx}`] || "",
-              qty: rec[`quantity_${idx}`] ?? "",
-              stockQty: getStockQty(item),
-              chips: parseChips(stockInfo ? stockInfo.location : "")
+              unit: rec[`unit_${i}`] ?? "",
+              qty: toNum(rec[`quantity_${i}`]),
+              remarks: rec[`remarks_${i}`] ?? headerRemarks
             });
           });
         } else if (rec.item_name) {
-          const ownLocation = String(rec.location || "").trim();
-          if (ownLocation !== "") return;
-
-          const item = rec.item_name || "";
-          const stockInfo = stockSummaryMap[normalizeKey(item)];
-          rows.push({
-            id: `transfer_${nodeKey}_single`,
-            nodeName: "transfer_receive",
-            nodeKey,
-            itemIdx: null,
-            isSingleItem: true,
+          out.push({
+            recId: id,
             date,
-            ref: refNo,
-            status: "Transfer",
-            supplier,
-            item,
-            unit: rec.unit || "",
-            qty: rec.quantity ?? "",
-            stockQty: getStockQty(item),
-            chips: parseChips(stockInfo ? stockInfo.location : "")
+            ref: "TRN IN",
+            source,
+            item: rec.item_name,
+            unit: rec.unit ?? "",
+            qty: toNum(rec.quantity),
+            remarks: headerRemarks
           });
         }
       });
-      return rows;
+
+      return out.sort((a, b) => String(b.date).localeCompare(String(a.date)));
     }
 
-    function parseConsumption(issueObj, trnOutObj) {
-      const rows = [];
+    function extractConsumptionRows(data) {
+      const out = [];
 
-      Object.entries(issueObj || {}).forEach(([key, rec]) => {
+      Object.entries(data.stock_issue || {}).forEach(([key, rec]) => {
         if (!rec || typeof rec !== "object") return;
         const issueNo = rec.issueNo || rec.firebaseId || key;
         const date = rec.date || "";
         const indentNo = rec.indent ?? "-";
         const receiver = rec.receiver || "-";
-        collectIndices(rec, ["itemName"]).forEach((idx) => {
-          const item = rec[`itemName_${idx}`] || "";
+        collectIndices(rec, ["itemName"]).forEach((i) => {
+          const item = rec[`itemName_${i}`] ?? "";
           if (!item) return;
-          const hrMeter = rec[`hrMeter_${idx}`] ?? rec.hrMeter ?? "-";
-          rows.push({
+          const equip = rec[`equipment_${i}`] || receiver || "-";
+          const hrRaw = rec[`hrMeter_${i}`] ?? rec.hrMeter ?? "-";
+          out.push({
             date,
             ref: `Issue: ${issueNo}`,
-            indentChallan: indentNo || "-",
-            useLocation: rec[`equipment_${idx}`] || receiver,
-            hrMeter: hrMeter === "" ? "-" : hrMeter,
+            indentChallan: indentNo === "" ? "-" : indentNo,
+            location: equip,
+            hrMeter: hrRaw === "" ? "-" : hrRaw,
             item,
-            unit: rec[`unit_${idx}`] || "",
-            qty: rec[`quantity_${idx}`] ?? 0
+            unit: rec[`unit_${i}`] ?? "",
+            qty: toNum(rec[`quantity_${i}`])
           });
         });
       });
 
-      Object.entries(trnOutObj || {}).forEach(([key, rec]) => {
+      Object.entries(data.transfer_out || {}).forEach(([key, rec]) => {
         if (!rec || typeof rec !== "object") return;
         const trnNo = rec.trn_out_no || rec.firebase_id || key;
         const date = rec.date || "";
         const gatePassNo = rec.gate_pass_no ?? "-";
-        const useLoc = rec.to_project || rec.receiver_name || "-";
-        collectIndices(rec, ["item_name"]).forEach((idx) => {
-          const item = rec[`item_name_${idx}`] || "";
+        const loc = rec.to_project || rec.receiver_name || "-";
+        collectIndices(rec, ["item_name"]).forEach((i) => {
+          const item = rec[`item_name_${i}`] ?? "";
           if (!item) return;
-          rows.push({
+          out.push({
             date,
             ref: `TRN Out: ${trnNo}`,
-            indentChallan: gatePassNo || "-",
-            useLocation: useLoc,
+            indentChallan: gatePassNo === "" ? "-" : gatePassNo,
+            location: loc,
             hrMeter: "-",
             item,
-            unit: rec[`unit_${idx}`] || "",
-            qty: rec[`quantity_${idx}`] ?? 0
+            unit: rec[`unit_${i}`] ?? "",
+            qty: toNum(rec[`quantity_${i}`])
           });
         });
       });
 
-      return rows.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+      return out.sort((a, b) => String(b.date).localeCompare(String(a.date)));
     }
 
-    async function loadData() {
-      if (!db) return;
-      document.getElementById("tableBody").innerHTML =
-        `<tr><td colspan="11" class="px-3 py-5 text-center text-slate-400">Loading...</td></tr>`;
+    async function loadAllNodes() {
+      if (!dbInstance) return;
+      const nodes = [
+        "opening_stock",
+        "material_purchase",
+        "transfer_receive",
+        "stock_issue",
+        "transfer_out",
+        "stock_summary"
+      ];
 
-      try {
-        const [opSnap, pSnap, tSnap, sSnap, issSnap, outSnap] = await Promise.all([
-          get(ref(db, "opening_stock")),
-          get(ref(db, "material_purchase")),
-          get(ref(db, "transfer_receive")),
-          get(ref(db, "stock_summary")),
-          get(ref(db, "stock_issue")),
-          get(ref(db, "transfer_out"))
-        ]);
-
-        const openingData = opSnap.exists() ? opSnap.val() : {};
-        const purchaseData = pSnap.exists() ? pSnap.val() : {};
-        const transferData = tSnap.exists() ? tSnap.val() : {};
-        const summaryData = sSnap.exists() ? sSnap.val() : {};
-        const issueData = issSnap.exists() ? issSnap.val() : {};
-        const trnOutData = outSnap.exists() ? outSnap.val() : {};
-
-        stockSummaryMap = buildStockSummaryMap(summaryData);
-
-        allRows = [
-          ...parseOpeningStock(openingData),
-          ...parseMaterialPurchase(purchaseData),
-          ...parseTransferReceive(transferData)
-        ];
-        allRows.sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
-
-        consRows = parseConsumption(issueData, trnOutData);
-
-        currentPage = 1;
-        consPage = 1;
-        applyFilters();
-        renderConsumption();
-      } catch (err) {
-        console.error(err);
-        showToast(`Load failed: ${err.message}`, "error");
-      }
-    }
-
-    function applyFilters() {
-      const fDate = document.getElementById("searchDate").value.trim().toLowerCase();
-      const fRef = document.getElementById("searchRef").value.trim().toLowerCase();
-      const fStatus = document.getElementById("searchStatus").value.trim().toLowerCase();
-      const fSupplier = document.getElementById("searchSupplier").value.trim().toLowerCase();
-      const fItem = document.getElementById("searchItem").value.trim().toLowerCase();
-
-      filteredRows = allRows.filter((r) =>
-        (!fDate || String(r.date).toLowerCase().includes(fDate)) &&
-        (!fRef || String(r.ref).toLowerCase().includes(fRef)) &&
-        (!fStatus || String(r.status).toLowerCase().includes(fStatus)) &&
-        (!fSupplier || String(r.supplier).toLowerCase().includes(fSupplier)) &&
-        (!fItem || String(r.item).toLowerCase().includes(fItem))
+      await Promise.all(
+        nodes.map(async (node) => {
+          const snap = await get(ref(dbInstance, node));
+          cache[node] = snap.exists() ? snap.val() : {};
+        })
       );
 
-      const totalPages = Math.max(1, Math.ceil(filteredRows.length / ROWS_PER_PAGE));
-      if (currentPage > totalPages) currentPage = totalPages;
+      allRecvRows = extractReceivingRows(cache);
+      allConsRows = extractConsumptionRows(cache);
 
-      renderTable();
-      renderPagination("pageInfo", "pageButtons", filteredRows.length, currentPage, totalPages, "goToPage");
+      applyItemFilter(true);
     }
 
-    function resetFilters() {
-      ["searchDate", "searchRef", "searchStatus", "searchSupplier", "searchItem"].forEach((id) => {
-        document.getElementById(id).value = "";
-      });
-      currentPage = 1;
-      applyFilters();
+    function getPageSlice(rows, page, sizeVal) {
+      const total = rows.length;
+      if (sizeVal === "all") {
+        return { pageRows: rows, totalPages: 1, start: 0, end: total, page: 1 };
+      }
+      const size = Number(sizeVal) || 50;
+      const totalPages = Math.max(1, Math.ceil(total / size));
+      const safePage = Math.min(Math.max(1, page), totalPages);
+      const start = (safePage - 1) * size;
+      const end = Math.min(start + size, total);
+      return { pageRows: rows.slice(start, end), totalPages, start, end, page: safePage };
     }
 
-    function renderChipsHtml(row) {
-      return row.chips.map((chip, cIdx) => `
-        <span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 border border-blue-200 text-[10px] font-medium">
-          ${escapeHtml(chip)}
-          <button type="button" onclick="window.removeChip('${row.id}', ${cIdx})" class="text-blue-500 hover:text-red-600 font-bold leading-none ml-0.5">&times;</button>
-        </span>
-      `).join("");
-    }
+    function renderAllTables() {
+      const recvSlice = getPageSlice(recvRows, recvPage, recvPageSize.value);
+      recvPage = recvSlice.page;
 
-    window.addChip = function(rowId, rawValue) {
-      const row = allRows.find((r) => r.id === rowId);
-      if (!row) return;
-      parseChips(rawValue).forEach((val) => {
-        if (!row.chips.some((c) => c.toLowerCase() === val.toLowerCase())) {
-          row.chips.push(val);
-        }
-      });
-      const wrap = document.getElementById(`chips-${rowId}`);
-      if (wrap) wrap.innerHTML = renderChipsHtml(row);
-    };
-
-    window.removeChip = function(rowId, chipIndex) {
-      const row = allRows.find((r) => r.id === rowId);
-      if (!row) return;
-      row.chips.splice(chipIndex, 1);
-      const wrap = document.getElementById(`chips-${rowId}`);
-      if (wrap) wrap.innerHTML = renderChipsHtml(row);
-    };
-
-    window.handleChipKeydown = function(event, rowId) {
-      const input = event.target;
-      if (event.key === "Enter" || event.key === ",") {
-        event.preventDefault();
-        if (input.value.trim()) {
-          window.addChip(rowId, input.value);
-          input.value = "";
-        }
-      } else if (event.key === "Backspace" && !input.value) {
-        const row = allRows.find((r) => r.id === rowId);
-        if (row && row.chips.length > 0) window.removeChip(rowId, row.chips.length - 1);
-      }
-    };
-
-    function statusBadgeClass(status) {
-      if (status === "Purchase") return "bg-blue-100 text-blue-700";
-      if (status === "Transfer") return "bg-purple-100 text-purple-700";
-      return "bg-amber-100 text-amber-800";
-    }
-
-    function renderTable() {
-      const tbody = document.getElementById("tableBody");
-      if (!filteredRows.length) {
-        tbody.innerHTML = `<tr><td colspan="11" class="px-3 py-5 text-center text-slate-400">No pending blank-location records.</td></tr>`;
-        return;
-      }
-
-      const startIdx = (currentPage - 1) * ROWS_PER_PAGE;
-      const pageRows = filteredRows.slice(startIdx, startIdx + ROWS_PER_PAGE);
-
-      tbody.innerHTML = pageRows.map((row, idx) => `
-        <tr class="hover:bg-slate-50">
-          <td class="px-1.5 py-1 text-center text-slate-500 border-r border-slate-100">${startIdx + idx + 1}</td>
-          <td class="px-1.5 py-1 whitespace-nowrap border-r border-slate-100">${escapeHtml(row.date)}</td>
-          <td class="px-1.5 py-1 whitespace-nowrap font-medium text-slate-900 border-r border-slate-100">${escapeHtml(row.ref)}</td>
-          <td class="px-1.5 py-1 text-center border-r border-slate-100">
-            <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${statusBadgeClass(row.status)}">${escapeHtml(row.status)}</span>
-          </td>
-          <td class="px-1.5 py-1 border-r border-slate-100">${escapeHtml(row.supplier)}</td>
-          <td class="px-1.5 py-1 font-medium text-slate-800 border-r border-slate-100">${escapeHtml(row.item)}</td>
-          <td class="px-1.5 py-1 text-center border-r border-slate-100">${escapeHtml(row.unit)}</td>
-          <td class="px-1.5 py-1 text-right font-semibold border-r border-slate-100">${escapeHtml(String(row.qty))}</td>
-          <td class="px-1.5 py-1 text-right font-semibold text-slate-700 bg-slate-50/70 border-r border-slate-100">${escapeHtml(String(row.stockQty))}</td>
-          <td class="px-1 py-1 border-r border-slate-100">
-            <div
-              id="chip-box-${row.id}"
-              onclick="document.getElementById('chip-input-${row.id}').focus()"
-              class="flex flex-wrap items-center gap-0.5 min-h-[24px] px-1 py-0.5 bg-white border border-slate-300 rounded focus-within:ring-1 focus-within:ring-blue-500 cursor-text">
-              <div id="chips-${row.id}" class="flex flex-wrap items-center gap-0.5">
-                ${renderChipsHtml(row)}
-              </div>
-              <input
-                id="chip-input-${row.id}"
-                type="text"
-                placeholder="Type & Enter..."
-                autocomplete="off"
-                onkeydown="window.handleChipKeydown(event, '${row.id}')"
-                onblur="if(this.value.trim()){ window.addChip('${row.id}', this.value); this.value=''; }"
-                class="flex-1 min-w-[65px] text-[10px] outline-none bg-transparent"
-              />
-            </div>
-          </td>
-          <td class="px-1.5 py-1 text-center">
-            <button
-              type="button"
-              onclick="window.confirmRow('${row.id}')"
-              class="px-2 py-0.5 rounded text-[10px] font-semibold bg-blue-600 hover:bg-blue-700 text-white">
-              Confirm
-            </button>
-          </td>
-        </tr>
-      `).join("");
-    }
-
-    function renderConsumption() {
-      const tbody = document.getElementById("consBody");
-      const totalPages = Math.max(1, Math.ceil(consRows.length / ROWS_PER_PAGE));
-      if (consPage > totalPages) consPage = totalPages;
-
-      if (!consRows.length) {
-        tbody.innerHTML = `<tr><td colspan="9" class="px-3 py-4 text-center text-slate-400">No consumption records.</td></tr>`;
-        renderPagination("consPageInfo", "consPageButtons", 0, 1, 1, "goConsPage");
-        return;
-      }
-
-      const startIdx = (consPage - 1) * ROWS_PER_PAGE;
-      const pageRows = consRows.slice(startIdx, startIdx + ROWS_PER_PAGE);
-
-      tbody.innerHTML = pageRows.map((r, i) => `
-        <tr class="hover:bg-slate-50">
-          <td class="px-1.5 py-1 text-center text-slate-500 border-r border-slate-100">${startIdx + i + 1}</td>
-          <td class="px-1.5 py-1 whitespace-nowrap border-r border-slate-100">${escapeHtml(r.date || "-")}</td>
-          <td class="px-1.5 py-1 whitespace-nowrap font-medium border-r border-slate-100">${escapeHtml(r.ref)}</td>
-          <td class="px-1.5 py-1 whitespace-nowrap border-r border-slate-100">${escapeHtml(String(r.indentChallan))}</td>
-          <td class="px-1.5 py-1 border-r border-slate-100">${escapeHtml(r.useLocation)}</td>
-          <td class="px-1.5 py-1 whitespace-nowrap border-r border-slate-100">${escapeHtml(String(r.hrMeter))}</td>
-          <td class="px-1.5 py-1 border-r border-slate-100">${escapeHtml(r.item)}</td>
-          <td class="px-1.5 py-1 text-center border-r border-slate-100">${escapeHtml(r.unit || "-")}</td>
-          <td class="px-1.5 py-1 text-right font-semibold">${escapeHtml(String(r.qty))}</td>
-        </tr>
-      `).join("");
-
-      renderPagination("consPageInfo", "consPageButtons", consRows.length, consPage, totalPages, "goConsPage");
-    }
-
-    function renderPagination(infoId, btnsId, total, page, totalPages, fnName) {
-      const start = total === 0 ? 0 : (page - 1) * ROWS_PER_PAGE + 1;
-      const end = Math.min(page * ROWS_PER_PAGE, total);
-      document.getElementById(infoId).textContent = `Showing ${start}-${end} of ${total} (50/page)`;
-
-      const btns = [];
-      btns.push(`<button type="button" onclick="window.${fnName}(${page - 1})" ${page === 1 ? "disabled" : ""} class="px-2 py-0.5 rounded border ${page === 1 ? "bg-slate-100 text-slate-400 cursor-not-allowed" : "bg-white hover:bg-slate-100 text-slate-700"}">Prev</button>`);
-
-      const maxButtons = 5;
-      let pStart = Math.max(1, page - 2);
-      let pEnd = Math.min(totalPages, pStart + maxButtons - 1);
-      if (pEnd - pStart < maxButtons - 1) pStart = Math.max(1, pEnd - maxButtons + 1);
-
-      for (let p = pStart; p <= pEnd; p++) {
-        btns.push(`<button type="button" onclick="window.${fnName}(${p})" class="px-2 py-0.5 rounded border font-medium ${p === page ? "bg-blue-600 text-white border-blue-600" : "bg-white hover:bg-slate-100 text-slate-700"}">${p}</button>`);
-      }
-
-      btns.push(`<button type="button" onclick="window.${fnName}(${page + 1})" ${page === totalPages ? "disabled" : ""} class="px-2 py-0.5 rounded border ${page === totalPages ? "bg-slate-100 text-slate-400 cursor-not-allowed" : "bg-white hover:bg-slate-100 text-slate-700"}">Next</button>`);
-      document.getElementById(btnsId).innerHTML = btns.join("");
-    }
-
-    window.goToPage = function(page) {
-      const totalPages = Math.max(1, Math.ceil(filteredRows.length / ROWS_PER_PAGE));
-      if (page < 1 || page > totalPages) return;
-      currentPage = page;
-      renderTable();
-      renderPagination("pageInfo", "pageButtons", filteredRows.length, currentPage, totalPages, "goToPage");
-    };
-
-    window.goConsPage = function(page) {
-      const totalPages = Math.max(1, Math.ceil(consRows.length / ROWS_PER_PAGE));
-      if (page < 1 || page > totalPages) return;
-      consPage = page;
-      renderConsumption();
-    };
-
-    window.confirmRow = async function(id) {
-      const row = allRows.find((r) => r.id === id);
-      if (!row || !db) return;
-
-      const input = document.getElementById(`chip-input-${id}`);
-      if (input && input.value.trim()) {
-        window.addChip(id, input.value);
-        input.value = "";
-      }
-
-      const location = row.chips.join(", ").trim();
-      const box = document.getElementById(`chip-box-${id}`);
-
-      if (!location) {
-        if (box) {
-          box.classList.add("border-red-500", "ring-1", "ring-red-300");
-          setTimeout(() => box.classList.remove("border-red-500", "ring-1", "ring-red-300"), 1800);
-        }
-        if (input) input.focus();
-        showToast("Enter at least one location", "error");
-        return;
-      }
-
-      const nowIso = new Date().toISOString();
-      const uid = currentUser ? currentUser.uid : "";
-
-      try {
-        const updates = {};
-        const stockInfo = stockSummaryMap[normalizeKey(row.item)];
-        const summaryKey = stockInfo ? stockInfo.key : row.item.replace(/[.#$/\[\]]/g, "_");
-        updates[`stock_summary/${summaryKey}/location`] = location;
-        updates[`stock_summary/${summaryKey}/updatedAt`] = nowIso;
-        updates[`stock_summary/${summaryKey}/updatedBy`] = uid;
-        if (!stockInfo) {
-          updates[`stock_summary/${summaryKey}/itemName`] = row.item;
-          updates[`stock_summary/${summaryKey}/name`] = row.item;
-          updates[`stock_summary/${summaryKey}/unit`] = row.unit;
-        }
-
-        if (row.isSingleItem) {
-          updates[`${row.nodeName}/${row.nodeKey}/location`] = location;
-          updates[`${row.nodeName}/${row.nodeKey}/receive_confirmed`] = true;
-          updates[`${row.nodeName}/${row.nodeKey}/confirmed_at`] = nowIso;
-          updates[`${row.nodeName}/${row.nodeKey}/confirmed_by`] = uid;
-        } else {
-          updates[`${row.nodeName}/${row.nodeKey}/location_${row.itemIdx}`] = location;
-          updates[`${row.nodeName}/${row.nodeKey}/receive_confirmed_${row.itemIdx}`] = true;
-          updates[`${row.nodeName}/${row.nodeKey}/confirmed_at_${row.itemIdx}`] = nowIso;
-          updates[`${row.nodeName}/${row.nodeKey}/confirmed_by_${row.itemIdx}`] = uid;
-        }
-
-        await update(ref(db), updates);
-      } catch (err) {
-        console.error(err);
-        showToast(`Save failed: ${err.message}`, "error");
-        return;
-      }
-
-      const normName = normalizeKey(row.item);
-      if (stockSummaryMap[normName]) {
-        stockSummaryMap[normName].location = location;
+      if (!recvSlice.pageRows.length) {
+        recvTbody.innerHTML = `<tr><td colspan="9" class="empty-msg">No receiving records found.</td></tr>`;
       } else {
-        stockSummaryMap[normName] = { key: row.item, location, stock: 0 };
+        recvTbody.innerHTML = recvSlice.pageRows
+          .map((r, i) => `
+            <tr>
+              <td class="center">${recvSlice.start + i + 1}</td>
+              <td>${esc(r.recId)}</td>
+              <td>${esc(r.date || "-")}</td>
+              <td>${esc(r.ref)}</td>
+              <td>${esc(r.source || "-")}</td>
+              <td>${esc(r.item)}</td>
+              <td class="center">${esc(r.unit || "-")}</td>
+              <td class="num">${fmtQty(r.qty)}</td>
+              <td>${esc(r.remarks || "-")}</td>
+            </tr>
+          `)
+          .join("");
       }
 
-      allRows = allRows.filter((r) => r.id !== id);
-      allRows.forEach((r) => {
-        if (normalizeKey(r.item) === normName) r.chips = [...row.chips];
-      });
+      const recvSum = recvRows.reduce((acc, r) => acc + r.qty, 0);
+      recvTotalFooter.textContent = fmtQty(recvSum);
+      recvCountFooter.textContent = `${recvRows.length} rows`;
+      recvPageInfo.textContent = `Page ${recvPage} of ${recvSlice.totalPages}`;
+      recvRangeInfo.textContent =
+        recvRows.length === 0
+          ? "Showing 0 of 0"
+          : `Showing ${recvSlice.start + 1}-${recvSlice.end} of ${recvRows.length}`;
+      recvPrevBtn.disabled = recvPage <= 1 || recvPageSize.value === "all";
+      recvNextBtn.disabled = recvPage >= recvSlice.totalPages || recvPageSize.value === "all";
 
-      showToast(`Confirmed: ${row.item} → ${location}`, "success");
-      applyFilters();
-    };
+      const consSlice = getPageSlice(consRows, consPage, consPageSize.value);
+      consPage = consSlice.page;
 
-    function showToast(msg, type) {
-      const toast = document.getElementById("toast");
-      toast.textContent = msg;
-      toast.className = `fixed bottom-4 right-4 z-50 px-3 py-1.5 rounded shadow-lg text-[11px] font-medium text-white ${
-        type === "error" ? "bg-red-600" : "bg-emerald-600"
-      }`;
-      toast.classList.remove("hidden");
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toast.classList.add("hidden"), 3000);
+      if (!consSlice.pageRows.length) {
+        consTbody.innerHTML = `<tr><td colspan="9" class="empty-msg">No consumption records found.</td></tr>`;
+      } else {
+        consTbody.innerHTML = consSlice.pageRows
+          .map((r, i) => `
+            <tr>
+              <td class="center">${consSlice.start + i + 1}</td>
+              <td>${esc(r.date || "-")}</td>
+              <td>${esc(r.ref)}</td>
+              <td>${esc(String(r.indentChallan))}</td>
+              <td>${esc(r.location)}</td>
+              <td>${esc(String(r.hrMeter))}</td>
+              <td>${esc(r.item)}</td>
+              <td class="center">${esc(r.unit || "-")}</td>
+              <td class="num">${fmtQty(r.qty)}</td>
+            </tr>
+          `)
+          .join("");
+      }
+
+      const consSum = consRows.reduce((acc, r) => acc + r.qty, 0);
+      consTotalFooter.textContent = fmtQty(consSum);
+      consPageInfo.textContent = `Page ${consPage} of ${consSlice.totalPages}`;
+      consRangeInfo.textContent =
+        consRows.length === 0
+          ? "Showing 0 of 0"
+          : `Showing ${consSlice.start + 1}-${consSlice.end} of ${consRows.length}`;
+      consPrevBtn.disabled = consPage <= 1 || consPageSize.value === "all";
+      consNextBtn.disabled = consPage >= consSlice.totalPages || consPageSize.value === "all";
     }
 
-    function escapeHtml(str) {
-      return String(str ?? "")
-        .replace(/&/g, "&amp;")
-        .replace(/</g, "&lt;")
-        .replace(/>/g, "&gt;")
-        .replace(/"/g, "&quot;");
+    function applyItemFilter(resetPages = true) {
+      const q = normText(itemSearchInput.value);
+
+      const fRecvId = normText(recvFilterId.value);
+      const fRecvDate = normText(recvFilterDate.value);
+      const fRecvRef = normText(recvFilterRef.value);
+      const fRecvSource = normText(recvFilterSource.value);
+      const fRecvItem = normText(recvFilterItem.value);
+      const fRecvUnit = normText(recvFilterUnit.value);
+      const fRecvRemarks = normText(recvFilterRemarks.value);
+
+      recvRows = allRecvRows.filter((r) =>
+        (!q || normText(r.item).includes(q)) &&
+        (!fRecvId || normText(r.recId).includes(fRecvId)) &&
+        (!fRecvDate || normText(r.date).includes(fRecvDate)) &&
+        (!fRecvRef || normText(r.ref).includes(fRecvRef)) &&
+        (!fRecvSource || normText(r.source).includes(fRecvSource)) &&
+        (!fRecvItem || normText(r.item).includes(fRecvItem)) &&
+        (!fRecvUnit || normText(r.unit).includes(fRecvUnit)) &&
+        (!fRecvRemarks || normText(r.remarks).includes(fRecvRemarks))
+      );
+
+      const fConsDate = normText(consFilterDate.value);
+      const fConsRef = normText(consFilterRef.value);
+      const fConsIndent = normText(consFilterIndent.value);
+      const fConsLoc = normText(consFilterLoc.value);
+      const fConsHr = normText(consFilterHr.value);
+      const fConsItem = normText(consFilterItem.value);
+      const fConsUnit = normText(consFilterUnit.value);
+
+      consRows = allConsRows.filter((r) =>
+        (!q || normText(r.item).includes(q)) &&
+        (!fConsDate || normText(r.date).includes(fConsDate)) &&
+        (!fConsRef || normText(r.ref).includes(fConsRef)) &&
+        (!fConsIndent || normText(r.indentChallan).includes(fConsIndent)) &&
+        (!fConsLoc || normText(r.location).includes(fConsLoc)) &&
+        (!fConsHr || normText(r.hrMeter).includes(fConsHr)) &&
+        (!fConsItem || normText(r.item).includes(fConsItem)) &&
+        (!fConsUnit || normText(r.unit).includes(fConsUnit))
+      );
+
+      if (resetPages) {
+        recvPage = 1;
+        consPage = 1;
+      }
+      renderAllTables();
     }
+
+    [
+      itemSearchInput,
+      recvFilterId, recvFilterDate, recvFilterRef, recvFilterSource,
+      recvFilterItem, recvFilterUnit, recvFilterRemarks,
+      consFilterDate, consFilterRef, consFilterIndent, consFilterLoc,
+      consFilterHr, consFilterItem, consFilterUnit
+    ].forEach((el) => {
+      el.addEventListener("input", () => applyItemFilter(true));
+      el.addEventListener("keyup", () => applyItemFilter(true));
+    });
+
+    clearItemBtn.addEventListener("click", () => {
+      itemSearchInput.value = "";
+      [
+        recvFilterId, recvFilterDate, recvFilterRef, recvFilterSource,
+        recvFilterItem, recvFilterUnit, recvFilterRemarks,
+        consFilterDate, consFilterRef, consFilterIndent, consFilterLoc,
+        consFilterHr, consFilterItem, consFilterUnit
+      ].forEach((el) => { el.value = ""; });
+      applyItemFilter(true);
+    });
+
+    recvPageSize.addEventListener("change", () => { recvPage = 1; renderAllTables(); });
+    consPageSize.addEventListener("change", () => { consPage = 1; renderAllTables(); });
+
+    recvPrevBtn.addEventListener("click", () => { recvPage--; renderAllTables(); });
+    recvNextBtn.addEventListener("click", () => { recvPage++; renderAllTables(); });
+    consPrevBtn.addEventListener("click", () => { consPage--; renderAllTables(); });
+    consNextBtn.addEventListener("click", () => { consPage++; renderAllTables(); });
+
+    logoutBtn.addEventListener("click", async () => {
+      logoutBtn.disabled = true;
+      await logoutUser();
+    });
 
     requireAuth({
-      onReady: (user, _auth, database, role) => {
-        currentUser = user;
-        db = database;
+      onReady: async (user, _auth, db, role) => {
+        dbInstance = db;
         const label = user.email || user.uid;
         userBadge.textContent = role ? `${label} (${role})` : label;
-        loadData();
+        try {
+          await loadAllNodes();
+        } catch (err) {
+          console.error(err);
+          recvTbody.innerHTML = `<tr><td colspan="9" class="empty-msg">Failed to load data: ${esc(err.message)}</td></tr>`;
+          consTbody.innerHTML = `<tr><td colspan="9" class="empty-msg">Failed to load data: ${esc(err.message)}</td></tr>`;
+        }
       }
     });
   </script>
